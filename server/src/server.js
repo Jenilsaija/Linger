@@ -133,6 +133,13 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     await app.register(fastifyStatic, { root: staticDir, index: false, cacheControl: false, setHeaders: (res, path) => {
       res.header('Cache-Control', /[\\/](assets|icons[\\/]v\d+)[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : /\.(woff2?|png|svg|jpg|webp)$/.test(path) ? 'public, max-age=86400' : 'no-cache');
       if (/manifest\.webmanifest$/.test(path)) res.header('Content-Type', 'application/manifest+json'); } });
+    app.get('/admin/contacts', async (req, rep) => {
+      rep.header('Cache-Control', 'private, no-store');
+      const user = await authed(req);
+      if (!user) return rep.redirect('/app');
+      if (user.role !== 'admin') return rep.code(403).send({ error: 'Admin access required' });
+      return rep.sendFile('contacts.html');
+    });
     app.get('/app', (req, rep) => rep.sendFile('app.html'));
     for (const [route, file] of [['/', 'index.html'], ['/pricing', 'pricing.html'], ['/install', 'install.html'], ['/docs', 'docs.html'], ['/security', 'security.html'], ['/privacy', 'privacy.html'], ['/admin', 'admin.html'], ['/account', 'account.html'], ['/ssh', 'ssh.html'], ['/snippets', 'snippets.html'], ['/contact', 'contact.html']]
   ) app.get(route, (req, rep) => rep.sendFile(file));

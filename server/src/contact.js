@@ -30,7 +30,31 @@ export function registerContact(app, { db, authed, audit, throttled, fail, webho
     return { ok: true };
   });
 
-  app.get('/api/admin/inquiries', async (req, rep) => { if (!await adminOnly(req, rep)) return; return await db.prepare('SELECT * FROM inquiries ORDER BY created_at DESC LIMIT 200').all(); });
+  app.get('/api/admin/inquiries', async (req, rep) => {
+    rep.header('Cache-Control', 'private, no-store');
+    if (!await adminOnly(req, rep)) return;
+    const { page, status = '', q = '' } = req.query;
+    const order = ' ORDER BY created_at DESC, id DESC';
+    // Preserve the existing dashboard response.
+    if (page === undefined) return db.prepare('SELECT * FROM inquiries' + order + ' LIMIT 200').all();
+    if (!Number.isSafeInteger(+page) || +page < 1 || +page > 10000000 ||
+        !['', 'new', 'done', 'spam'].includes(status) || typeof q !== 'string' || q.length > 120)
+      return rep.code(400).send({ error: 'Invalid filters' });
+    const clauses = [], args = [];
+    if (status) { clauses.push('status = ?'); args.push(status); }
+    if (q.trim()) {
+      const fields = ['name', 'email', 'company', 'message', 'kind', 'country', 'note', 'id', 'user_id'];
+      clauses.push('(' + fields.map(field => `LOWER(${field}) LIKE LOWER(?) ESCAPE '!'`).join(' OR ') + ')');
+      const pattern = '%' + q.trim().replace(/[!%_]/g, '!$&') + '%';
+      args.push(...fields.map(() => pattern));
+    }
+    const where = clauses.length ? ' WHERE ' + clauses.join(' AND ') : '';
+    const { total } = await db.prepare('SELECT count(*) AS total FROM inquiries' + where).get(...args);
+    const size = 25;
+    const rows = await db.prepare('SELECT * FROM inquiries' + where + order + ' LIMIT ? OFFSET ?')
+      .all(...args, size, (+page - 1) * size);
+    return { rows, total, size };
+  });
   app.post('/api/admin/inquiries/:id', async (req, rep) => { const a = await adminOnly(req, rep); if (!a) return; const { status, note } = req.body || {};
     if (status !== undefined && !['new', 'done', 'spam'].includes(status)) return rep.code(400).send({ error: 'bad status' });
     const r = await db.prepare('SELECT id FROM inquiries WHERE id=?').get(req.params.id); if (!r) return rep.code(404).send({ error: 'not found' });

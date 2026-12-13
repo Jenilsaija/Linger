@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Contact submissions | Linger</title><meta name="theme-color" content="#f5f9ff"><meta name="robots" content="noindex"><link rel="icon" href="/icons/v2/icon.svg" type="image/svg+xml"><link rel="icon" href="/icons/v2/icon-192.png" sizes="192x192"><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/site.css"></head>
+<body class="acct"><header class="nav"><div class="nav-in"><a class="brand" href="/app"><img src="/icons/v2/icon-192.png" alt="" width="28" height="28"><span>Linger</span></a><span class="links"></span><a class="btn btn-sm btn-ghost" href="/admin">← Admin</a></div></header>
+<main class="wrap acct-in wide" hidden>
+  <h1>Contact submissions</h1>
+  <p class="mut">Messages from the public contact form and the app.</p>
+  <form id="filters">
+    <input type="search" name="q" maxlength="120" aria-label="Search submissions" placeholder="Search names, emails, messages…">
+    <select name="status" aria-label="Status">
+      <option value="">All statuses</option><option value="new">New</option>
+      <option value="done">Done</option><option value="spam">Spam</option>
+    </select>
+    <button class="btn">Search</button>
+  </form>
+  <div class="pager"><span id="count" role="status"></span>
+    <button class="btn btn-ghost sm" id="prev">Previous</button>
+    <button class="btn btn-ghost sm" id="next">Next</button>
+  </div>
+  <div id="rows"></div>
+</main>
+<p id="notice" role="status">Checking admin access…</p>
+<script type="module" src="/src/contacts.js"></script></body></html>
