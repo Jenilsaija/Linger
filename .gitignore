@@ -10,3 +10,7 @@ server/data/
 !deploy/kestrel.env.example
 *.log
 .vercel
+
+desktop/node_modules
+desktop/ui
+desktop/dist

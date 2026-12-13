@@ -1,0 +1,36 @@
+{
+  "name": "linger-desktop",
+  "productName": "Linger",
+  "version": "0.1.0",
+  "description": "Linger for desktop: local shells and direct SSH to your own network, with the same terminal UI.",
+  "main": "main.js",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build:ui": "cd ../client && vite build -c vite.desktop.config.js",
+    "start": "npm run build:ui && electron .",
+    "test": "node --test test/",
+    "dist": "npm run build:ui && electron-builder"
+  },
+  "dependencies": {
+    "node-pty": "^1.0.0"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^1.8.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "in.sparktac.linger",
+    "productName": "Linger",
+    "files": ["main.js", "preload.cjs", "src/**", "ui/**", "package.json"],
+    "asar": true,
+    "afterPack": "scripts/fuses.cjs",
+    "npmRebuild": true,
+    "directories": { "output": "dist" },
+    "mac": { "category": "public.app-category.developer-tools", "hardenedRuntime": true, "gatekeeperAssess": false, "target": ["dmg", "zip"] },
+    "win": { "target": ["nsis"] },
+    "linux": { "target": ["AppImage", "deb"], "category": "Utility" }
+  }
+}

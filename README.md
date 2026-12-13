@@ -67,3 +67,7 @@ Linger runs in the cloud, so it cannot reach `192.168.x.x` addresses directly. R
 The connector only dials out to Linger. By default it refuses anything except private/link-local/loopback/Tailscale addresses and port 22 (`--allow`, `--ports` change that). Linger's sandboxed `ssh` talks to a one-shot loopback listener that is relayed over the connector's WebSocket (`server/src/agents.js`), so host-key pinning and key auth still happen end to end. Tokens are stored as hashes; per-plan limits are in `PLANS` (`connectors`).
 
 Icons live under `client/public/icons/v2/` (versioned, cached immutably). When you change the logo, add `icons/v3/` and point the manifest and pages at it, so installed apps pick it up.
+
+## Desktop app
+
+`desktop/` contains an Electron app that reuses the terminal UI to open local shells and connect directly to machines on your own network (no connector needed). See `desktop/README.md` and `desktop/SECURITY.md`.
