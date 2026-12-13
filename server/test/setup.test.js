@@ -35,12 +35,12 @@ test('only one admin can complete setup, even across restarts', async t => {
   const cookies = { kst: results.find(r => r.statusCode === 200).cookies[0].value };
   assert.equal((await app.inject({ url: '/api/me', cookies })).json().role, 'admin');
   assert.equal((await app.db.prepare('SELECT count(*) n FROM users').get()).n, 1);
-  assert.equal((await page()).statusCode, 404);
+  assert.equal((await page()).headers.location, '/app');
   assert.equal((await post('start', { email, code: setupToken })).statusCode, 404);
   await app.db.prepare('DELETE FROM users').run();
   await app.close();
   app = await build(config);
-  assert.equal((await page()).statusCode, 404);
+  assert.equal((await page()).headers.location, '/app');
   assert.equal((await post('finish', first)).statusCode, 404);
 });
 
@@ -48,5 +48,5 @@ test('existing disabled admin blocks setup', async t => {
   const app = await build({ ...options, dbPath: ':memory:' });
   t.after(() => app.close());
   await app.db.prepare("INSERT INTO users(id,email,totp_enc,role,disabled,created_at) VALUES('1','admin@example.org','x','admin',1,1)").run();
-  assert.equal((await app.inject('/admin/setup')).statusCode, 404);
+  assert.equal((await app.inject('/admin/setup')).headers.location, '/app');
 });

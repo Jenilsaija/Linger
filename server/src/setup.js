@@ -5,6 +5,11 @@ import { sha256 } from './db.js';
 export async function registerSetup(app, { db, vault, staticDir, setupToken, newSession, throttled, fail }) {
   const closed = () => db.prepare("SELECT id FROM admin_setup UNION ALL SELECT 1 FROM users WHERE role='admin' LIMIT 1").get();
   const unavailable = rep => rep.code(404).send({ error: 'Setup is closed' });
+  if (staticDir) app.get('/admin/setup', async (req, rep) => {
+    rep.header('Cache-Control', 'no-store');
+    if (await closed()) return rep.redirect('/app');
+    return rep.sendFile('setup.html');
+  });
   if (await closed()) return;
   const token = setupToken || randomBytes(24).toString('base64url');
   if (!setupToken) console.log('Linger /admin/setup one-time setup code:', token);
@@ -13,7 +18,6 @@ export async function registerSetup(app, { db, vault, staticDir, setupToken, new
     rep.header('Cache-Control', 'no-store');
     if (await closed()) return unavailable(rep);
   }
-  if (staticDir) app.get('/admin/setup', { preHandler: guard }, (_, rep) => rep.sendFile('setup.html'));
   app.get('/api/admin/setup', { preHandler: guard }, async () => ({ available: true }));
 
   app.post('/api/admin/setup/start', { preHandler: guard }, async (req, rep) => {
