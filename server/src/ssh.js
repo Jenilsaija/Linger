@@ -29,7 +29,7 @@ const KEY_RE = /^-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]+-----END [A-Z0-9 ]*
 
 export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false, hub = null }) {
   const now = () => Date.now();
-  const need = (req, rep) => { const a = authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } return a; };
+  const need = async (req, rep) => { const a = await authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } return a; };
   const plan = (a) => PLANS[a.plan] || PLANS.free;
   const view = (r) => ({ id: r.id, name: r.name, host: r.host, port: r.port, username: r.username, remote: r.remote, grp: r.grp || '', favorite: !!r.favorite, theme: r.theme || '', via: r.via || '', hasKey: !!r.key_enc, pub: r.pub || null, created_at: r.created_at, last_used: r.last_used });
 
@@ -60,7 +60,7 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
     const o = {}; const err = (m) => { throw Object.assign(new Error(m), { code: 400 }); };
     if (!partial || body.name !== undefined) { o.name = String(body.name ?? '').trim(); if (!o.name || o.name.length > 40 || /[\u0000-\u001f]/.test(o.name)) err('give the profile a name (max 40 characters)'); }
     // "Connect through": '' = Linger's servers (public hosts only) or one of the user's own connectors (addresses on their own network).
-    if (body.via !== undefined) { o.via = String(body.via || ''); if (o.via && !(userId && db.prepare('SELECT 1 FROM connectors WHERE id=? AND user_id=?').get(o.via, userId))) err('choose one of your own connectors'); }
+    if (body.via !== undefined) { o.via = String(body.via || ''); if (o.via && !(userId && await db.prepare('SELECT 1 FROM connectors WHERE id=? AND user_id=?').get(o.via, userId))) err('choose one of your own connectors'); }
     const via = o.via !== undefined ? o.via : (cur?.via || '');
     if (!partial || body.host !== undefined) { o.host = String(body.host ?? '').trim().toLowerCase(); if (!(isIP(o.host) || HOST_RE.test(o.host))) err('enter a valid host name or IP address');
       if (!via) await resolvePublic(o.host, { allowSelf: admin }).catch((e) => err(e.message)); }
@@ -74,33 +74,33 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
     return o;
   }
 
-  app.get('/api/ssh/profiles', async (req, rep) => { const a = need(req, rep); if (!a) return;
-    return { limit: plan(a).sshProfiles, profiles: db.prepare('SELECT * FROM ssh_profiles WHERE user_id=? ORDER BY name').all(a.user_id).map(view) }; });
+  app.get('/api/ssh/profiles', async (req, rep) => { const a = await need(req, rep); if (!a) return;
+    return { limit: plan(a).sshProfiles, profiles: (await db.prepare('SELECT * FROM ssh_profiles WHERE user_id=? ORDER BY name').all(a.user_id)).map(view) }; });
 
-  app.post('/api/ssh/profiles', async (req, rep) => { const a = need(req, rep); if (!a) return;
-    if (db.prepare('SELECT count(*) n FROM ssh_profiles WHERE user_id=?').get(a.user_id).n >= plan(a).sshProfiles) return rep.code(429).send({ error: `your plan allows ${plan(a).sshProfiles} SSH profiles` });
+  app.post('/api/ssh/profiles', async (req, rep) => { const a = await need(req, rep); if (!a) return;
+    if ((await db.prepare('SELECT count(*) n FROM ssh_profiles WHERE user_id=?').get(a.user_id)).n >= plan(a).sshProfiles) return rep.code(429).send({ error: `your plan allows ${plan(a).sshProfiles} SSH profiles` });
     try {
       const o = await parse(req.body || {}, { admin: a.role === 'admin', userId: a.user_id }); let key_enc = null, pub = null; const b = req.body || {};
       if (b.keyMode === 'generate') { const k = await generateKey(o.name); key_enc = vault.seal(k.priv); pub = k.pub; }
       else if (b.keyMode === 'paste') { const k = String(b.privateKey || '').trim(); if (k.length > 16000 || !KEY_RE.test(k)) return rep.code(400).send({ error: 'that does not look like a private key' }); key_enc = vault.seal(k + '\n'); }
-      const id = randomUUID(); db.prepare('INSERT INTO ssh_profiles(id,user_id,name,host,port,username,key_enc,pub,remote,created_at,grp,favorite,theme,via) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, a.user_id, o.name, o.host, o.port, o.username, key_enc, pub, o.remote, now(), o.grp ?? '', o.favorite ?? 0, o.theme ?? '', o.via ?? '');
-      audit(a.user_id, 'ssh_profile_add', `${o.username}@${o.host}:${o.port}`); return view(db.prepare('SELECT * FROM ssh_profiles WHERE id=?').get(id));
+      const id = randomUUID(); await db.prepare('INSERT INTO ssh_profiles(id,user_id,name,host,port,username,key_enc,pub,remote,created_at,grp,favorite,theme,via) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, a.user_id, o.name, o.host, o.port, o.username, key_enc, pub, o.remote, now(), o.grp ?? '', o.favorite ?? 0, o.theme ?? '', o.via ?? '');
+      await audit(a.user_id, 'ssh_profile_add', `${o.username}@${o.host}:${o.port}`); return view(await db.prepare('SELECT * FROM ssh_profiles WHERE id=?').get(id));
     } catch (e) { return rep.code(e.code === 400 ? 400 : 500).send({ error: e.code === 400 ? e.message : 'could not save profile' }); } });
 
-  app.post('/api/ssh/profiles/:id', async (req, rep) => { const a = need(req, rep); if (!a) return;
-    const cur = db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(req.params.id, a.user_id); if (!cur) return rep.code(404).send({ error: 'not found' });
+  app.post('/api/ssh/profiles/:id', async (req, rep) => { const a = await need(req, rep); if (!a) return;
+    const cur = await db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(req.params.id, a.user_id); if (!cur) return rep.code(404).send({ error: 'not found' });
     try {
       const o = await parse(req.body || {}, { partial: true, admin: a.role === 'admin', userId: a.user_id, cur }); const b = req.body || {}; let key_enc = cur.key_enc, pub = cur.pub;
       if (b.keyMode === 'generate') { const k = await generateKey(o.name || cur.name); key_enc = vault.seal(k.priv); pub = k.pub; }
       else if (b.keyMode === 'paste') { const k = String(b.privateKey || '').trim(); if (k.length > 16000 || !KEY_RE.test(k)) return rep.code(400).send({ error: 'that does not look like a private key' }); key_enc = vault.seal(k + '\n'); pub = null; }
       else if (b.keyMode === 'none') { key_enc = null; pub = null; }
       const n = { ...cur, ...o, key_enc, pub };
-      db.prepare('UPDATE ssh_profiles SET name=?,host=?,port=?,username=?,remote=?,key_enc=?,pub=?,grp=?,favorite=?,theme=?,via=? WHERE id=?').run(n.name, n.host, n.port, n.username, n.remote, n.key_enc, n.pub, n.grp ?? '', n.favorite ? 1 : 0, n.theme ?? '', n.via ?? '', cur.id);
-      audit(a.user_id, 'ssh_profile_edit', cur.id); return view(db.prepare('SELECT * FROM ssh_profiles WHERE id=?').get(cur.id));
+      await db.prepare('UPDATE ssh_profiles SET name=?,host=?,port=?,username=?,remote=?,key_enc=?,pub=?,grp=?,favorite=?,theme=?,via=? WHERE id=?').run(n.name, n.host, n.port, n.username, n.remote, n.key_enc, n.pub, n.grp ?? '', n.favorite ? 1 : 0, n.theme ?? '', n.via ?? '', cur.id);
+      await audit(a.user_id, 'ssh_profile_edit', cur.id); return view(await db.prepare('SELECT * FROM ssh_profiles WHERE id=?').get(cur.id));
     } catch (e) { return rep.code(e.code === 400 ? 400 : 500).send({ error: e.code === 400 ? e.message : 'could not save profile' }); } });
 
-  app.post('/api/ssh/profiles/:id/delete', async (req, rep) => { const a = need(req, rep); if (!a) return;
-    const r = db.prepare('DELETE FROM ssh_profiles WHERE id=? AND user_id=?').run(req.params.id, a.user_id); if (r.changes) audit(a.user_id, 'ssh_profile_delete', req.params.id); return { ok: r.changes > 0 }; });
+  app.post('/api/ssh/profiles/:id/delete', async (req, rep) => { const a = await need(req, rep); if (!a) return;
+    const r = await db.prepare('DELETE FROM ssh_profiles WHERE id=? AND user_id=?').run(req.params.id, a.user_id); if (r.changes) await audit(a.user_id, 'ssh_profile_delete', req.params.id); return { ok: r.changes > 0 }; });
 
   // Import hosts from pasted ~/.ssh/config text. Keys are never imported (IdentityFile is ignored); every host goes through the same validation.
   function parseSshConfig(text) {
@@ -110,37 +110,37 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
       else if (k === 'match') cur = null; else if (cur) { if (k === 'hostname') cur.host = v; else if (k === 'user') cur.user = v; else if (k === 'port') cur.port = Number(v) || 22; } }
     return hosts.slice(0, 100);
   }
-  app.post('/api/ssh/import', async (req, rep) => { const a = need(req, rep); if (!a) return;
+  app.post('/api/ssh/import', async (req, rep) => { const a = await need(req, rep); if (!a) return;
     const text = String(req.body?.text || ''); if (!text.trim() || text.length > 100000) return rep.code(400).send({ error: 'paste the contents of your ~/.ssh/config' });
     const dry = !!req.body?.dryRun; const found = parseSshConfig(text); if (!found.length) return rep.code(400).send({ error: 'no importable hosts found (wildcard entries are skipped)' });
-    let room = plan(a).sshProfiles - db.prepare('SELECT count(*) n FROM ssh_profiles WHERE user_id=?').get(a.user_id).n; const results = []; let created = 0;
+    let room = plan(a).sshProfiles - (await db.prepare('SELECT count(*) n FROM ssh_profiles WHERE user_id=?').get(a.user_id)).n; const results = []; let created = 0;
     for (const h of found) { const r = { alias: h.alias, host: h.host || h.alias, user: h.user, port: h.port, ok: false, reason: '' };
       try { if (!h.user) throw Object.assign(new Error('no User set in the config'), { code: 400 });
         const o = await parse({ name: h.alias.slice(0, 40), host: r.host, port: h.port, username: h.user, remote: 'none' }, { admin: a.role === 'admin' });
         if (room <= 0) throw Object.assign(new Error('plan limit reached'), { code: 400 });
-        if (!dry) { db.prepare('INSERT INTO ssh_profiles(id,user_id,name,host,port,username,key_enc,pub,remote,created_at,grp,favorite,theme) VALUES(?,?,?,?,?,?,NULL,NULL,?,?,?,0,?)').run(randomUUID(), a.user_id, o.name, o.host, o.port, o.username, o.remote, now(), 'Imported', ''); created++; }
+        if (!dry) { await db.prepare('INSERT INTO ssh_profiles(id,user_id,name,host,port,username,key_enc,pub,remote,created_at,grp,favorite,theme) VALUES(?,?,?,?,?,?,NULL,NULL,?,?,?,0,?)').run(randomUUID(), a.user_id, o.name, o.host, o.port, o.username, o.remote, now(), 'Imported', ''); created++; }
         room--; r.ok = true;
       } catch (e) { r.reason = e.code === 400 ? e.message : 'could not import'; }
       results.push(r); }
-    if (!dry) audit(a.user_id, 'ssh_import', `${created}/${found.length}`); return { dryRun: dry, created, results }; });
+    if (!dry) await audit(a.user_id, 'ssh_import', `${created}/${found.length}`); return { dryRun: dry, created, results }; });
 
   // Forget the pinned host key for one saved host, so the next connection trusts whatever key the server now presents.
   // Needed after a legitimate server reinstall; the UI makes the user confirm and explains the risk.
-  app.post('/api/ssh/profiles/:id/forget-host-key', async (req, rep) => { const a = need(req, rep); if (!a) return;
-    const pr = db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(req.params.id, a.user_id); if (!pr) return rep.code(404).send({ error: 'profile not found' });
+  app.post('/api/ssh/profiles/:id/forget-host-key', async (req, rep) => { const a = await need(req, rep); if (!a) return;
+    const pr = await db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(req.params.id, a.user_id); if (!pr) return rep.code(404).send({ error: 'profile not found' });
     const kh = join(dataDir, 'ssh', a.user_id, 'known_hosts'); if (!existsSync(kh)) return { ok: true, removed: false };
     const before = readFileSync(kh, 'utf8'); try { await run('/usr/bin/ssh-keygen', ['-q', '-R', `${pr.host}:${pr.port}`, '-f', kh], { timeout: 10000 }); } catch { return rep.code(500).send({ error: 'could not update the known hosts file' }); }
-    rmSync(kh + '.old', { force: true }); const removed = readFileSync(kh, 'utf8') !== before; audit(a.user_id, 'ssh_forget_hostkey', `${pr.host}:${pr.port}`); return { ok: true, removed }; });
+    rmSync(kh + '.old', { force: true }); const removed = readFileSync(kh, 'utf8') !== before; await audit(a.user_id, 'ssh_forget_hostkey', `${pr.host}:${pr.port}`); return { ok: true, removed }; });
 
   // Open a pane running ssh for a saved profile.
-  app.post('/api/ssh/connect', async (req, rep) => { const a = need(req, rep); if (!a) return;
-    const pr = db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(String(req.body?.id), a.user_id); if (!pr) return rep.code(404).send({ error: 'profile not found' });
-    const recent = db.prepare("SELECT count(*) n FROM audit WHERE user_id=? AND event='ssh_connect' AND ts>?").get(a.user_id, now() - 3600e3).n;
+  app.post('/api/ssh/connect', async (req, rep) => { const a = await need(req, rep); if (!a) return;
+    const pr = await db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(String(req.body?.id), a.user_id); if (!pr) return rep.code(404).send({ error: 'profile not found' });
+    const recent = (await db.prepare("SELECT count(*) n FROM audit WHERE user_id=? AND event='ssh_connect' AND ts>?").get(a.user_id, now() - 3600e3)).n;
     if (recent >= plan(a).sshPerHour) return rep.code(429).send({ error: 'too many SSH connections this hour, try later' });
     let ip, sshPort = pr.port, paneRef = null; const notePane = (txt) => { if (!paneRef) return; if (paneRef.feed) paneRef.feed(txt); else { paneRef.term.write(txt); for (const c of paneRef.clients) c.send({ t: 'out', pane: paneRef.id, d: txt }); } };
     if (pr.via) {
       // Through the user's own connector: the address is dialled from THEIR network, so it may be private. ssh talks to a one-shot loopback listener here.
-      const cn = db.prepare('SELECT * FROM connectors WHERE id=? AND user_id=?').get(pr.via, a.user_id);
+      const cn = await db.prepare('SELECT * FROM connectors WHERE id=? AND user_id=?').get(pr.via, a.user_id);
       if (!cn) return rep.code(409).send({ error: 'The connector for this host was removed. Edit the host and choose another one.' });
       if (!hub?.online(cn.id)) return rep.code(409).send({ error: `Your connector "${cn.name}" is offline. Start it on your computer, then connect again.` });
       try { const t = await hub.openTunnel(cn.id, pr.host, pr.port, { onFail: (m) => notePane(`\r\n[connector ${cn.name}] ${m}\r\n`) }); ip = '127.0.0.1'; sshPort = t.port; }
@@ -167,6 +167,6 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
     }
     try {
       const p = paneRef = panes.create({ id, kind: 'ssh', profile: pr.id, owner: a.user_id, label: pr.name, max: plan(a).panes, ...spawn, cleanup: runDir, onDispose: () => rmSync(runDir, { recursive: true, force: true }) });
-      db.prepare('UPDATE ssh_profiles SET last_used=? WHERE id=?').run(now(), pr.id); audit(a.user_id, 'ssh_connect', `${pr.username}@${pr.host}:${pr.port}${pr.via ? ' (via connector)' : ''}`); return p.info();
+      await db.prepare('UPDATE ssh_profiles SET last_used=? WHERE id=?').run(now(), pr.id); await audit(a.user_id, 'ssh_connect', `${pr.username}@${pr.host}:${pr.port}${pr.via ? ' (via connector)' : ''}`); return p.info();
     } catch (e) { rmSync(runDir, { recursive: true, force: true }); return rep.code(429).send({ error: e.message }); } });
 }

@@ -71,3 +71,21 @@ Icons live under `client/public/icons/v2/` (versioned, cached immutably). When y
 ## Desktop app
 
 `desktop/` contains an Electron app that reuses the terminal UI to open local shells and connect directly to machines on your own network (no connector needed). See `desktop/README.md` and `desktop/SECURITY.md`.
+
+### PostgreSQL
+
+Run `npm ci` in `server/`. Set `KESTREL_DATABASE_URL` in the server and admin CLI environment to a PostgreSQL URL such as `postgresql://linger:password@localhost:5432/linger`. The fallback is `DATABASE_URL`. With neither set, Linger continues to use SQLite.
+
+Use a dedicated database with permission to create tables, indexes and sequences. The server and CLI initialize the schema automatically. For a new installation, run `node src/cli.js create-admin you@example.com` with the same master key and database URL as the server. Keep the other server settings unchanged.
+
+Changing the URL starts using a separate database. It does not copy SQLite accounts, SSH profiles or sessions. For an existing installation, back up the SQLite file and retain the original master key before migrating data separately.
+
+Run `npm test` in `server/` for SQLite. Set `TEST_DATABASE_URL` to a disposable PostgreSQL database to run both suites. Tests create tables and leave invite and audit records.
+
+To initialize an existing empty PostgreSQL database manually, run this from the repository root with the connection URL set in your environment.
+
+```sh
+psql "$KESTREL_DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f server/init.sql
+```
+
+The server uses [the same SQL file](server/init.sql) at startup. You can rerun it safely to create missing tables and indexes.
