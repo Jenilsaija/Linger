@@ -27,11 +27,11 @@ const HOST_RE = /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
 const USER_RE = /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/;
 const KEY_RE = /^-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]+-----END [A-Z0-9 ]*PRIVATE KEY-----\s*$/;
 
-export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false }) {
+export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false, hub = null }) {
   const now = () => Date.now();
   const need = (req, rep) => { const a = authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } return a; };
   const plan = (a) => PLANS[a.plan] || PLANS.free;
-  const view = (r) => ({ id: r.id, name: r.name, host: r.host, port: r.port, username: r.username, remote: r.remote, grp: r.grp || '', favorite: !!r.favorite, theme: r.theme || '', hasKey: !!r.key_enc, pub: r.pub || null, created_at: r.created_at, last_used: r.last_used });
+  const view = (r) => ({ id: r.id, name: r.name, host: r.host, port: r.port, username: r.username, remote: r.remote, grp: r.grp || '', favorite: !!r.favorite, theme: r.theme || '', via: r.via || '', hasKey: !!r.key_enc, pub: r.pub || null, created_at: r.created_at, last_used: r.last_used });
 
   // Never let a user SSH into the Linger host itself: its interface addresses plus its public IP(s) (NAT'd clouds don't list them locally).
   const selfIps = () => new Set([...Object.values(networkInterfaces()).flat().map((i) => i.address), ...(process.env.KESTREL_SELF_IPS || '').split(',').map((x) => x.trim()).filter(Boolean)]);
@@ -56,10 +56,15 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
       return { priv: readFileSync(join(dir, 'k'), 'utf8'), pub: readFileSync(join(dir, 'k.pub'), 'utf8').trim() }; }
     finally { rmSync(dir, { recursive: true, force: true }); }
   }
-  async function parse(body, { partial = false, admin = false } = {}) {
+  async function parse(body, { partial = false, admin = false, userId = null, cur = null } = {}) {
     const o = {}; const err = (m) => { throw Object.assign(new Error(m), { code: 400 }); };
     if (!partial || body.name !== undefined) { o.name = String(body.name ?? '').trim(); if (!o.name || o.name.length > 40 || /[\u0000-\u001f]/.test(o.name)) err('give the profile a name (max 40 characters)'); }
-    if (!partial || body.host !== undefined) { o.host = String(body.host ?? '').trim().toLowerCase(); if (!(isIP(o.host) || HOST_RE.test(o.host))) err('enter a valid host name or IP address'); await resolvePublic(o.host, { allowSelf: admin }).catch((e) => err(e.message)); }
+    // "Connect through": '' = Linger's servers (public hosts only) or one of the user's own connectors (addresses on their own network).
+    if (body.via !== undefined) { o.via = String(body.via || ''); if (o.via && !(userId && db.prepare('SELECT 1 FROM connectors WHERE id=? AND user_id=?').get(o.via, userId))) err('choose one of your own connectors'); }
+    const via = o.via !== undefined ? o.via : (cur?.via || '');
+    if (!partial || body.host !== undefined) { o.host = String(body.host ?? '').trim().toLowerCase(); if (!(isIP(o.host) || HOST_RE.test(o.host))) err('enter a valid host name or IP address');
+      if (!via) await resolvePublic(o.host, { allowSelf: admin }).catch((e) => err(e.message)); }
+    else if (partial && o.via === '' && cur?.via) await resolvePublic(cur.host, { allowSelf: admin }).catch((e) => err('that host is on your own network, so it needs a connector: ' + e.message));
     if (!partial || body.port !== undefined) { o.port = Number(body.port ?? 22); if (!Number.isInteger(o.port) || o.port < 1 || o.port > 65535) err('port must be 1-65535'); }
     if (!partial || body.username !== undefined) { o.username = String(body.username ?? '').trim(); if (!USER_RE.test(o.username)) err('enter a valid username'); }
     if (!partial || body.remote !== undefined) { o.remote = String(body.remote ?? 'none'); if (!['none', 'tmux', 'screen'].includes(o.remote)) err('invalid remote session mode'); }
@@ -75,22 +80,22 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
   app.post('/api/ssh/profiles', async (req, rep) => { const a = need(req, rep); if (!a) return;
     if (db.prepare('SELECT count(*) n FROM ssh_profiles WHERE user_id=?').get(a.user_id).n >= plan(a).sshProfiles) return rep.code(429).send({ error: `your plan allows ${plan(a).sshProfiles} SSH profiles` });
     try {
-      const o = await parse(req.body || {}, { admin: a.role === 'admin' }); let key_enc = null, pub = null; const b = req.body || {};
+      const o = await parse(req.body || {}, { admin: a.role === 'admin', userId: a.user_id }); let key_enc = null, pub = null; const b = req.body || {};
       if (b.keyMode === 'generate') { const k = await generateKey(o.name); key_enc = vault.seal(k.priv); pub = k.pub; }
       else if (b.keyMode === 'paste') { const k = String(b.privateKey || '').trim(); if (k.length > 16000 || !KEY_RE.test(k)) return rep.code(400).send({ error: 'that does not look like a private key' }); key_enc = vault.seal(k + '\n'); }
-      const id = randomUUID(); db.prepare('INSERT INTO ssh_profiles(id,user_id,name,host,port,username,key_enc,pub,remote,created_at,grp,favorite,theme) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, a.user_id, o.name, o.host, o.port, o.username, key_enc, pub, o.remote, now(), o.grp ?? '', o.favorite ?? 0, o.theme ?? '');
+      const id = randomUUID(); db.prepare('INSERT INTO ssh_profiles(id,user_id,name,host,port,username,key_enc,pub,remote,created_at,grp,favorite,theme,via) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, a.user_id, o.name, o.host, o.port, o.username, key_enc, pub, o.remote, now(), o.grp ?? '', o.favorite ?? 0, o.theme ?? '', o.via ?? '');
       audit(a.user_id, 'ssh_profile_add', `${o.username}@${o.host}:${o.port}`); return view(db.prepare('SELECT * FROM ssh_profiles WHERE id=?').get(id));
     } catch (e) { return rep.code(e.code === 400 ? 400 : 500).send({ error: e.code === 400 ? e.message : 'could not save profile' }); } });
 
   app.post('/api/ssh/profiles/:id', async (req, rep) => { const a = need(req, rep); if (!a) return;
     const cur = db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(req.params.id, a.user_id); if (!cur) return rep.code(404).send({ error: 'not found' });
     try {
-      const o = await parse(req.body || {}, { partial: true, admin: a.role === 'admin' }); const b = req.body || {}; let key_enc = cur.key_enc, pub = cur.pub;
+      const o = await parse(req.body || {}, { partial: true, admin: a.role === 'admin', userId: a.user_id, cur }); const b = req.body || {}; let key_enc = cur.key_enc, pub = cur.pub;
       if (b.keyMode === 'generate') { const k = await generateKey(o.name || cur.name); key_enc = vault.seal(k.priv); pub = k.pub; }
       else if (b.keyMode === 'paste') { const k = String(b.privateKey || '').trim(); if (k.length > 16000 || !KEY_RE.test(k)) return rep.code(400).send({ error: 'that does not look like a private key' }); key_enc = vault.seal(k + '\n'); pub = null; }
       else if (b.keyMode === 'none') { key_enc = null; pub = null; }
       const n = { ...cur, ...o, key_enc, pub };
-      db.prepare('UPDATE ssh_profiles SET name=?,host=?,port=?,username=?,remote=?,key_enc=?,pub=?,grp=?,favorite=?,theme=? WHERE id=?').run(n.name, n.host, n.port, n.username, n.remote, n.key_enc, n.pub, n.grp ?? '', n.favorite ? 1 : 0, n.theme ?? '', cur.id);
+      db.prepare('UPDATE ssh_profiles SET name=?,host=?,port=?,username=?,remote=?,key_enc=?,pub=?,grp=?,favorite=?,theme=?,via=? WHERE id=?').run(n.name, n.host, n.port, n.username, n.remote, n.key_enc, n.pub, n.grp ?? '', n.favorite ? 1 : 0, n.theme ?? '', n.via ?? '', cur.id);
       audit(a.user_id, 'ssh_profile_edit', cur.id); return view(db.prepare('SELECT * FROM ssh_profiles WHERE id=?').get(cur.id));
     } catch (e) { return rep.code(e.code === 400 ? 400 : 500).send({ error: e.code === 400 ? e.message : 'could not save profile' }); } });
 
@@ -132,12 +137,20 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
     const pr = db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(String(req.body?.id), a.user_id); if (!pr) return rep.code(404).send({ error: 'profile not found' });
     const recent = db.prepare("SELECT count(*) n FROM audit WHERE user_id=? AND event='ssh_connect' AND ts>?").get(a.user_id, now() - 3600e3).n;
     if (recent >= plan(a).sshPerHour) return rep.code(429).send({ error: 'too many SSH connections this hour, try later' });
-    let ip; try { ip = await resolvePublic(pr.host, { allowSelf: a.role === 'admin' }); } catch (e) { return rep.code(400).send({ error: e.message }); }
+    let ip, sshPort = pr.port, paneRef = null; const notePane = (txt) => { if (!paneRef) return; if (paneRef.feed) paneRef.feed(txt); else { paneRef.term.write(txt); for (const c of paneRef.clients) c.send({ t: 'out', pane: paneRef.id, d: txt }); } };
+    if (pr.via) {
+      // Through the user's own connector: the address is dialled from THEIR network, so it may be private. ssh talks to a one-shot loopback listener here.
+      const cn = db.prepare('SELECT * FROM connectors WHERE id=? AND user_id=?').get(pr.via, a.user_id);
+      if (!cn) return rep.code(409).send({ error: 'The connector for this host was removed. Edit the host and choose another one.' });
+      if (!hub?.online(cn.id)) return rep.code(409).send({ error: `Your connector "${cn.name}" is offline. Start it on your computer, then connect again.` });
+      try { const t = await hub.openTunnel(cn.id, pr.host, pr.port, { onFail: (m) => notePane(`\r\n[connector ${cn.name}] ${m}\r\n`) }); ip = '127.0.0.1'; sshPort = t.port; }
+      catch { return rep.code(409).send({ error: `Your connector "${cn.name}" just went offline. Start it again and retry.` }); }
+    } else { try { ip = await resolvePublic(pr.host, { allowSelf: a.role === 'admin' }); } catch (e) { return rep.code(400).send({ error: e.message }); } }
     const id = randomUUID(); const runDir = join(dataDir, 'run', id); mkdirSync(runDir, { recursive: true, mode: 0o700 });
     const khDir = join(dataDir, 'ssh', a.user_id); mkdirSync(khDir, { recursive: true, mode: 0o700 }); const kh = join(khDir, 'known_hosts'); if (!existsSync(kh)) writeFileSync(kh, '', { mode: 0o600 });
     let keyFile = null; if (pr.key_enc) { keyFile = join(runDir, 'id'); writeFileSync(keyFile, vault.open(pr.key_enc), { mode: 0o600 }); }
     const remoteCmd = pr.remote === 'tmux' ? ['tmux new-session -A -s linger'] : pr.remote === 'screen' ? ['screen -dR linger'] : [];
-    const sshArgs = (khPath, keyPath) => ['-F', '/dev/null', '-tt', '-e', 'none', '-p', String(pr.port), '-l', pr.username,
+    const sshArgs = (khPath, keyPath) => ['-F', '/dev/null', '-tt', '-e', 'none', '-p', String(sshPort), '-l', pr.username,
       '-o', `UserKnownHostsFile=${khPath}`, '-o', 'GlobalKnownHostsFile=/dev/null', '-o', `HostKeyAlias=${pr.host}:${pr.port}`, '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UpdateHostKeys=no',
       '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=6', '-o', 'ConnectTimeout=15', '-o', 'ForwardAgent=no', '-o', 'ForwardX11=no', '-o', 'ClearAllForwardings=yes',
       '-o', 'PermitLocalCommand=no', '-o', 'ProxyCommand=none', '-o', 'ProxyJump=none', '-o', 'IdentityAgent=none', '-o', 'NumberOfPasswordPrompts=3',
@@ -153,7 +166,7 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
       spawn = { shell: '/usr/bin/prlimit', args: ['--nofile=256', '--core=0', '--', bwrap, ...bw, '/usr/bin/ssh', ...sshArgs('/home/user/.ssh/known_hosts', keyFile && '/home/user/.ssh/id')], cwd: dataDir, env: { PATH: '/usr/bin:/bin' } };
     }
     try {
-      const p = panes.create({ id, kind: 'ssh', profile: pr.id, owner: a.user_id, label: pr.name, max: plan(a).panes, ...spawn, cleanup: runDir, onDispose: () => rmSync(runDir, { recursive: true, force: true }) });
-      db.prepare('UPDATE ssh_profiles SET last_used=? WHERE id=?').run(now(), pr.id); audit(a.user_id, 'ssh_connect', `${pr.username}@${pr.host}:${pr.port}`); return p.info();
+      const p = paneRef = panes.create({ id, kind: 'ssh', profile: pr.id, owner: a.user_id, label: pr.name, max: plan(a).panes, ...spawn, cleanup: runDir, onDispose: () => rmSync(runDir, { recursive: true, force: true }) });
+      db.prepare('UPDATE ssh_profiles SET last_used=? WHERE id=?').run(now(), pr.id); audit(a.user_id, 'ssh_connect', `${pr.username}@${pr.host}:${pr.port}${pr.via ? ' (via connector)' : ''}`); return p.info();
     } catch (e) { rmSync(runDir, { recursive: true, force: true }); return rep.code(429).send({ error: e.message }); } });
 }

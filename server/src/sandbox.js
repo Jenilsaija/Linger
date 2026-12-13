@@ -7,9 +7,9 @@ import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const PLANS = {
-  free: { panes: 2, net: false, fsizeMB: 512, sshProfiles: 3, sshPerHour: 20, snippets: 15, shares: 1 },
-  pro: { panes: 8, net: true, fsizeMB: 4096, sshProfiles: 20, sshPerHour: 100, snippets: 200, shares: 10 },
-  team: { panes: 20, net: true, fsizeMB: 8192, sshProfiles: 100, sshPerHour: 300, snippets: 1000, shares: 30 },
+  free: { panes: 2, net: false, fsizeMB: 512, sshProfiles: 3, sshPerHour: 20, snippets: 15, shares: 1, connectors: 1 },
+  pro: { panes: 8, net: true, fsizeMB: 4096, sshProfiles: 20, sshPerHour: 100, snippets: 200, shares: 10, connectors: 5 },
+  team: { panes: 20, net: true, fsizeMB: 8192, sshProfiles: 100, sshPerHour: 300, snippets: 1000, shares: 30, connectors: 20 },
 };
 
 export function passwdFile(dataDir, userId) {

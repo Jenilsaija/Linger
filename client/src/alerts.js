@@ -18,7 +18,7 @@ export const permission = () => ('Notification' in window ? Notification.permiss
 export const askPermission = async () => { if (!('Notification' in window)) return 'unsupported'; try { return await Notification.requestPermission(); } catch { return Notification.permission; } };
 export function popup(title, body, tag, onclick) {
   if (permission() !== 'granted') return;
-  try { const n = new Notification(title, { body, tag, icon: '/icon-192.png', silent: true }); n.onclick = () => { focus(); onclick?.(); n.close(); }; setTimeout(() => n.close(), 10000); } catch { /* some mobile browsers need a service worker; fall back to the in-page alert */ }
+  try { const n = new Notification(title, { body, tag, icon: '/icons/v2/icon-192.png', silent: true }); n.onclick = () => { focus(); onclick?.(); n.close(); }; setTimeout(() => n.close(), 10000); } catch { /* some mobile browsers need a service worker; fall back to the in-page alert */ }
 }
 const base = document.title; let unseen = 0;
 export const badge = (n) => { unseen = n; document.title = n ? `(${n}) ${base}` : base; };

@@ -11,6 +11,8 @@ import { registerSsh } from './ssh.js';
 import { registerFeatures } from './features.js';
 import { registerContact } from './contact.js';
 import { applySize, validSize } from './pty-manager.js';
+import { makeHub, registerAgents } from './agents.js';
+import { PLANS } from './sandbox.js';
 import argon2 from 'argon2';
 
 const now = () => Date.now();
@@ -34,7 +36,7 @@ export async function build({ dbPath, masterKey, origin, appName = 'Linger', spa
   app.addHook('onSend', async (req, rep) => {
     rep.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
     rep.header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
-    rep.header('X-Content-Type-Options', 'nosniff'); rep.header('Referrer-Policy', 'no-referrer'); rep.header('Cache-Control', 'no-store');
+    rep.header('X-Content-Type-Options', 'nosniff'); rep.header('Referrer-Policy', 'no-referrer'); if (!rep.getHeader('Cache-Control')) rep.header('Cache-Control', 'no-store'); // API answers stay no-store; static files set their own policy
   });
   // CSRF defence for state-changing calls: require same Origin + JSON content type.
   app.addHook('preHandler', async (req, rep) => {
@@ -125,11 +127,17 @@ export async function build({ dbPath, masterKey, origin, appName = 'Linger', spa
   });
 
   registerExtra(app, { db, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
-  if (ssh) registerSsh(app, { db, authed, audit, vault, panes, ...ssh });
+  const hub = makeHub();
+  registerAgents(app, { db, authed, audit, throttled, fail, clearFail, hub, limitFor: (a) => (PLANS[a.plan] || PLANS.free).connectors });
+  if (ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh });
   registerFeatures(app, { db, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   registerContact(app, { db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {
-    await app.register(fastifyStatic, { root: staticDir, index: false, cacheControl: false });
+    // Caching: hashed build files and versioned icons never change (cache for a year); everything else, including the manifest, service worker and pages, must be re-checked
+    // every time so that a new icon or name reaches installed apps instead of a stale cached copy.
+    await app.register(fastifyStatic, { root: staticDir, index: false, cacheControl: false, setHeaders: (res, path) => {
+      res.header('Cache-Control', /[\\/](assets|icons[\\/]v\d+)[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : /\.(woff2?|png|svg|jpg|webp)$/.test(path) ? 'public, max-age=86400' : 'no-cache');
+      if (/manifest\.webmanifest$/.test(path)) res.header('Content-Type', 'application/manifest+json'); } });
     app.get('/app', (req, rep) => rep.sendFile('app.html'));
     for (const [route, file] of [['/', 'index.html'], ['/pricing', 'pricing.html'], ['/install', 'install.html'], ['/docs', 'docs.html'], ['/security', 'security.html'], ['/privacy', 'privacy.html'], ['/admin', 'admin.html'], ['/account', 'account.html'], ['/ssh', 'ssh.html'], ['/snippets', 'snippets.html'], ['/contact', 'contact.html']]
   ) app.get(route, (req, rep) => rep.sendFile(file));

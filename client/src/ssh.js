@@ -21,6 +21,11 @@ function profileForm(existing, onDone) {
   const [ln, name] = field('Name', { value: e.name || '', maxLength: 40, placeholder: 'My VPS', required: true });
   const [lh, host] = field('Host or IP address', { value: e.host || '', placeholder: 'server.example.com', required: true, autocapitalize: 'off', spellcheck: false });
   const [lp, port] = field('Port', { type: 'number', value: e.port || 22, min: 1, max: 65535 });
+  // Machines on the user's own network (192.168.x.x, 10.x.x.x, a NAS or Pi) are reached through a connector running on that network.
+  let via = null, lv = null, viaHint = null;
+  if (connectors.length) { [lv, via] = select('Connect through', [['', 'Linger (servers on the internet)'], ...connectors.map((c) => [c.id, `My network: ${c.name} (${c.online ? 'online' : 'offline'})`])], e.via || ''); }
+  else viaHint = el('p', { className: 'desc' }, 'Is this machine on your home or office network (an address like 192.168.1.20)? ', el('a', { href: '#connectors', textContent: 'Set up a connector' }), ' first.');
+  if (via) via.onchange = () => { host.placeholder = via.value ? '192.168.1.20' : 'server.example.com'; };
   const [lu, user] = field('Username', { value: e.username || '', placeholder: 'root', required: true, autocapitalize: 'off', spellcheck: false });
   const [lr, remote] = select('Session persistence', REMOTE, e.remote || 'none');
   const [lgp, grp] = field('Group (optional)', { value: e.grp || '', maxLength: 30, placeholder: 'Production' }); grp.setAttribute('list', 'grp-list'); const dl = el('datalist', { id: 'grp-list' }, ...[...new Set(knownGroups)].map((g) => el('option', { value: g })));
@@ -34,18 +39,19 @@ function profileForm(existing, onDone) {
   const btn = el('button', { type: 'submit', className: 'btn', textContent: existing ? 'Save changes' : 'Add host' }); const cancel = existing ? el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Cancel' }) : null;
   if (cancel) cancel.onclick = () => onDone();
   const row = el('div', { className: 'grid2' }, el('div', {}, lh, host), el('div', {}, lp, port));
-  const f = el('form', {}, ln, name, row, lu, user, lr, remote, lgp, grp, dl, lth, theme, favRow, la, auth, kw, el('div', { className: 'actions' }, btn, ...(cancel ? [cancel] : [])), msg);
+  const f = el('form', {}, ln, name, ...(lv ? [lv, via] : []), row, ...(viaHint ? [viaHint] : []), lu, user, lr, remote, lgp, grp, dl, lth, theme, favRow, la, auth, kw, el('div', { className: 'actions' }, btn, ...(cancel ? [cancel] : [])), msg);
   f.onsubmit = async (ev) => { ev.preventDefault(); btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
-    const body = { name: name.value, host: host.value, port: Number(port.value), username: user.value, remote: remote.value, grp: grp.value, theme: theme.value, favorite: fav.checked };
+    const body = { name: name.value, host: host.value, port: Number(port.value), username: user.value, remote: remote.value, ...(via ? { via: via.value } : {}), grp: grp.value, theme: theme.value, favorite: fav.checked };
     if (auth.value !== 'keep') body.keyMode = auth.value; if (auth.value === 'paste') body.privateKey = key.value;
     try { const r = existing ? await api('/ssh/profiles/' + e.id, 'POST', body) : await api('/ssh/profiles', 'POST', body); onDone(r, auth.value === 'generate'); }
     catch (x) { msg.className = 'msg err'; msg.textContent = x.message; btn.disabled = false; } };
   return f;
 }
 
-let editing = null, justCreated = null, knownGroups = [], query = '';
+let editing = null, justCreated = null, knownGroups = [], query = '', connectors = [], connLimit = 0, newToken = null;
 let load = async function () {
   let data; try { data = await api('/ssh/profiles'); } catch { location.href = '/app'; return; }
+  try { const c = await api('/connectors'); connectors = c.connectors; connLimit = c.limit; } catch { connectors = []; }
   const root = $('#root'); root.replaceChildren(); knownGroups = data.profiles.map((p) => p.grp).filter(Boolean);
   const list = el('section', { className: 'sect' }, el('h2', { textContent: 'Saved hosts' }), el('p', { className: 'desc', textContent: `${data.profiles.length} of ${data.limit} used on your plan.` }));
   if (!data.profiles.length) list.append(el('p', { className: 'mut', textContent: 'No hosts yet. Add your first one below.' }));
@@ -56,7 +62,7 @@ let load = async function () {
   for (const p of shown) {
     const gl = p.favorite ? '★ Favorites' : p.grp || 'Ungrouped'; if (gl !== lastGrp) { lastGrp = gl; if (data.profiles.some((x) => x.grp || x.favorite)) list.append(el('h3', { className: 'grp', textContent: gl })); }
     if (editing === p.id) { list.append(el('div', { className: 'row2 col' }, profileForm(p, (r, gen) => { editing = null; if (r && gen) justCreated = r; load(); }))); continue; }
-    const badges = [el('span', { className: 'badge2' + (p.hasKey ? ' on' : ''), textContent: p.hasKey ? 'Key' : 'Password' })]; if (p.remote !== 'none') badges.push(el('span', { className: 'badge2', textContent: p.remote }));
+    const badges = [el('span', { className: 'badge2' + (p.hasKey ? ' on' : ''), textContent: p.hasKey ? 'Key' : 'Password' })]; if (p.remote !== 'none') badges.push(el('span', { className: 'badge2', textContent: p.remote })); if (p.via) { const cn = connectors.find((c) => c.id === p.via); badges.push(el('span', { className: 'badge2' + (cn?.online ? ' on' : ''), textContent: cn ? `via ${cn.name}${cn.online ? '' : ' (offline)'}` : 'via a removed connector' })); }
     const go = el('button', { className: 'btn', type: 'button', textContent: 'Connect' }); const edit = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Edit' }); const del = el('button', { className: 'btn danger', type: 'button', textContent: 'Delete' });
     go.onclick = async () => { go.disabled = true; go.textContent = 'Connecting…'; try { const pane = await api('/ssh/connect', 'POST', { id: p.id }); location.href = '/app?pane=' + encodeURIComponent(pane.id); } catch (x) { alert(x.message); go.disabled = false; go.textContent = 'Connect'; } };
     edit.onclick = () => { editing = p.id; load(); };
@@ -69,11 +75,39 @@ let load = async function () {
     if (justCreated && justCreated.id === p.id && p.pub) list.append(el('div', { className: 'notice' }, el('b', { textContent: 'Last step: authorise this key on your server' }), keyBox(p.pub)));
     else if (p.pub) { const d = el('details', { className: 'fold' }, el('summary', { textContent: 'Show public key' }), keyBox(p.pub)); list.append(d); }
   }
-  root.append(list);
-  if (data.profiles.length < data.limit) root.append(el('section', { className: 'sect' }, el('h2', { textContent: 'Add a host' }), el('p', { className: 'desc', textContent: 'Only public servers are allowed. Passwords are never stored; you type them in the terminal. Host keys are pinned on first connect and a changed key is refused.' }),
+  root.append(list); root.append(connectorSection());
+  if (data.profiles.length < data.limit) root.append(el('section', { className: 'sect' }, el('h2', { textContent: 'Add a host' }), el('p', { className: 'desc', textContent: 'Servers on the internet connect directly; machines on your own network go through a connector (see above). Passwords are never stored; you type them in the terminal. Host keys are pinned on first connect and a changed key is refused.' }),
     profileForm(null, (r, gen) => { if (r) { justCreated = gen ? r : null; load(); } })));
   else root.append(el('p', { className: 'mut', textContent: 'You have reached the host limit for your plan.' }));
 };
+const ago = (t) => { if (!t) return 'never connected'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+let connTimer = 0;
+function connectorSection() {
+  clearInterval(connTimer); const sect = el('section', { className: 'sect', id: 'connectors' }); const base = API || location.origin;
+  sect.append(el('h2', { textContent: 'Connect your own network' }), el('p', { className: 'desc', textContent: 'Linger runs in the cloud, so it cannot see addresses like 192.168.1.20 on your home or office network. A connector is a small program you run on a computer inside that network. It connects out to Linger, and Linger reaches your machines through it. Nothing on your network accepts inbound connections.' }));
+  const list = el('div'); const draw = (cs) => list.replaceChildren(...(cs.length ? cs.map((c) => { const del = el('button', { className: 'btn danger sm', type: 'button', textContent: 'Remove' }); del.onclick = async () => { if (confirm(`Remove "${c.name}"? Hosts that use it will stop working until you pick another connector.`)) { await api(`/connectors/${c.id}/delete`, 'POST', {}); newToken = null; load(); } };
+    return el('div', { className: 'row2' }, el('div', { className: 't' }, el('b', { textContent: c.name }), ' ', el('span', { className: 'badge2' + (c.online ? ' on' : ''), textContent: c.online ? 'Online' : 'Offline' }), el('small', { textContent: c.online ? 'Connected now' : `Last seen: ${ago(c.last_seen)}` })), el('div', { className: 'actions' }, del)); }) : [el('p', { className: 'mut', textContent: 'No connectors yet.' })]));
+  draw(connectors); sect.append(list);
+  if (newToken) {
+    const t = newToken, url = base, run = `node linger-connector.mjs --server ${url} --token ${t.token}`; const b1 = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Copy command' }); b1.onclick = () => copy(run, b1);
+    const b2 = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Copy token' }); b2.onclick = () => copy(t.token, b2);
+    sect.append(el('div', { className: 'notice' }, el('b', { textContent: `Start "${t.name}" on a computer in that network` }),
+      el('ol', { className: 'how' }, el('li', {}, 'Install ', el('a', { href: 'https://nodejs.org', target: '_blank', rel: 'noopener', textContent: 'Node.js' }), ' 18 or newer on that computer (a PC, Mac, Raspberry Pi, anything that stays on).'),
+        el('li', {}, 'Download the connector: ', el('a', { href: '/linger-connector.mjs', download: 'linger-connector.mjs', textContent: 'linger-connector.mjs' }), ' (or: ', el('code', { textContent: `curl -O ${location.origin}/linger-connector.mjs` }), ').'),
+        el('li', {}, 'In the folder you saved it in, run:'), ),
+      el('code', { className: 'secret', textContent: run }), el('div', { className: 'actions' }, b1, b2),
+      el('p', { className: 'desc', textContent: 'This token is shown only once. Keep this window open until the connector says it is connected: this section will show it as Online. By default the connector only dials private network addresses and port 22. Add a host below and choose "Connect through" this connector.' })));
+  }
+  if (connectors.length < connLimit) {
+    const [ln, name] = field('Name this connector', { placeholder: 'Home PC', maxLength: 40 }); const btn = el('button', { className: 'btn', type: 'submit', textContent: 'Add connector' }); const msg = el('div', { className: 'msg', role: 'status' });
+    const f = el('form', { className: 'inline' }, ln, name, el('div', { className: 'actions' }, btn), msg);
+    f.onsubmit = async (ev) => { ev.preventDefault(); btn.disabled = true; msg.textContent = ''; try { newToken = await api('/connectors', 'POST', { name: name.value }); load(); } catch (x) { msg.className = 'msg err'; msg.textContent = x.message; btn.disabled = false; } };
+    sect.append(f);
+  } else sect.append(el('p', { className: 'mut', textContent: `Your plan allows ${connLimit} connector${connLimit === 1 ? '' : 's'}.` }));
+  // keep the Online/Offline badges fresh while this page is open
+  connTimer = setInterval(async () => { try { const c = await api('/connectors'); if (JSON.stringify(c.connectors.map((x) => [x.id, x.online])) !== JSON.stringify(connectors.map((x) => [x.id, x.online]))) { connectors = c.connectors; draw(connectors); } } catch { /* offline */ } }, 5000);
+  return sect;
+}
 function importSection() {
   const ta = el('textarea', { rows: 8, placeholder: 'Host web1\n  HostName 203.0.113.10\n  User deploy\n  Port 22', spellcheck: false, className: 'mono' }); ta.setAttribute('aria-label', '~/.ssh/config contents'); const out = el('div', { className: 'msg', role: 'status' });
   const prev = el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Preview' }); const go = el('button', { type: 'button', className: 'btn', textContent: 'Import hosts', disabled: true });

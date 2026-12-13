@@ -55,3 +55,15 @@ runs on a VPS. To serve the website from Vercel while the API and terminals stay
 
 The `KESTREL_*` environment variables and `kestrel*` systemd unit names are internal names kept from the project's
 first working title, so existing installs keep working.
+
+## Reaching machines on your own network (connectors)
+
+Linger runs in the cloud, so it cannot reach `192.168.x.x` addresses directly. Run the **connector** on any computer inside that network:
+
+1. SSH hosts page → **Connect your own network** → add a connector and copy the one-time command.
+2. On a computer in the network (Node 18+): `node linger-connector.mjs --server https://<your-linger> --token <token>`. The file is served at `/linger-connector.mjs`.
+3. Add a host, choose **Connect through** the connector, and enter the local address.
+
+The connector only dials out to Linger. By default it refuses anything except private/link-local/loopback/Tailscale addresses and port 22 (`--allow`, `--ports` change that). Linger's sandboxed `ssh` talks to a one-shot loopback listener that is relayed over the connector's WebSocket (`server/src/agents.js`), so host-key pinning and key auth still happen end to end. Tokens are stored as hashes; per-plan limits are in `PLANS` (`connectors`).
+
+Icons live under `client/public/icons/v2/` (versioned, cached immutably). When you change the logo, add `icons/v3/` and point the manifest and pages at it, so installed apps pick it up.

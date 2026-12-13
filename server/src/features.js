@@ -53,7 +53,8 @@ export function registerFeatures(app, { db, authed, audit, origin, panes, dataDi
   app.get('/api/account/export', async (req, rep) => { const a = need(req, rep); if (!a) return; const u = db.prepare('SELECT email,role,plan,created_at,settings FROM users WHERE id=?').get(a.user_id);
     rep.header('Content-Disposition', 'attachment; filename="linger-export.json"');
     return { exported_at: new Date().toISOString(), account: { email: u.email, role: u.role, plan: u.plan, created_at: u.created_at }, settings: JSON.parse(u.settings || '{}'),
-      ssh_hosts: db.prepare('SELECT name,host,port,username,remote,grp,favorite,theme,created_at FROM ssh_profiles WHERE user_id=?').all(a.user_id), // private keys are never exported
+      ssh_hosts: db.prepare('SELECT name,host,port,username,remote,grp,favorite,theme,via,created_at FROM ssh_profiles WHERE user_id=?').all(a.user_id), // private keys are never exported
+      connectors: db.prepare('SELECT id,name,created_at,last_seen FROM connectors WHERE user_id=?').all(a.user_id), // connector tokens are stored hashed and cannot be exported
       snippets: db.prepare('SELECT name,command,grp,created_at FROM snippets WHERE user_id=?').all(a.user_id), activity: db.prepare('SELECT ts,event,detail FROM audit WHERE user_id=? ORDER BY id DESC LIMIT 500').all(a.user_id),
       note: 'Private keys, the authenticator secret and password hashes are intentionally not included.' }; });
   app.post('/api/account/delete', async (req, rep) => { const a = need(req, rep); if (!a) return; if (req.body?.confirm !== 'DELETE') return rep.code(400).send({ error: 'type DELETE to confirm' });

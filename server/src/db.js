@@ -20,9 +20,11 @@ export function openDb(path) {
   db.exec(`CREATE TABLE IF NOT EXISTS ssh_profiles(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, host TEXT NOT NULL, port INTEGER NOT NULL DEFAULT 22,
   username TEXT NOT NULL, key_enc TEXT, pub TEXT, remote TEXT NOT NULL DEFAULT 'none', created_at INTEGER NOT NULL, last_used INTEGER);
   CREATE INDEX IF NOT EXISTS ssh_profiles_user ON ssh_profiles(user_id);
+  CREATE TABLE IF NOT EXISTS connectors(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, last_seen INTEGER);
+  CREATE INDEX IF NOT EXISTS connectors_user ON connectors(user_id);
   CREATE TABLE IF NOT EXISTS passkeys(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, pub TEXT NOT NULL, counter INTEGER NOT NULL, transports TEXT, created_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS challenges(key TEXT PRIMARY KEY, challenge TEXT NOT NULL, expires_at INTEGER NOT NULL);`);
-  for (const ddl of ["ALTER TABLE ssh_profiles ADD COLUMN grp TEXT NOT NULL DEFAULT ''", 'ALTER TABLE ssh_profiles ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0', "ALTER TABLE ssh_profiles ADD COLUMN theme TEXT NOT NULL DEFAULT ''"]) { try { db.exec(ddl); } catch {} }
+  for (const ddl of ["ALTER TABLE ssh_profiles ADD COLUMN grp TEXT NOT NULL DEFAULT ''", 'ALTER TABLE ssh_profiles ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0', "ALTER TABLE ssh_profiles ADD COLUMN theme TEXT NOT NULL DEFAULT ''", "ALTER TABLE ssh_profiles ADD COLUMN via TEXT NOT NULL DEFAULT ''"]) { try { db.exec(ddl); } catch {} }
   db.exec(`CREATE TABLE IF NOT EXISTS snippets(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, command TEXT NOT NULL, grp TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS snippets_user ON snippets(user_id);
   CREATE TABLE IF NOT EXISTS inquiries(id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, company TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, seats INTEGER, country TEXT NOT NULL DEFAULT '', message TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'web', user_id TEXT, status TEXT NOT NULL DEFAULT 'new', note TEXT NOT NULL DEFAULT '');

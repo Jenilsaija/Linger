@@ -156,3 +156,7 @@ details.fold{margin:0}details.fold summary{padding:10px 0 0;color:var(--acc);fon
 @media(min-width:760px){.steps li{grid-template-columns:30px 1fr 250px}.steps li:has(.il.dk){grid-template-columns:30px 1fr 360px}.il{grid-column:3;grid-row:1 / span 2}.steps li:before{grid-row:1}}
 @media(max-width:560px){.il.ph{margin:0 auto;grid-column:1 / -1}.il.dk{grid-column:1 / -1}.steps li{padding:14px}}
 @media(max-width:760px){.contact{padding:36px 18px 10px;gap:24px}.form{padding:20px 18px;border-radius:22px}.f2{grid-template-columns:1fr!important;gap:0}.contact h1{font-size:clamp(32px,9vw,44px)}.points li{gap:12px}.points .tile3d{width:40px;height:40px}.form .btn{width:100%}}
+
+/* connectors */
+.how{margin:8px 0 12px;padding-left:20px;color:var(--fg)}.how li{margin:6px 0}.how code{font-size:13px;background:var(--bg2);padding:2px 6px;border-radius:6px;word-break:break-all}
+form.inline{margin-top:16px}

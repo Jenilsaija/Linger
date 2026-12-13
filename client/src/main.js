@@ -17,7 +17,7 @@ const api = async (path, method = 'GET', body) => {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 // ---------- auth screens (all dynamic text via textContent: no innerHTML)
-const brand = () => el('div', { className: 'brand' }, Object.assign(el('img', { src: '/icon-192.png', width: 28, height: 28, alt: '' })), 'Linger');
+const brand = () => el('div', { className: 'brand' }, Object.assign(el('img', { src: '/icons/v2/icon-192.png', width: 28, height: 28, alt: '' })), 'Linger');
 function seg(active) {
   const a = el('button', { type: 'button', textContent: 'Sign in', className: active === 'in' ? 'on' : '' }), b = el('button', { type: 'button', textContent: 'Join with invite', className: active === 'up' ? 'on' : '' });
   a.onclick = authScreen; b.onclick = signupScreen; return el('div', { className: 'seg' }, a, b);
