@@ -95,6 +95,18 @@ function addPane(info) {
   $('#tabs').append(tab);
   const p = { id: info.id, term, fit, host, tab, profile: info.profile, kind: info.kind, override, name, base }; panes.set(info.id, p);
   term.onData((d) => { if (p.lb) claim(p, true); if (ctrl && d.length === 1) { d = String.fromCharCode(d.toUpperCase().charCodeAt(0) & 31); ctrl = false; $('#ctrl').classList.remove('on'); } send(p, d); });
+  // Touch scrolling: the terminal library only reacts to a mouse wheel, so a finger swipe is turned into wheel events (this keeps scrollback,
+  // full-screen apps like vim/less and tmux mouse mode working), with a little momentum after you lift your finger.
+  // touch-action:none makes the browser hand the gesture to us instead of trying to pan the page.
+  host.style.touchAction = 'none';
+  { let y0 = 0, last = 0, lastT = 0, vel = 0, moving = false, raf = 0, id = null;
+    const wheel = (dy, e) => { const root = term.element; if (!root) return; const t = root.querySelector('.xterm-screen') || root; const r = t.getBoundingClientRect(); t.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: 0, bubbles: true, cancelable: true, clientX: e?.clientX ?? r.left + r.width / 2, clientY: e?.clientY ?? r.top + r.height / 2 })); };
+    host.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; cancelAnimationFrame(raf); if (id !== null) { id = null; return; } id = e.pointerId; y0 = last = e.clientY; lastT = e.timeStamp; vel = 0; moving = false; });
+    host.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const y = e.clientY;
+      if (!moving) { if (Math.abs(y - y0) < 8 || term.hasSelection()) return; moving = true; last = y; try { host.setPointerCapture(id); } catch { /* gone */ } }
+      const dy = last - y; last = y; const dt = Math.max(1, e.timeStamp - lastT); lastT = e.timeStamp; vel = 0.8 * vel + 0.2 * (dy / dt); if (dy) wheel(dy * 1.4, e); e.preventDefault(); });
+    const end = (e) => { if (e.pointerId !== id) return; id = null; if (!moving) return; moving = false; let v = vel * 16 * 1.4; const step = () => { if (Math.abs(v) < 0.6) return; wheel(v); v *= 0.94; raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
+    host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end); }
   // Copy on select: after a drag or a long-press selection finishes, or a keyboard selection settles.
   let copyTimer = 0, lastCopied = '';
   const copySel = () => {  if (!getPrefs().copyOnSelect || !term.hasSelection()) return; const t = term.getSelection(); if (!t.trim() || t === lastCopied) return; copyText(t, (ok) => { if (ok) { lastCopied = t; toast('Copied'); } else toast('Could not copy. Press Ctrl+C to copy the selection.'); }); };
