@@ -80,12 +80,22 @@ const ownSize = (p) => { const d = p.fit.proposeDimensions(); return d && d.cols
 const sendSize = (p) => { if (p.ws?.readyState !== 1) return; const s = ownSize(p); p.ws.send(JSON.stringify({ t: 'resize', cols: s.cols, rows: s.rows })); };
 // A terminal has one size at a time. The device you are using owns it; any other device that shows the same session scales the whole
 // screen down to fit (no buttons, nothing to click), and takes over the size the moment you touch, scroll or type on it.
+const MIN_ZOOM = 0.75; // never shrink a full-screen app below this: smaller than that is unreadable on a phone
 function applyScale(p) {
   const t = p.term.element; if (!t) return; p.host.classList.toggle('lb', !!p.lb);
-  if (!p.lb || p.reflow) { t.style.transform = ''; t.style.transformOrigin = ''; return; }
-  const scr = t.querySelector('.xterm-screen'); const w = scr?.offsetWidth, h = scr?.offsetHeight; if (!w || !h) return;
-  const cs = getComputedStyle(t); const aw = p.host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = p.host.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const k = Math.min(1, aw / w, ah / h); t.style.transformOrigin = '0 0'; t.style.transform = k < 1 ? `scale(${k})` : '';
+  const clear = () => { t.style.transform = ''; t.style.transformOrigin = ''; t.style.zoom = ''; p.host.classList.remove('pan'); };
+  if (!p.lb || p.reflow) return clear();
+  t.style.zoom = ''; const scr = t.querySelector('.xterm-screen'); const w = scr?.offsetWidth, h = scr?.offsetHeight; if (!w || !h) return;
+  p.cell = { w: w / p.term.cols, h: h / p.term.rows };
+  const cs = getComputedStyle(t); const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const fit = Math.min(1, (p.host.clientWidth - padX) / w, (p.host.clientHeight - padY) / h); const k = Math.min(1, Math.max(fit, MIN_ZOOM));
+  t.style.transform = ''; t.style.zoom = k < 1 ? String(k) : ''; p.host.classList.toggle('pan', k > fit + 0.01); // pan = the screen is bigger than the window: drag to look around
+  if (p.host.classList.contains('pan')) followCursor(p);
+}
+// While you are not panning by hand, keep the cursor (where the action is) in view.
+function followCursor(p) {
+  if (!p.truth || !p.cell || Date.now() - (p.panAt || 0) < 4000) return; const b = p.truth.buffer.active; const k = parseFloat(p.term.element.style.zoom) || 1;
+  p.host.scrollLeft = Math.max(0, (b.cursorX + 0.5) * p.cell.w * k - p.host.clientWidth * 0.5); p.host.scrollTop = Math.max(0, (b.cursorY + 0.5) * p.cell.h * k - p.host.clientHeight * 0.5);
 }
 function setLetterbox(p, on) { const was = p.lb; p.lb = on; if (on && !was) enterIdle(p); else if (!on && was) leaveIdle(p); applyScale(p); }
 
@@ -144,9 +154,10 @@ function addPane(info) {
   host.style.touchAction = 'none';
   { let y0 = 0, last = 0, lastT = 0, vel = 0, moving = false, raf = 0, id = null;
     const wheel = (dy, e) => { const root = term.element; if (!root) return; const t = root.querySelector('.xterm-screen') || root; const r = t.getBoundingClientRect(); t.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: 0, bubbles: true, cancelable: true, clientX: e?.clientX ?? r.left + r.width / 2, clientY: e?.clientY ?? r.top + r.height / 2 })); };
-    host.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; cancelAnimationFrame(raf); if (id !== null) { id = null; return; } id = e.pointerId; y0 = last = e.clientY; lastT = e.timeStamp; vel = 0; moving = false; });
+    let lx = 0; host.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; cancelAnimationFrame(raf); if (id !== null) { id = null; return; } id = e.pointerId; lx = e.clientX; y0 = last = e.clientY; lastT = e.timeStamp; vel = 0; moving = false; });
     host.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const y = e.clientY;
       if (!moving) { if (Math.abs(y - y0) < 8 || term.hasSelection()) return; moving = true; last = y; try { host.setPointerCapture(id); } catch { /* gone */ } }
+      if (host.classList.contains('pan')) { host.scrollBy(lx - e.clientX, last - y); lx = e.clientX; last = y; p.panAt = Date.now(); e.preventDefault(); return; }
       const dy = last - y; last = y; const dt = Math.max(1, e.timeStamp - lastT); lastT = e.timeStamp; vel = 0.8 * vel + 0.2 * (dy / dt); if (dy) wheel(dy * 1.4, e); e.preventDefault(); });
     const end = (e) => { if (e.pointerId !== id) return; id = null; if (!moving) return; moving = false; let v = vel * 16 * 1.4; const step = () => { if (Math.abs(v) < 0.6) return; wheel(v); v *= 0.94; raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
     host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end); }
