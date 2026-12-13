@@ -80,7 +80,7 @@ a{color:var(--acc);text-underline-offset:3px}:focus-visible{outline:2px solid va
 .cmp{width:100%;border-collapse:collapse;margin-top:56px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;font-size:15px}.cmp th,.cmp td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--line)}.cmp th{font:500 12px var(--mono);color:var(--mut);text-transform:uppercase;background:var(--bg2)}.cmp tr:last-child td{border-bottom:0}.cmp td:not(:first-child),.cmp th:not(:first-child){text-align:center}
 .tw{overflow-x:auto;border-radius:22px}
 /* contact */
-.contact{display:grid;grid-template-columns:5fr 7fr;gap:48px;align-items:start;padding:70px 0 20px}.contact h1{font-size:clamp(38px,5vw,60px);line-height:1.02;letter-spacing:-.035em;margin:18px 0 16px}.contact .lead{color:var(--mut);font-size:18px}
+.contact{display:grid;grid-template-columns:5fr 7fr;gap:48px;align-items:start;padding:70px 22px 20px}.contact h1{font-size:clamp(38px,5vw,60px);line-height:1.02;letter-spacing:-.035em;margin:18px 0 16px}.contact .lead{color:var(--mut);font-size:18px}
 .points{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:16px}.points li{display:flex;gap:14px}.points .tile3d{width:44px;height:44px;border-radius:14px;flex:none;color:var(--acc)}.points b{display:block;font-weight:500}.points span{color:var(--mut);font-size:15px}
 .form{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:30px;box-shadow:0 24px 44px -30px rgba(60,40,10,.4)}
 .form label{display:block;font-size:14px;font-weight:500;margin:16px 0 6px}.form label small{color:var(--mut);font-weight:400}
@@ -144,7 +144,15 @@ details.fold{margin:0}details.fold summary{padding:10px 0 0;color:var(--acc);fon
 .inst-now{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 20px;margin:28px 0}.inst-now span{display:block;color:var(--mut);font-size:14px}
 .dev-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:30px 0 8px}.dev-tabs button{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:10px 18px;border-radius:99px;font:500 15px var(--sans);cursor:pointer;min-height:44px}.dev-tabs button[aria-selected=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .dev{margin-top:22px}.dev h2{font-size:28px;margin-bottom:6px}
-.steps{counter-reset:s;display:grid;gap:12px;margin:22px 0;padding:0;list-style:none}.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}.steps li:before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;font:600 14px var(--sans);margin-top:1px}
+.steps{counter-reset:s;display:grid;gap:12px;margin:22px 0;padding:0;list-style:none}.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;column-gap:14px;row-gap:14px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}.steps li:before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;font:600 14px var(--sans);margin-top:1px}
 .note2{background:var(--bg2);border-radius:14px;padding:12px 16px;color:var(--mut);font-size:14px}
 .tips{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}.tips>div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}.tips p{color:var(--mut);font-size:15px;margin-top:6px}
 @media(max-width:700px){.tips{grid-template-columns:1fr}}
+
+/* install illustrations */
+.il{margin:0;grid-column:2}.il svg{width:100%;height:auto;display:block}.il text{font-family:var(--sans)}
+.il.ph{max-width:230px}.il.dk{max-width:420px}
+.il svg{filter:drop-shadow(0 14px 18px rgba(20,50,110,.16))}
+@media(min-width:760px){.steps li{grid-template-columns:30px 1fr 250px}.steps li:has(.il.dk){grid-template-columns:30px 1fr 360px}.il{grid-column:3;grid-row:1 / span 2}.steps li:before{grid-row:1}}
+@media(max-width:560px){.il.ph{margin:0 auto;grid-column:1 / -1}.il.dk{grid-column:1 / -1}.steps li{padding:14px}}
+@media(max-width:760px){.contact{padding:36px 18px 10px;gap:24px}.form{padding:20px 18px;border-radius:22px}.f2{grid-template-columns:1fr!important;gap:0}.contact h1{font-size:clamp(32px,9vw,44px)}.points li{gap:12px}.points .tile3d{width:40px;height:40px}.form .btn{width:100%}}

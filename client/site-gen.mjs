@@ -1,6 +1,7 @@
 // Generates the public pages from one template so header and footer stay identical.
 import { writeFileSync } from 'node:fs';
 import { icon } from './src/icons.js';
+import { ios, android, desk } from './install-art.mjs';
 const I = (n, s = 22) => icon(n, s);
 const NAV = [['/#why', 'Why Linger'], ['/#features', 'Features'], ['/pricing', 'Pricing'], ['/install', 'Install'], ['/docs', 'Docs'], ['/contact', 'Contact']];
 const head = (title, desc, path, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -101,24 +102,24 @@ page('contact.html', { title: 'Contact — Linger', desc: 'Request access, ask a
 <div id="cdone" class="done" hidden><span class="tile3d">${I('check', 34, 2)}</span><h2>Thanks, we've got it.</h2><p id="cdonet">We'll reply by email.</p><p style="margin-top:18px"><a class="btn btn-ghost" href="/">Back to the home page</a></p></div></div></div></main>` });
 
 
-const step = (t) => `<li><span>${t}</span></li>`;
+const step = (t, fig = '') => `<li><span>${t}</span>${fig}</li>`;
 page('install.html', { title: 'Install Linger as an app', desc: 'Add Linger to your phone, tablet or computer like a native app. Steps for iPhone, iPad, Android, Windows, Linux, ChromeOS and Mac.', path: '/install', cur: '/install', body: `
 <main><section class="sec" style="padding-top:64px"><div class="wrap narrow"><div class="sec-h" style="text-align:left"><span class="pill">Install</span><h1 style="font-size:clamp(34px,6vw,54px);margin-top:14px">Put Linger on your home screen</h1><p style="margin-top:12px">Linger is a web app that installs like a native one: its own icon, its own window, no browser bars. There is nothing to download from a store and it updates itself.</p></div>
 <div class="inst-now" id="inst-now" hidden><div><b>Your browser can install it right now.</b><span>One tap, no steps.</span></div><button class="btn" id="inst-btn" type="button">Install Linger</button></div>
 <div class="dev-tabs" role="tablist" aria-label="Choose your device"><button role="tab" data-dev="ios">iPhone and iPad</button><button role="tab" data-dev="android">Android</button><button role="tab" data-dev="mac">Mac</button><button role="tab" data-dev="win">Windows, Linux, ChromeOS</button></div>
 
 <div class="dev" data-panel="ios" hidden><h2>iPhone and iPad</h2><p class="mut">Use Safari. On iOS and iPadOS 16.4 and later, other browsers can add web apps too, but Safari is the sure way.</p>
-<ol class="steps">${step('Open <b>linger.sparktac.in</b> in Safari and sign in once.')}${step('Tap the <b>Share</b> button: the square with an arrow, at the bottom of an iPhone or the top right of an iPad.')}${step('Scroll down and tap <b>Add to Home Screen</b>.')}${step('Leave <b>Open as Web App</b> on and tap <b>Add</b>.')}${step('Open Linger from the new icon. It now runs full screen, with its own keyboard row and bottom tabs.')}</ol>
+<ol class="steps">${step('Open <b>linger.sparktac.in</b> in Safari and sign in once.')}${step('Tap the <b>Share</b> button: the square with an arrow, at the bottom of an iPhone or the top right of an iPad.', ios[0])}${step('Scroll down and tap <b>Add to Home Screen</b>.', ios[1])}${step('Leave <b>Open as Web App</b> on and tap <b>Add</b>.', ios[2])}${step('Open Linger from the new icon. It now runs full screen, with its own keyboard row and bottom tabs.', ios[3])}</ol>
 <p class="note2">Pop-up notifications on iPhone are limited by Apple. You still get sounds and in-app alerts while Linger is open.</p></div>
 
-<div class="dev" data-panel="android" hidden><h2>Android</h2><p class="mut">Chrome, Edge, Brave and Samsung Internet all work.</p>
-<ol class="steps">${step('Open <b>linger.sparktac.in</b> in Chrome and sign in once.')}${step('Tap the <b>Install Linger</b> button above if it appears, or open the <b>⋮</b> menu.')}${step('Choose <b>Install app</b> (some versions say <b>Add to Home screen</b>) and confirm.')}${step('On Samsung Internet, open the menu, tap <b>Add page to</b>, then <b>Home screen</b>.')}${step('Open Linger from your app drawer or home screen.')}</ol></div>
+<div class="dev" data-panel="android" hidden><h2>Android</h2><p class="mut">Chrome, Edge, Brave and Samsung Internet all work. On Samsung Internet, open the menu and tap <b>Add page to</b>, then <b>Home screen</b>.</p>
+<ol class="steps">${step('Open <b>linger.sparktac.in</b> in Chrome and sign in once.')}${step('Tap the <b>Install Linger</b> button above if it appears, or open the <b>⋮</b> menu at the top right.', android[0])}${step('Choose <b>Install app</b> (some versions say <b>Add to Home screen</b>).', android[1])}${step('Tap <b>Install</b> to confirm.', android[2])}${step('Open Linger from your app drawer or home screen.', android[3])}</ol></div>
 
 <div class="dev" data-panel="mac" hidden><h2>Mac</h2><p class="mut">Safari 17 or later, or Chrome and Edge.</p>
-<ol class="steps">${step('<b>Safari:</b> open <b>linger.sparktac.in</b>, then choose <b>File → Add to Dock…</b> (or the Share button → <b>Add to Dock</b>) and click <b>Add</b>.')}${step('<b>Chrome or Edge:</b> click the install icon at the right end of the address bar, or open the menu and choose <b>Install Linger</b>.')}${step('Find Linger in your Dock or Applications folder. Right-click its Dock icon and choose <b>Options → Keep in Dock</b> to pin it.')}</ol></div>
+<ol class="steps">${step('<b>Safari:</b> open <b>linger.sparktac.in</b>, then choose <b>File → Add to Dock…</b> (or the Share button → <b>Add to Dock</b>) and click <b>Add</b>.', desk.safari)}${step('<b>Chrome or Edge:</b> click the install icon at the right end of the address bar, or open the menu and choose <b>Install Linger</b>.', desk.chrome)}${step('Click <b>Install</b> in the box that appears.', desk.dialog)}${step('Find Linger in your Dock or Applications folder. Right-click its Dock icon and choose <b>Options → Keep in Dock</b> to pin it.', desk.dock)}</ol></div>
 
 <div class="dev" data-panel="win" hidden><h2>Windows, Linux and ChromeOS</h2><p class="mut">Chrome, Edge, Brave and other Chromium browsers. Firefox on desktop does not install web apps, so just bookmark it there.</p>
-<ol class="steps">${step('Open <b>linger.sparktac.in</b> and sign in once.')}${step('Click the <b>install icon</b> at the right end of the address bar, or open the menu and choose <b>Install Linger</b> (in Edge: <b>Apps → Install this site as an app</b>).')}${step('Confirm. Linger opens in its own window and appears in your Start menu or app launcher.')}${step('Optional: pin it to the taskbar or shelf.')}</ol></div>
+<ol class="steps">${step('Open <b>linger.sparktac.in</b> and sign in once.')}${step('Click the <b>install icon</b> at the right end of the address bar, or open the menu and choose <b>Install Linger</b> (in Edge: <b>Apps → Install this site as an app</b>).', desk.chrome)}${step('Click <b>Install</b> in the box that appears. Linger opens in its own window and appears in your Start menu or app launcher.', desk.dialog)}${step('Optional: pin it to the taskbar or shelf.', desk.taskbar)}</ol></div>
 
 <div class="sec-h" style="text-align:left;margin-top:56px"><h2 style="font-size:30px">Using it on a phone or tablet</h2></div>
 <div class="tips"><div><b>Switch sessions</b><p>Tap the session name at the top. The bottom tabs jump between Terminal, Hosts, Snippets and Account.</p></div>
