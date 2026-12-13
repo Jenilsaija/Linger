@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>First admin | Linger</title>
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/site.css">
+  <style>
+    main { width:min(440px,90%); margin:8vh auto }
+    section { background:white; padding:clamp(20px,5vw,36px); border:1px solid #dbe5f3; border-radius:22px; margin-top:24px; box-shadow:0 16px 50px #284b8110 }
+    h1 { font-size:28px; line-height:1.2; margin:10px 0 22px }
+    label, input, output { display:block; width:100% }
+    label { font-weight:600; margin:18px 0 }
+    input, output { padding:12px; border:1px solid #cbd8ec; border-radius:10px; font:inherit; margin-top:6px }
+    output { background:#eff6ff; font:16px monospace; overflow-wrap:anywhere; user-select:all }
+    small { color:#245abc; font-weight:600 }
+    p { font-size:15px; color:#53627a }
+    button { width:100%; cursor:pointer }
+    #status { margin-top:16px; color:#a33625 }
+    [hidden] { display:none!important }
+  </style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/"><img src="/icons/v2/icon-192.png" alt="" width="30" height="30"> Linger</a>
+  <section>
+    <form id="start" hidden>
+      <small>Step 1 of 2</small>
+      <h1>Create your first admin</h1>
+      <p>Use the setup code from the Linger server log or your configured setup token.</p>
+      <label>Admin email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Setup code<input type="password" name="code" required autocomplete="off"></label>
+      <button class="btn">Set up authenticator →</button>
+    </form>
+    <form id="finish" hidden>
+      <small>Step 2 of 2</small>
+      <h1>Connect your authenticator</h1>
+      <p>Add <strong id="account"></strong> to your authenticator using this time-based key. Keep it private.</p>
+      <output id="secret" aria-label="Authenticator key"></output>
+      <label>Six-digit code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+      <button class="btn">Create admin and sign in</button>
+    </form>
+    <p id="status" role="status">Checking setup availability…</p>
+  </section>
+</main>
+<script type="module" src="/src/setup.js"></script>
+</body>
+</html>

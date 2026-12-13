@@ -1,3 +1,4 @@
+import { registerSetup } from './setup.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import websocket from '@fastify/websocket';
@@ -18,7 +19,7 @@ import argon2 from 'argon2';
 const now = () => Date.now();
 const SESSION_MS = 12 * 3600e3;
 
-export async function build({ dbPath, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, cookieDomain = '' }) {
+export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, cookieDomain = '' }) {
   // Hard switch: with allowLocalShell=false NOBODY (admins included) can open a shell on the Linger host; only SSH panes exist.
   const canLocal = (a) => allowLocalShell && !!a.local_shell;
   const db = await openDb(dbPath), vault = makeVault(masterKey), panes = paneManager || new PaneManager();
@@ -59,6 +60,7 @@ export async function build({ dbPath, masterKey, origin, appName = 'Linger', spa
     return s && s.expires_at > now() && !s.disabled ? { ...s, th: sha256(t) } : null;
   }
 
+  await registerSetup(app, { db, vault, staticDir, setupToken, newSession, throttled, fail });
   // --- invite-only signup: step 1 verify invite & get TOTP secret, step 2 confirm code
   app.post('/api/signup/start', async (req, rep) => {
     const { invite } = req.body || {}; const inv = typeof invite === 'string' && await db.prepare('SELECT * FROM invites WHERE token_hash=? AND used=0 AND expires_at>?').get(sha256(invite), now());

@@ -13,6 +13,7 @@ if (!unsafe && !existsSync(bwrap)) throw new Error(`bubblewrap not found at ${bw
 // KESTREL_PTYD=off keeps them in this process (development only).
 const paneManager = process.env.KESTREL_PTYD === 'off' ? undefined : new RemotePaneManager({ socketPath: process.env.KESTREL_PTYD_SOCKET || `${dataDir}/ptyd.sock` });
 const app = await build({
+  setupToken: process.env.KESTREL_SETUP_TOKEN,
   paneManager,
   cookieDomain: process.env.KESTREL_COOKIE_DOMAIN || '', // e.g. linger.sparktac.in when the site (Vercel) and the API (api.linger.sparktac.in) are on different hosts; see VERCEL.md
   allowLocalShell: process.env.KESTREL_ALLOW_LOCAL_SHELL === 'yes', // default OFF: no shell on this server for anyone

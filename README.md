@@ -89,3 +89,13 @@ psql "$KESTREL_DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f server/i
 ```
 
 The server uses [the same SQL file](server/init.sql) at startup. You can rerun it safely to create missing tables and indexes.
+
+### First admin at /admin/setup
+
+Start the server with the database, master key and public origin configured. Open `/admin/setup` over HTTPS. Enter your email and the one-time code printed in the Linger server startup log. With systemd, use `sudo journalctl -u kestrel -n 50 --no-pager` on the server. Keep the code private. Restarting the server generates a new code until setup is complete.
+
+To avoid logging a code or to run multiple server instances, set the same private `KESTREL_SETUP_TOKEN` on each server before startup. Generate it with `openssl rand -hex 32`. Remove it after enrollment.
+
+Add the displayed time-based key to your authenticator and submit a six-digit code within ten minutes. Linger signs you in at `/admin`. The account starts on the free plan with local shell access off.
+
+Setup closes permanently for this database after the first admin is created. Existing admins, including disabled accounts, also close setup. Use the server CLI for recovery. The static frontend checks availability with the API before displaying the form.

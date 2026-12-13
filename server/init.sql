@@ -123,3 +123,11 @@ CREATE TABLE IF NOT EXISTS shares (
     created_at BIGINT NOT NULL,
     expires_at BIGINT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS admin_setup (
+    id INTEGER PRIMARY KEY CHECK (id = 1)
+);
+
+INSERT INTO admin_setup (id)
+SELECT 1 WHERE EXISTS (SELECT 1 FROM users WHERE role = 'admin')
+ON CONFLICT (id) DO NOTHING;
