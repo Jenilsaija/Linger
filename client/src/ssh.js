@@ -2,7 +2,8 @@ import './tabbar.js';
 import { bootAppearance, THEMES } from './themes.js'; bootAppearance();
 const $ = (s) => document.querySelector(s);
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const api = async (path, method = 'GET', body) => { const r = await fetch('/api' + path, { method, credentials: 'same-origin', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+const API = import.meta.env.VITE_API_BASE || ''; // empty = same host; set when the API lives on its own host (see VERCEL.md)
+const api = async (path, method = 'GET', body) => { const r = await fetch(API + '/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status }); return j; };
 const field = (label, props, tag = 'input') => { const i = el(tag, props); i.id = 'f' + Math.random().toString(36).slice(2, 8); return [el('label', { htmlFor: i.id, textContent: label }), i]; };
 const select = (label, opts, value) => { const [l, s] = field(label, {}, 'select'); for (const [v, t] of opts) s.append(el('option', { value: v, textContent: t, selected: v === value })); return [l, s]; };

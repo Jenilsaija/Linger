@@ -9,3 +9,4 @@ server/data/
 *.env
 !deploy/kestrel.env.example
 *.log
+.vercel

@@ -5,7 +5,7 @@ import { ios, android, desk } from './install-art.mjs';
 const I = (n, s = 22) => icon(n, s);
 const NAV = [['/#why', 'Why Linger'], ['/#features', 'Features'], ['/pricing', 'Pricing'], ['/install', 'Install'], ['/docs', 'Docs'], ['/contact', 'Contact']];
 const head = (title, desc, path, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${title}</title><meta name="description" content="${desc}"><meta name="theme-color" content="#f3f7fd"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website">
+<title>${title}</title><meta name="description" content="${desc}"><meta name="theme-color" content="#f3f7fd">${process.env.VITE_API_BASE ? `<meta name="linger-api" content="${process.env.VITE_API_BASE}">` : ''}<meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website">
 <link rel="canonical" href="https://linger.sparktac.in${path}"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/site.css">${extra}<script src="/site.js" defer></script></head><body class="mk">`;

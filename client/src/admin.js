@@ -2,7 +2,8 @@ import './tabbar.js';
 import { bootAppearance } from './themes.js'; bootAppearance();
 const $ = (s) => document.querySelector(s);
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const api = async (path, method = 'GET', body) => { const r = await fetch('/api' + path, { method, credentials: 'same-origin', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+const API = import.meta.env.VITE_API_BASE || ''; // empty = same host; set when the API lives on its own host (see VERCEL.md)
+const api = async (path, method = 'GET', body) => { const r = await fetch(API + '/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status }); return j; };
 const fmt = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
 const TILES = [['newRequests', 'New requests'], ['users', 'Users'], ['sessionsLive', 'Live sessions'], ['sshLive', 'Live SSH'], ['hosts', 'Saved hosts'], ['signins24h', 'Sign-ins (24 h)'], ['failed24h', 'Failures (24 h)'], ['openInvites', 'Open invites'], ['activeShares', 'Share links']];
