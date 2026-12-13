@@ -10,7 +10,7 @@ import { registerExtra } from './routes-extra.js';
 import { registerSsh } from './ssh.js';
 import { registerFeatures } from './features.js';
 import { registerContact } from './contact.js';
-import { applySize, validSize } from './pty-manager.js';
+import { reconcileSize, validSize } from './pty-manager.js';
 import { makeHub, registerAgents } from './agents.js';
 import { PLANS } from './sandbox.js';
 import argon2 from 'argon2';
@@ -107,24 +107,16 @@ export async function build({ dbPath, masterKey, origin, appName = 'Linger', spa
     const client = { send: (m) => socket.readyState === 1 && socket.send(JSON.stringify(m)), size: null, at: 0 };
     client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited });
     p.clients.add(client);
-    // The device being used owns the terminal size; see applySize in pty-manager.js.
-    const claim = () => { client.at = Date.now(); p.active = client; if (client.size) applySize(p, client.size.cols, client.size.rows); };
+    // Size rules live in reconcileSize (pty-manager.js): the widest screen sets the real size, except while a full-screen program runs.
+    const claim = () => { client.at = Date.now(); p.active = client; reconcileSize(p); };
     socket.on('message', (raw) => {
       let m; try { m = JSON.parse(raw.toString()); } catch { return; }
       if (m.t === 'in' && typeof m.d === 'string' && m.d.length <= 65536) { client.lastIn = Date.now(); if (p.active !== client) claim(); p.write(m.d); }
-      else if (m.t === 'resize' && validSize(m)) { client.size = { cols: m.cols, rows: m.rows }; if (!p.active || p.active === client) claim(); }
-      else if (m.t === 'sync') client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited, sync: true }); // a device that shows its own re-wrapped view asks for a fresh copy of the real screen
-      else if (m.t === 'focus') {
-        // "I'm here" only wins if the other device hasn't been typed on lately; an explicit tap or keystroke always wins.
-        const cur = p.active;
-        if (m.hard === true || !cur || cur === client || Date.now() - (cur.lastIn || 0) > 20000) claim();
-        else client.send({ t: 'size', pane: p.id, cols: p.cols, rows: p.rows });
-      }
+      else if (m.t === 'resize' && validSize(m)) { client.size = { cols: m.cols, rows: m.rows }; reconcileSize(p); }
+      else if (m.t === 'sync') client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited, sync: true }); // a device showing its own re-wrapped view asks for a fresh copy of the real screen
+      else if (m.t === 'focus') claim(); // "I'm using this device": only matters while a full-screen program is running
     });
-    socket.on('close', () => {
-      p.clients.delete(client);
-      if (p.active === client) { p.active = null; const next = [...p.clients].filter((c) => c.size).sort((a, b) => b.at - a.at)[0]; if (next) { p.active = next; applySize(p, next.size.cols, next.size.rows); } }
-    });
+    socket.on('close', () => { p.clients.delete(client); if (p.active === client) p.active = null; reconcileSize(p); });
   });
 
   registerExtra(app, { db, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });

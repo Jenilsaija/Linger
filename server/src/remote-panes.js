@@ -4,7 +4,7 @@ import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import xtermHeadless from '@xterm/headless';
 import serializePkg from '@xterm/addon-serialize';
-import { PaneManager } from './pty-manager.js';
+import { PaneManager, watchAlt } from './pty-manager.js';
 
 const { Terminal } = xtermHeadless;
 const { SerializeAddon } = serializePkg;
@@ -23,7 +23,7 @@ class RemotePane {
     this.cols = cols; this.rows = rows; this.term.resize(cols, rows);
     if (!this.exited) this.mgr.send({ op: 'resize', id: this.id, cols, rows });
   }
-  feed(d) { this.term.write(d); for (const c of this.clients) c.send({ t: 'out', pane: this.id, d }); }
+  feed(d) { this.term.write(d, () => watchAlt(this)); for (const c of this.clients) c.send({ t: 'out', pane: this.id, d }); }
   markExit(x) { if (this.exited) return; this.exited = x; this.dispose(); for (const c of this.clients) c.send({ t: 'exit', pane: this.id, ...x }); }
   restore(s) {
     this.cols = s.cols; this.rows = s.rows; this.exited = s.exited; this.term.reset(); this.term.resize(s.cols, s.rows);

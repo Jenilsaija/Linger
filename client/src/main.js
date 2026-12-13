@@ -84,7 +84,7 @@ function applyScale(p) {
   const t = p.term.element; if (!t) return; p.host.classList.toggle('lb', !!p.lb);
   if (!p.lb || p.reflow) { t.style.transform = ''; t.style.transformOrigin = ''; return; }
   const scr = t.querySelector('.xterm-screen'); const w = scr?.offsetWidth, h = scr?.offsetHeight; if (!w || !h) return;
-  const cs = getComputedStyle(p.host); const aw = p.host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = p.host.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const cs = getComputedStyle(t); const aw = p.host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = p.host.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const k = Math.min(1, aw / w, ah / h); t.style.transformOrigin = '0 0'; t.style.transform = k < 1 ? `scale(${k})` : '';
 }
 function setLetterbox(p, on) { const was = p.lb; p.lb = on; if (on && !was) enterIdle(p); else if (!on && was) leaveIdle(p); applyScale(p); }
@@ -356,6 +356,9 @@ tb.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; docu
 if (window.visualViewport) { const vv = visualViewport; const upd = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); const open = innerHeight - vv.height > 140; document.body.classList.toggle('kbd', open); if (open) scrollTo(0, 0); }; vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd(); }
 
 // Coming back to this window (or tab, or phone) means this is the device in use: take the terminal size back.
+// The terminal is measured with the fallback font before the web font arrives; measure again once fonts are ready so the last row is not clipped.
+const refit = () => { const p = panes.get(active); if (!p) return; p.term.clearTextureAtlas?.(); if (p.lb) { sendSize(p); if (p.truth) scheduleRender(p); } else p.fit.fit(); };
+document.fonts?.ready.then(() => setTimeout(refit, 50)); document.fonts?.addEventListener?.('loadingdone', () => setTimeout(refit, 50));
 const reclaim = () => { if (document.visibilityState === 'visible' && active) claim(panes.get(active), document.hasFocus()); };
 addEventListener('focus', reclaim); document.addEventListener('visibilitychange', reclaim);
 
