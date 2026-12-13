@@ -98,6 +98,12 @@ function addPane(info) {
   // Copy on select: after a drag or a long-press selection finishes, or a keyboard selection settles.
   let copyTimer = 0, lastCopied = '';
   const copySel = () => {  if (!getPrefs().copyOnSelect || !term.hasSelection()) return; const t = term.getSelection(); if (!t.trim() || t === lastCopied) return; copyText(t, (ok) => { if (ok) { lastCopied = t; toast('Copied'); } else toast('Could not copy. Press Ctrl+C to copy the selection.'); }); };
+  // Keyboard and menu copy, so it also works in an installed app window (which has no browser menu): Ctrl/Cmd+C copies when text is selected
+  // (with nothing selected it is still the interrupt key), Ctrl+Shift+C and Ctrl+Insert always copy, and right-click copies a selection.
+  const copyNow = () => { const t = term.getSelection(); if (!t) return; copyText(t, (ok) => { if (ok) { lastCopied = t; toast('Copied'); } else toast('Could not copy. Your browser blocked clipboard access.'); }); };
+  term.attachCustomKeyEventHandler((e) => { if (e.type !== 'keydown' || !term.hasSelection()) return true;
+    const mod = e.ctrlKey || e.metaKey; if (mod && !e.altKey && (e.code === 'KeyC' || (e.code === 'Insert' && e.ctrlKey))) { copyNow(); return false; } return true; });
+  host.addEventListener('contextmenu', (e) => { if (term.hasSelection()) { e.preventDefault(); copyNow(); } });
   // Mouse: copy the instant the button is released, even if that happens outside the terminal (a drag that ends past the edge).
   let dragging = false; host.addEventListener('mousedown', () => { dragging = true; lastCopied = ''; });
   addEventListener('mouseup', () => { if (!dragging) return; dragging = false; clearTimeout(copyTimer); setTimeout(copySel, 0); }, true);
