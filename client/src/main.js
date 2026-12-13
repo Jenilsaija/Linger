@@ -347,7 +347,7 @@ function openMore() {
       row('phone', 'Install as an app', 'Home screen, dock, desktop', act(() => (location.href = '/install'))), row('user', 'Account and plan', 'Email, security, usage', act(() => (location.href = '/account'))));
     if (isAdmin) list.append(row('shield', 'Admin', 'Users, requests, audit', act(() => (location.href = '/admin'))));
     list.append(row('key', 'Add a passkey', 'Sign in with your fingerprint or face', act(() => $('#pk').click())), row('lock', 'Sign out everywhere', 'Ends every device', act(() => $('#revoke').click())), row('logout', 'Log out', '', act(() => $('#out').click()), 'danger'));
-    box.append(list); });
+    box.append(list, el('p', { className: 'desc', style: 'text-align:center;margin:14px 0 4px;font-size:12px', textContent: `Linger build ${__BUILD__}` })); });
 }
 $('#msearch').innerHTML = icon('search', 20); $('#msearch').onclick = () => openPalette(); $('#sw').onclick = () => openSessions();
 const tb = $('#tabbar'); tb.innerHTML = [['term', 'terminal', 'Terminal'], ['hosts', 'server', 'Hosts'], ['snips', 'bolt', 'Snippets'], ['more', 'more', 'More']].map(([k, i, t]) => `<button type="button" data-t="${k}">${icon(i, 23)}<span>${t}</span></button>`).join('');
