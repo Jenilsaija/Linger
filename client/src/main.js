@@ -96,9 +96,14 @@ function addPane(info) {
   const p = { id: info.id, term, fit, host, tab, profile: info.profile, kind: info.kind, override, name, base }; panes.set(info.id, p);
   term.onData((d) => { if (p.lb) claim(p, true); if (ctrl && d.length === 1) { d = String.fromCharCode(d.toUpperCase().charCodeAt(0) & 31); ctrl = false; $('#ctrl').classList.remove('on'); } send(p, d); });
   // Copy on select: after a drag or a long-press selection finishes, or a keyboard selection settles.
-  let copyTimer = 0, lastCopied = ''; const copySel = async () => { if (!getPrefs().copyOnSelect || !term.hasSelection()) return; const t = term.getSelection(); if (!t.trim() || t === lastCopied) return; if (await copyText(t)) { lastCopied = t; toast('Copied'); } };
-  for (const ev of ['pointerup', 'touchend']) host.addEventListener(ev, () => { clearTimeout(copyTimer); copyTimer = setTimeout(copySel, 60); });
-  term.onSelectionChange(() => { if (!term.hasSelection()) { lastCopied = ''; return; } clearTimeout(copyTimer); copyTimer = setTimeout(copySel, 700); });
+  let copyTimer = 0, lastCopied = '';
+  const copySel = () => {  if (!getPrefs().copyOnSelect || !term.hasSelection()) return; const t = term.getSelection(); if (!t.trim() || t === lastCopied) return; copyText(t, (ok) => { if (ok) { lastCopied = t; toast('Copied'); } else toast('Could not copy. Press Ctrl+C to copy the selection.'); }); };
+  // Mouse: copy the instant the button is released, even if that happens outside the terminal (a drag that ends past the edge).
+  let dragging = false; host.addEventListener('mousedown', () => { dragging = true; lastCopied = ''; });
+  addEventListener('mouseup', () => { if (!dragging) return; dragging = false; clearTimeout(copyTimer); setTimeout(copySel, 0); }, true);
+  host.addEventListener('dblclick', () => setTimeout(copySel, 0)); host.addEventListener('touchend', () => { clearTimeout(copyTimer); copyTimer = setTimeout(copySel, 350); });
+  // Anything else (shift+arrows, long-press handles on a phone, select all): copy shortly after the selection settles.
+  term.onSelectionChange(() => { if (!term.hasSelection()) { lastCopied = ''; return; } if (dragging) return; clearTimeout(copyTimer); copyTimer = setTimeout(copySel, 500); });
   term.onResize(() => sendSize(p)); term.onBell(() => { if (getPrefs().sound) beep('bell'); alertUser(p, 'bell', 'Bell (a command asked for your attention)', true); });
   p.pill = el('button', { type: 'button', className: 'lbpill', hidden: true, textContent: 'Sized for another device. Tap to fit here.' }); p.pill.onclick = () => { claim(p, true); term.focus(); }; host.append(p.pill);
   new ResizeObserver(() => { if (active !== info.id) return; if (p.lb) sendSize(p); else fit.fit(); }).observe(host);

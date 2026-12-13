@@ -25,7 +25,10 @@ export const badge = (n) => { unseen = n; document.title = n ? `(${n}) ${base}` 
 export const unseenCount = () => unseen;
 
 // Copy-on-select: whatever you highlight in the terminal lands on the clipboard.
-export async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); return true; } catch { /* needs a user gesture or permission: fall back */ }
-  try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch { return false; }
+// Call this straight from a click/touch handler (no await before it): browsers only allow clipboard writes during the gesture.
+export function copyText(t, after) {
+  const done = (ok) => after?.(ok);
+  const legacy = () => { const keep = document.activeElement; try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); keep?.focus?.({ preventScroll: true }); return ok; } catch { return false; } };
+  if (navigator.clipboard?.writeText) { try { navigator.clipboard.writeText(t).then(() => done(true), () => done(legacy())); return; } catch { /* fall through */ } }
+  done(legacy());
 }
