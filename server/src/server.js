@@ -113,6 +113,7 @@ export async function build({ dbPath, masterKey, origin, appName = 'Linger', spa
       let m; try { m = JSON.parse(raw.toString()); } catch { return; }
       if (m.t === 'in' && typeof m.d === 'string' && m.d.length <= 65536) { client.lastIn = Date.now(); if (p.active !== client) claim(); p.write(m.d); }
       else if (m.t === 'resize' && validSize(m)) { client.size = { cols: m.cols, rows: m.rows }; if (!p.active || p.active === client) claim(); }
+      else if (m.t === 'sync') client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited, sync: true }); // a device that shows its own re-wrapped view asks for a fresh copy of the real screen
       else if (m.t === 'focus') {
         // "I'm here" only wins if the other device hasn't been typed on lately; an explicit tap or keystroke always wins.
         const cur = p.active;

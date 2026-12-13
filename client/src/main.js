@@ -2,6 +2,7 @@ import './style.css';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
+import { SerializeAddon } from '@xterm/addon-serialize';
 import { startRegistration, startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 
 import { icon } from './icons.js';
@@ -67,9 +68,10 @@ function connect(p) {
   const ws = new WebSocket(`${WS_BASE}/ws/${p.id}`); p.ws = ws;
   ws.onopen = () => { setConn(true, 'connected'); p.delay = 500; };
   ws.onmessage = (ev) => { const m = JSON.parse(ev.data);
-    if (m.t === 'snapshot') { p.catchingUp = true; setTimeout(() => { p.catchingUp = false; }, 1500); p.term.reset(); if (m.cols && (m.cols !== p.term.cols || m.rows !== p.term.rows)) p.term.resize(m.cols, m.rows); p.term.write(m.d, () => { if (m.exited) p.term.write('\r\n[session ended]\r\n', () => showEnded(p)); }); sendSize(p); onSize(p, m.cols, m.rows); if (p.id === active && document.hasFocus()) claim(p); }
+    if (m.t === 'snapshot' && p.truth) seedTruth(p, m);
+    else if (m.t === 'snapshot') { p.catchingUp = true; setTimeout(() => { p.catchingUp = false; }, 1500); p.term.reset(); if (m.cols && (m.cols !== p.term.cols || m.rows !== p.term.rows)) p.term.resize(m.cols, m.rows); p.term.write(m.d, () => { if (m.exited) p.term.write('\r\n[session ended]\r\n', () => showEnded(p)); }); sendSize(p); onSize(p, m.cols, m.rows); if (p.id === active && document.hasFocus()) claim(p); }
     else if (m.t === 'size') onSize(p, m.cols, m.rows);
-    else if (m.t === 'out') { p.term.write(m.d); noteOutput(p); } else if (m.t === 'exit') { p.term.write(`\r\n[session ended: ${m.exitCode}]\r\n`, () => showEnded(p)); clearTimeout(p.quiet); alertUser(p, 'ended', 'Session ended'); } };
+    else if (m.t === 'out') { if (p.truth) { if (p.syncing) p.pend.push(m.d); else { p.truth.write(m.d); scheduleRender(p); } } else p.term.write(m.d); noteOutput(p); } else if (m.t === 'exit') { p.term.write(`\r\n[session ended: ${m.exitCode}]\r\n`, () => showEnded(p)); clearTimeout(p.quiet); alertUser(p, 'ended', 'Session ended'); } };
   ws.onclose = (ev) => { if (ev.code === 4401) return boot(); if (ev.code === 4404) return drop(p.id);
     setConn(false, 'reconnecting'); p.delay = Math.min((p.delay || 500) * 2, 8000); p.retry = setTimeout(() => panes.has(p.id) && connect(p), p.delay); };
 }
@@ -80,13 +82,45 @@ const sendSize = (p) => { if (p.ws?.readyState !== 1) return; const s = ownSize(
 // screen down to fit (no buttons, nothing to click), and takes over the size the moment you touch, scroll or type on it.
 function applyScale(p) {
   const t = p.term.element; if (!t) return; p.host.classList.toggle('lb', !!p.lb);
-  if (!p.lb) { t.style.transform = ''; t.style.transformOrigin = ''; return; }
+  if (!p.lb || p.reflow) { t.style.transform = ''; t.style.transformOrigin = ''; return; }
   const scr = t.querySelector('.xterm-screen'); const w = scr?.offsetWidth, h = scr?.offsetHeight; if (!w || !h) return;
   const cs = getComputedStyle(p.host); const aw = p.host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = p.host.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const k = Math.min(1, aw / w, ah / h); t.style.transformOrigin = '0 0'; t.style.transform = k < 1 ? `scale(${k})` : '';
 }
-function setLetterbox(p, on) { p.lb = on; applyScale(p); }
-function onSize(p, cols, rows) { if (!cols || !rows) return; const hidden = p.host.hidden; const o = ownSize(p); setLetterbox(p, !hidden && (o.cols !== cols || o.rows !== rows)); if (p.term.cols !== cols || p.term.rows !== rows) p.term.resize(cols, rows); requestAnimationFrame(() => applyScale(p)); }
+function setLetterbox(p, on) { const was = p.lb; p.lb = on; if (on && !was) enterIdle(p); else if (!on && was) leaveIdle(p); applyScale(p); }
+
+// ---- the idle device's own view of a session
+// The real terminal has one size (set by the device in use). While another device is in use, this device keeps an exact hidden copy of the
+// real screen ("truth", fed the same output) and shows it re-wrapped to THIS device's width, so text stays full size and readable.
+// A full-screen app (vim, htop, tmux) draws by exact position and cannot be re-wrapped, so for those the whole screen is scaled to fit instead.
+function enterIdle(p) {
+  if (p.truth) return;
+  const t = new Terminal({ cols: p.term.cols, rows: p.term.rows, scrollback: 3000, allowProposedApi: true }); const ser = new SerializeAddon(); t.loadAddon(ser);
+  p.truth = t; p.ser = ser; p.syncing = true; p.pend = []; if (p.ws?.readyState === 1) p.ws.send(JSON.stringify({ t: 'sync' })); // the copy starts from a fresh snapshot of the real screen
+  if (!p.scrollHook) p.scrollHook = p.term.onScroll(() => { if (p.dirty) scheduleRender(p); });
+}
+function seedTruth(p, m) {
+  const t = p.truth; t.reset(); if (m.cols && (m.cols !== t.cols || m.rows !== t.rows)) t.resize(m.cols, m.rows);
+  t.write(m.d, () => { p.syncing = false; for (const d of p.pend.splice(0)) t.write(d); t.write('', () => renderIdle(p)); });
+}
+function leaveIdle(p) { // this device became the one in use: show the real screen again, at the real size
+  const t = p.truth; if (!t) return; p.truth = null; p.syncing = false; p.reflow = false; clearTimeout(p.rt); p.dirty = false;
+  const snap = p.ser.serialize(); p.ser = null; const cols = t.cols, rows = t.rows; t.dispose();
+  p.term.reset(); p.term.resize(cols, rows); p.term.write(snap); applyScale(p);
+}
+function scheduleRender(p) { if (p.rt) return; p.rt = setTimeout(() => { p.rt = 0; renderIdle(p); }, 110); }
+function renderIdle(p) {
+  const t = p.truth; if (!t || p.syncing) return; const b = p.term.buffer.active;
+  if (p.term.hasSelection() || b.viewportY < b.baseY) { p.dirty = true; return; } // do not yank the view while you are selecting or reading history
+  p.dirty = false;
+  if (t.buffer.active.type === 'alternate') { p.reflow = false; p.term.reset(); if (p.term.cols !== t.cols || p.term.rows !== t.rows) p.term.resize(t.cols, t.rows); p.term.write(p.ser.serialize()); applyScale(p); return; }
+  p.reflow = true; applyScale(p); p.fit.fit();
+  const data = p.ser.serialize({ scrollback: 800, excludeModes: true }).replace(/(\x1b\[\d+;\d+H)+$/, '');
+  p.term.write('\x1bc' + data);
+}
+function onSize(p, cols, rows) { if (!cols || !rows) return; const hidden = p.host.hidden; const o = ownSize(p); setLetterbox(p, !hidden && (o.cols !== cols || o.rows !== rows));
+  if (p.truth) { if (p.truth.cols !== cols || p.truth.rows !== rows) { p.truth.resize(cols, rows); scheduleRender(p); } return; }
+  if (p.term.cols !== cols || p.term.rows !== rows) p.term.resize(cols, rows); requestAnimationFrame(() => applyScale(p)); }
 // soft = "I'm here" (granted only if the other device hasn't been typing lately); hard = I typed or tapped the button.
 function claim(p, hard = false) { if (!p || p.ws?.readyState !== 1 || p.host.hidden) return; sendSize(p); p.ws.send(JSON.stringify({ t: 'focus', hard })); }
 function send(p, d) { if (p.ws?.readyState === 1) p.ws.send(JSON.stringify({ t: 'in', d })); }
@@ -132,9 +166,10 @@ function addPane(info) {
   // Anything else (shift+arrows, long-press handles on a phone, select all): copy shortly after the selection settles.
   term.onSelectionChange(() => { if (!term.hasSelection()) { lastCopied = ''; return; } if (dragging) return; clearTimeout(copyTimer); copyTimer = setTimeout(copySel, 500); });
   term.onResize(() => sendSize(p)); term.onBell(() => { if (getPrefs().sound) beep('bell'); alertUser(p, 'bell', 'Bell (a command asked for your attention)', true); });
-  // Using this device (touch, scroll, click, typing) makes it the one that sets the terminal size.
-  for (const ev of ['pointerdown', 'wheel', 'touchstart']) host.addEventListener(ev, () => { if (p.lb) claim(p, true); }, { capture: true, passive: true });
-  new ResizeObserver(() => { if (active !== info.id) return; if (p.lb) { sendSize(p); applyScale(p); } else fit.fit(); }).observe(host);
+  // Using this device (a tap or click, or typing) makes it the one that sets the terminal size. Scrolling does not, so you can read history on the other device.
+  { let dx = 0, dy = 0, dt = 0; host.addEventListener('pointerdown', (e) => { dx = e.clientX; dy = e.clientY; dt = e.timeStamp; }, { capture: true, passive: true });
+    host.addEventListener('pointerup', (e) => { if (p.lb && Math.hypot(e.clientX - dx, e.clientY - dy) < 8 && e.timeStamp - dt < 700 && !term.hasSelection()) claim(p, true); }, { capture: true, passive: true }); }
+  new ResizeObserver(() => { if (active !== info.id) return; if (p.lb) { sendSize(p); applyScale(p); if (p.truth) scheduleRender(p); } else fit.fit(); }).observe(host);
   show(info.id); fit.fit(); connect(p);
 }
 function show(id) { active = id; panes.get(id)?.tab.classList.remove('ping'); queueMicrotask(() => { updateSw(); recount(); }); for (const [k, p] of panes) { p.host.hidden = k !== id; p.tab.classList.toggle('on', k === id); }
