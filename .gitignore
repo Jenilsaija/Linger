@@ -1,0 +1,11 @@
+node_modules/
+client/dist/
+server/data/
+*.db
+*.db-shm
+*.db-wal
+*.sock
+.env
+*.env
+!deploy/kestrel.env.example
+*.log

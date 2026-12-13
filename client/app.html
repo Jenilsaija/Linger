@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Linger</title><meta name="theme-color" content="#161311">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192"><link rel="stylesheet" href="/fonts.css"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"></head>
+<body><div id="auth" hidden></div>
+<div id="app" hidden>
+<header class="bar"><a class="logo" href="/" title="Linger home"><img src="/icon-192.png" alt="" width="26" height="26"><span class="logo-t">Linger</span></a>
+<button id="sw" class="sw" type="button" aria-haspopup="dialog" aria-label="Switch session"><i id="swdot" class="swdot"></i><span id="swname">Linger</span><span class="chev" aria-hidden="true"></span></button>
+<nav id="tabs" aria-label="Panes"></nav><button id="msearch" class="ibtn" type="button" aria-label="Search and commands"></button><button id="new" class="ibtn" title="New pane (Ctrl+Shift+T)" aria-label="New pane">+</button>
+<div class="menu-wrap"><button id="sshbtn" class="ibtn txt" title="Connect to a saved SSH host" aria-expanded="false" aria-haspopup="true">SSH</button><div id="sshmenu" class="menu" hidden></div></div>
+<span id="conn" class="pill" role="status">offline</span>
+<div class="menu-wrap"><button id="mbtn" class="ibtn" aria-label="Account menu" aria-expanded="false" aria-haspopup="true">⋯</button>
+<div id="menu" class="menu" hidden><button id="pal-btn">Command palette</button><button id="share-btn">Share this session…</button><button id="appr-btn">Appearance</button><button id="alerts-btn">Alerts and clipboard</button><a href="/snippets">Snippets</a><a href="/install">Install as an app</a><a href="/ssh">SSH hosts</a><a id="acct" href="/account">Account settings</a><a id="admin" href="/admin" hidden>Admin panel</a><button id="pk">Add a passkey</button><button id="revoke">Sign out all devices</button><button id="out" class="danger">Log out</button></div></div></header>
+<main id="stage"></main>
+<footer id="keys"><button data-k="\x1b">Esc</button><button data-k="\t">Tab</button><button id="ctrl">Ctrl</button><button id="paste" aria-label="Paste from clipboard">Paste</button><button data-k="\x1b[A" aria-label="Up">↑</button><button data-k="\x1b[B" aria-label="Down">↓</button><button data-k="\x1b[D" aria-label="Left">←</button><button data-k="\x1b[C" aria-label="Right">→</button><button data-k="|">|</button><button data-k="~">~</button><button data-k="/">/</button><button data-k="-">-</button></footer>
+<nav id="tabbar" aria-label="Sections"></nav>
+</div><script type="module" src="/src/main.js"></script></body></html>
