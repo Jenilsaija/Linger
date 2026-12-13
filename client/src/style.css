@@ -113,7 +113,7 @@ dl.keys{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:14px 0 
 }
 @keyframes sheetup{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
 /* terminal shown at another device's size */
-.pane.lb{overflow:auto}.lbpill{position:absolute;right:12px;bottom:12px;z-index:6;padding:8px 12px;border-radius:999px;background:var(--card);color:var(--fg);border:1px solid var(--line);font:500 12.5px var(--sans, inherit);box-shadow:0 6px 20px rgba(15,27,51,.16);cursor:pointer}
+.pane.lb{overflow:hidden}.lbpill{position:absolute;right:12px;bottom:12px;z-index:6;padding:8px 12px;border-radius:999px;background:var(--card);color:var(--fg);border:1px solid var(--line);font:500 12.5px var(--sans, inherit);box-shadow:0 6px 20px rgba(15,27,51,.16);cursor:pointer}
 .lbpill:hover{border-color:var(--acc)}
 @media (max-width:760px){.lbpill{bottom:calc(10px + env(safe-area-inset-bottom))}}
 /* alerts */

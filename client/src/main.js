@@ -76,8 +76,17 @@ function connect(p) {
 // One terminal has one size. The device you are using decides it; other devices show the real size and say so.
 const ownSize = (p) => { const d = p.fit.proposeDimensions(); return d && d.cols > 1 && d.rows > 1 ? d : { cols: p.term.cols, rows: p.term.rows }; };
 const sendSize = (p) => { if (p.ws?.readyState !== 1) return; const s = ownSize(p); p.ws.send(JSON.stringify({ t: 'resize', cols: s.cols, rows: s.rows })); };
-function setLetterbox(p, on) { p.lb = on; p.host.classList.toggle('lb', on); if (p.pill) p.pill.hidden = !on; }
-function onSize(p, cols, rows) { if (!cols || !rows) return; const hidden = p.host.hidden; const o = ownSize(p); setLetterbox(p, !hidden && (o.cols !== cols || o.rows !== rows)); if (p.pill) p.pill.textContent = `In use on another device (${cols}×${rows}). Click to fit here.`; if (p.term.cols !== cols || p.term.rows !== rows) p.term.resize(cols, rows); }
+// A terminal has one size at a time. The device you are using owns it; any other device that shows the same session scales the whole
+// screen down to fit (no buttons, nothing to click), and takes over the size the moment you touch, scroll or type on it.
+function applyScale(p) {
+  const t = p.term.element; if (!t) return; p.host.classList.toggle('lb', !!p.lb);
+  if (!p.lb) { t.style.transform = ''; t.style.transformOrigin = ''; return; }
+  const scr = t.querySelector('.xterm-screen'); const w = scr?.offsetWidth, h = scr?.offsetHeight; if (!w || !h) return;
+  const cs = getComputedStyle(p.host); const aw = p.host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = p.host.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const k = Math.min(1, aw / w, ah / h); t.style.transformOrigin = '0 0'; t.style.transform = k < 1 ? `scale(${k})` : '';
+}
+function setLetterbox(p, on) { p.lb = on; applyScale(p); }
+function onSize(p, cols, rows) { if (!cols || !rows) return; const hidden = p.host.hidden; const o = ownSize(p); setLetterbox(p, !hidden && (o.cols !== cols || o.rows !== rows)); if (p.term.cols !== cols || p.term.rows !== rows) p.term.resize(cols, rows); requestAnimationFrame(() => applyScale(p)); }
 // soft = "I'm here" (granted only if the other device hasn't been typing lately); hard = I typed or tapped the button.
 function claim(p, hard = false) { if (!p || p.ws?.readyState !== 1 || p.host.hidden) return; sendSize(p); p.ws.send(JSON.stringify({ t: 'focus', hard })); }
 function send(p, d) { if (p.ws?.readyState === 1) p.ws.send(JSON.stringify({ t: 'in', d })); }
@@ -123,8 +132,9 @@ function addPane(info) {
   // Anything else (shift+arrows, long-press handles on a phone, select all): copy shortly after the selection settles.
   term.onSelectionChange(() => { if (!term.hasSelection()) { lastCopied = ''; return; } if (dragging) return; clearTimeout(copyTimer); copyTimer = setTimeout(copySel, 500); });
   term.onResize(() => sendSize(p)); term.onBell(() => { if (getPrefs().sound) beep('bell'); alertUser(p, 'bell', 'Bell (a command asked for your attention)', true); });
-  p.pill = el('button', { type: 'button', className: 'lbpill', hidden: true, textContent: 'Sized for another device. Tap to fit here.' }); p.pill.onclick = () => { claim(p, true); term.focus(); }; host.append(p.pill);
-  new ResizeObserver(() => { if (active !== info.id) return; if (p.lb) sendSize(p); else fit.fit(); }).observe(host);
+  // Using this device (touch, scroll, click, typing) makes it the one that sets the terminal size.
+  for (const ev of ['pointerdown', 'wheel', 'touchstart']) host.addEventListener(ev, () => { if (p.lb) claim(p, true); }, { capture: true, passive: true });
+  new ResizeObserver(() => { if (active !== info.id) return; if (p.lb) { sendSize(p); applyScale(p); } else fit.fit(); }).observe(host);
   show(info.id); fit.fit(); connect(p);
 }
 function show(id) { active = id; panes.get(id)?.tab.classList.remove('ping'); queueMicrotask(() => { updateSw(); recount(); }); for (const [k, p] of panes) { p.host.hidden = k !== id; p.tab.classList.toggle('on', k === id); }
@@ -311,7 +321,7 @@ tb.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; docu
 if (window.visualViewport) { const vv = visualViewport; const upd = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); const open = innerHeight - vv.height > 140; document.body.classList.toggle('kbd', open); if (open) scrollTo(0, 0); }; vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd(); }
 
 // Coming back to this window (or tab, or phone) means this is the device in use: take the terminal size back.
-const reclaim = () => { if (document.visibilityState === 'visible' && active) claim(panes.get(active)); };
+const reclaim = () => { if (document.visibilityState === 'visible' && active) claim(panes.get(active), document.hasFocus()); };
 addEventListener('focus', reclaim); document.addEventListener('visibilitychange', reclaim);
 
 // ---- Alerts: tell the person when a background session needs them, without nagging while they're watching it
