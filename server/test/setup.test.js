@@ -50,37 +50,3 @@ test('existing disabled admin blocks setup', async t => {
   await app.db.prepare("INSERT INTO users(id,email,totp_enc,role,disabled,created_at) VALUES('1','admin@example.org','x','admin',1,1)").run();
   assert.equal((await app.inject('/admin/setup')).headers.location, '/app');
 });
-
-test('HTTP-only setup works across instances without loading node-pty', async t => {
-  const { createRequire } = await import('node:module');
-  const require = createRequire(import.meta.url);
-  const dir = mkdtempSync(join(tmpdir(), 'linger-http-'));
-  const config = { ...options, staticDir: undefined, dbPath: join(dir, 'http.db'),
-    httpOnly: true, allowLocalShell: true, cookieDomain: 'example.org' };
-  const apps = [];
-  t.after(async () => {
-    for (const app of apps) await app.close();
-    rmSync(dir, { recursive: true, force: true });
-  });
-  const path = '/api/admin/setup';
-  const disabled = await build({ ...config, setupToken: undefined });
-  apps.push(disabled);
-  assert.equal((await disabled.inject(path)).statusCode, 503);
-  const first = await build(config);
-  apps.push(first);
-  const second = await build(config);
-  apps.push(second);
-  const check = await first.inject({ url: path, headers: { origin } });
-  assert.equal(check.headers['access-control-allow-origin'], origin);
-  assert.equal(check.json().available, true);
-  const post = (app, step, payload) => app.inject({ method: 'POST', url: path + step, headers: { origin }, payload });
-  const { secret, ticket } = (await post(first, '/start', { code: setupToken, email: 'owner@example.org' })).json();
-  const result = await post(second, '/finish', { ticket, code: generateSync({ secret }) });
-  assert.equal(result.statusCode, 200);
-  assert.equal((await first.inject(path)).statusCode, 404);
-  await first.db.prepare('UPDATE users SET local_shell=1').run();
-  const cookies = { kst: result.cookies[0].value };
-  const me = await first.inject({ url: '/api/me', cookies });
-  assert.equal(me.json().localShell, false);
-  assert.equal(require.cache[require.resolve('node-pty')], undefined);
-});

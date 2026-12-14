@@ -6,7 +6,6 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { generateSecret, generateURI, verifySync } from 'otplib';
 import { openDb, makeVault, sha256 } from './db.js';
 import { PaneManager } from './pty-manager.js';
-import fastifyStatic from '@fastify/static';
 import { registerExtra } from './routes-extra.js';
 import { registerSsh } from './ssh.js';
 import { registerFeatures } from './features.js';
@@ -129,6 +128,7 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
   registerFeatures(app, { db, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   registerContact(app, { db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {
+    const { default: fastifyStatic } = await import('@fastify/static');
     // Caching: hashed build files and versioned icons never change (cache for a year); everything else, including the manifest, service worker and pages, must be re-checked
     // every time so that a new icon or name reaches installed apps instead of a stale cached copy.
     await app.register(fastifyStatic, { root: staticDir, index: false, cacheControl: false, setHeaders: (res, path) => {
