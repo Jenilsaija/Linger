@@ -14,7 +14,8 @@ async function request(path, body) {
     location.replace('/app');
     return;
   }
-  const data = await response.json();
+  const data = await response.json().catch(() => null);
+  if (!data) throw new Error(`Setup API returned an unexpected response (HTTP ${response.status}). Check the API deployment.`);
   if (!response.ok) throw new Error(data.error || 'Setup failed. Please try again.');
   return data;
 }
@@ -61,4 +62,8 @@ request('').then(data => {
     status.textContent = '';
     start.hidden = false;
   }
-}).catch(() => { status.textContent = 'Could not check setup availability. Reload to try again.'; });
+}).catch(error => {
+  status.textContent = error instanceof TypeError
+    ? 'Cannot reach the setup API. Check the API address and allowed origin.'
+    : error.message;
+});

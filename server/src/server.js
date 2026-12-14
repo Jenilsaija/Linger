@@ -19,8 +19,9 @@ import argon2 from 'argon2';
 const now = () => Date.now();
 const SESSION_MS = 12 * 3600e3;
 
-export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, cookieDomain = '' }) {
+export async function build({ dbPath, httpOnly = false, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, cookieDomain = '' }) {
   // Hard switch: with allowLocalShell=false NOBODY (admins included) can open a shell on the Linger host; only SSH panes exist.
+  if (httpOnly) allowLocalShell = false;
   const canLocal = (a) => allowLocalShell && !!a.local_shell;
   const db = await openDb(dbPath), vault = makeVault(masterKey), panes = paneManager || new PaneManager();
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024, trustProxy: true });
@@ -60,7 +61,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     return s && s.expires_at > now() && !s.disabled ? { ...s, th: sha256(t) } : null;
   }
 
-  await registerSetup(app, { db, vault, staticDir, setupToken, newSession, throttled, fail });
+  await registerSetup(app, { httpOnly, db, vault, staticDir, setupToken, newSession, throttled, fail });
   // --- invite-only signup: step 1 verify invite & get TOTP secret, step 2 confirm code
   app.post('/api/signup/start', async (req, rep) => {
     const { invite } = req.body || {}; const inv = typeof invite === 'string' && await db.prepare('SELECT * FROM invites WHERE token_hash=? AND used=0 AND expires_at>?').get(sha256(invite), now());
@@ -124,7 +125,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   registerExtra(app, { db, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   const hub = makeHub();
   registerAgents(app, { db, authed, audit, throttled, fail, clearFail, hub, limitFor: (a) => (PLANS[a.plan] || PLANS.free).connectors });
-  if (ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh });
+  if (!httpOnly && ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh });
   registerFeatures(app, { db, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   registerContact(app, { db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {

@@ -113,3 +113,17 @@ Prefer the command line? From `client/`: `npm i -g vercel && vercel link && verc
 The split setup was tested with a static site on one host and the API on another (real browser): the sign-in cookie
 domain, logout, cross-origin API calls with credentials, the live terminal WebSocket, typing, the contact page,
 the settings pages, and refusal of other origins. It has not been tried on Vercel itself, so run the checks in Part 3.
+
+## HTTP-only API on Vercel
+
+For first admin setup, login, and contact administration without a terminal host, deploy the API separately with project root `server` and Fastify entry point `src/index.js`. When `VERCEL=1`, Linger skips the local PTY daemon and sandbox startup, disables local shells and omits SSH routes. Use the VPS deployment above for terminals and persistent WebSockets.
+
+Configure the API project with the following private environment variables.
+
+- `KESTREL_DATABASE_URL` or `DATABASE_URL` pointing to PostgreSQL. Use a pooled endpoint for serverless connections.
+- `KESTREL_MASTER_KEY` containing the same 32-byte base64 key on all instances. Preserve the existing key when migrating.
+- `KESTREL_ORIGIN=https://linger.sparktac.in`
+- `KESTREL_COOKIE_DOMAIN=linger.sparktac.in`
+- `KESTREL_SETUP_TOKEN` containing a separate random value from `openssl rand -hex 32`. Use this value on the setup screen. Remove it after enrollment and redeploy.
+
+Keep secrets out of frontend settings. Set `VITE_API_BASE=https://api.linger.sparktac.in` on the client project. Redeploy both projects after changes. Before enrollment, GET /api/admin/setup on the API should return `{"available":true}`. After enrollment the API returns 404 and the screen redirects to sign-in.
