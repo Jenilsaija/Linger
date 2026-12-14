@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/linger.mjs": { "includeFiles": "init.sql" }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/linger" }
+  ]
+}

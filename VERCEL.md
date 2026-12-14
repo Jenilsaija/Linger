@@ -116,7 +116,7 @@ the settings pages, and refusal of other origins. It has not been tried on Verce
 
 ## HTTP-only API on Vercel
 
-For first admin setup, login, and contact administration without a terminal host, deploy the API separately with project root `server` and Fastify entry point `src/server.js` (default HTTP handler, also exported from `src/index.js`). When `VERCEL=1`, Linger skips the local PTY daemon and sandbox startup, disables local shells and omits SSH routes. Use the VPS deployment above for terminals and persistent WebSockets.
+For first admin setup, login, and contact administration without a terminal host, deploy the API separately with project root `server` and Framework Preset **Other**. Leave build and output directory overrides unset. The backend uses `server/vercel.json` to route API requests to `api/linger.mjs`. Check the deployment Functions list for `/api/linger`. A deployment still targeting `src/server.js` is using a different configuration. When `VERCEL=1`, Linger skips the local PTY daemon and sandbox startup, disables local shells and omits SSH routes. Use the VPS deployment above for terminals and persistent WebSockets.
 
 Configure the API project with the following private environment variables.
 

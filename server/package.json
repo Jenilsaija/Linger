@@ -2,7 +2,7 @@
   "name": "linger-server",
   "version": "0.1.0",
   "description": "",
-  "main": "index.js",
+  "main": "api/linger.mjs",
   "scripts": {
     "test": "node --test",
     "start": "node src/index.js"

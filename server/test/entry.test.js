@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
-import handler from '../src/server.js';
+import * as entry from '../api/linger.mjs';
+const handler = entry.default;
 
 test('Vercel entry points serve concurrent setup checks without listening', async () => {
   process.env.VERCEL = '1';
@@ -14,7 +15,7 @@ test('Vercel entry points serve concurrent setup checks without listening', asyn
   delete process.env.DATABASE_URL;
   delete process.env.KESTREL_DATABASE_URL;
   assert.equal(typeof handler, 'function');
-  assert.equal((await import('../src/index.js')).default, handler);
+  assert.deepEqual(Object.keys(entry), ['default']);
   await assert.rejects(handler({}, {}), /PostgreSQL/);
   delete process.env.VERCEL;
   async function check() {
