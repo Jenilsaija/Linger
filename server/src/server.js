@@ -152,3 +152,34 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
   app.decorate('createInvite', async (email, ttlMs = 48 * 3600e3) => { const tok = randomBytes(24).toString('base64url'); await db.prepare('INSERT INTO invites VALUES(?,?,?,0)').run(sha256(tok), email.toLowerCase(), now() + ttlMs); return tok; });
   return app;
 }
+
+// Vercel imports this module directly. Share startup across concurrent requests
+// in one instance and let the platform own the HTTP listener.
+let apiReady;
+async function startApi() {
+  const env = process.env;
+  if (!env.KESTREL_ORIGIN) throw new Error('KESTREL_ORIGIN required');
+  const localTest = env.VERCEL !== '1' && env.KESTREL_DB === ':memory:';
+  if (!localTest && !(env.KESTREL_DATABASE_URL || env.DATABASE_URL))
+    throw new Error('Set KESTREL_DATABASE_URL or DATABASE_URL for PostgreSQL on Vercel');
+  const api = await build({
+    httpOnly: true,
+    dbPath: env.KESTREL_DB,
+    origin: env.KESTREL_ORIGIN,
+    masterKey: env.KESTREL_MASTER_KEY,
+    cookieDomain: env.KESTREL_COOKIE_DOMAIN || '',
+    setupToken: env.KESTREL_SETUP_TOKEN,
+    contactWebhook: env.KESTREL_CONTACT_WEBHOOK || '',
+  });
+  await api.ready();
+  return api.server;
+}
+
+export default async function handler(req, res) {
+  apiReady ??= startApi().catch(error => {
+    apiReady = undefined;
+    throw error;
+  });
+  const server = await apiReady;
+  server.emit('request', req, res);
+}
