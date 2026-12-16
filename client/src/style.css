@@ -124,3 +124,8 @@ dl.keys{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:14px 0 
 .desktop #app{display:flex;flex-direction:column;height:100vh}.desktop .logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--fg)}
 .desktop .empty{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:var(--bg)}.desktop .empty h2{margin:0}.desktop .empty .desc{max-width:480px;color:var(--mut)}
 .tab.dead{opacity:.6}.desktop .menu{right:0;left:auto}.desktop #hostsmenu{max-width:340px}.dlg .notice{border-left:3px solid var(--acc);padding:10px 12px;margin:10px 0}.dlg form label{display:block;margin:12px 0 4px;font-size:13px;color:var(--mut)}.dlg form input,.dlg form select{width:100%;padding:9px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:15px}
+
+.pane .ssh-auth{position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,94%);max-height:95%;overflow:auto;padding:22px;border-radius:14px;animation:none;overflow-wrap:anywhere;touch-action:pan-y}
+.ssh-auth label{display:block;margin:16px 0;font-size:14px}
+.ssh-auth input{display:block;width:100%;margin-top:6px;padding:11px;font:16px monospace;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.ssh-auth .ghost{width:100%;margin-top:6px}

@@ -1,3 +1,4 @@
+import { sshAuth } from './ssh-auth.js';
 import { randomUUID } from 'node:crypto';
 import { validSize } from './pty-manager.js';
 import { PLANS } from './sandbox.js';
@@ -47,7 +48,7 @@ async function makeClient() {
 export async function attachSession(socket, id, auth, { db, vault, audit, resolve, clientFactory = makeClient }) {
   const lease = randomUUID();
   let conn, stream, timer, deadline, closed = false, claimed = false, mismatch = false;
-  let cols = 80, rows = 24, password = null;
+  let cols = 80, rows = 24, pending = null;
   const send = message => {
     if (socket.readyState === 1) socket.send(JSON.stringify(message));
   };
@@ -56,13 +57,13 @@ export async function attachSession(socket, id, auth, { db, vault, audit, resolv
     closed = true;
     clearInterval(timer);
     clearTimeout(deadline);
-    password = null;
+    pending = null;
     conn?.destroy();
   }
   function finish(message, code = 1) {
     if (closed) return;
     if (message) output('\r\n' + message + '\r\n');
-    send({ t: 'exit', exitCode: code });
+    send({ t: 'exit', exitCode: code, reason: message });
     cleanup();
     socket.close(1000);
     if (claimed) db.prepare('DELETE FROM ssh_sessions WHERE id=? AND lease=?').run(id, lease).catch?.(() => {});
@@ -96,9 +97,15 @@ export async function attachSession(socket, id, auth, { db, vault, audit, resolv
         if (!r.changes) finish('Session closed.');
       } catch { finish('Session verification failed.'); }
     }, 15000);
-    deadline = setTimeout(() => finish('SSH connection timed out.'), 60000);
+    deadline = setTimeout(() => finish('SSH sign-in timed out.'), 90000);
+    const login = sshAuth(profile, (labels, respond) => {
+      if (closed) return;
+      if (pending || labels.length > 5) return finish('Unsupported SSH sign-in challenge.');
+      pending = { id: randomUUID(), count: labels.length, respond };
+      send({ t: 'ssh-auth', id: pending.id, labels, username: profile.username, host: profile.host, port: profile.port });
+    });
     conn.on('error', err => finish(mismatch ? 'REMOTE HOST IDENTIFICATION HAS CHANGED!' :
-      err.level === 'client-authentication' ? 'Permission denied. Check your SSH credentials.' : 'SSH connection failed. Check the address, port and server availability.'));
+      err.level === 'client-authentication' ? login.failure() : 'SSH connection failed. Check the address, port and server availability.'));
     conn.on('close', () => finish('SSH connection closed.'));
     conn.once('ready', () => {
       const pty = { term: 'xterm-256color', cols, rows };
@@ -123,7 +130,7 @@ export async function attachSession(socket, id, auth, { db, vault, audit, resolv
     function connect(credentials) {
       conn.connect({
         host: ip, port: profile.port, username: profile.username, ...credentials,
-        readyTimeout: 20000, keepaliveInterval: 15000, hostHash: 'sha256',
+        authHandler: login.handler, readyTimeout: 90000, keepaliveInterval: 15000, hostHash: 'sha256',
         hostVerifier(hash, done) {
           pinHost(db, profile, hash).then(ok => { mismatch = !ok; done(ok); }, () => done(false));
         },
@@ -138,31 +145,25 @@ export async function attachSession(socket, id, auth, { db, vault, audit, resolv
         stream?.setWindow(rows, cols, 0, 0);
         send({ t: 'size', cols, rows });
       }
+      if (pending) {
+        if (m?.t !== 'ssh-auth' || m.id !== pending.id) return;
+        if (m.cancel) return finish('SSH sign-in cancelled.');
+        if (!Array.isArray(m.answers) || m.answers.length !== pending.count ||
+            m.answers.some(v => typeof v !== 'string' || v.length > 4096 || /[\r\n\0]/.test(v)))
+          return finish('Invalid SSH sign-in response.');
+        const { respond } = pending;
+        pending = null;
+        try { respond(m.answers); } catch { finish('Could not complete SSH sign-in.'); }
+        return;
+      }
       if (m?.t !== 'in' || typeof m.d !== 'string' || m.d.length > 65536) return;
-      if (password !== null) {
-        for (const ch of m.d) {
-          if (ch === '\r' || ch === '\n') {
-            const value = password;
-            password = null;
-            output('\r\n');
-            try { connect({ password: value }); } catch { finish('SSH authentication failed.'); }
-            return;
-          }
-          if (ch === '\x03') return finish('Cancelled.');
-          if (ch === '\x7f' || ch === '\b') password = password.slice(0, -1);
-          else if (ch >= ' ' && password.length < 1024) password += ch;
-        }
-      } else if (stream?.writable) {
+      if (stream?.writable) {
         if (stream.writableLength > 1048576) return finish('Terminal input buffer full.');
         stream.write(m.d);
       }
     });
     // Re-send size negotiation after the asynchronous setup above.
     send({ t: 'snapshot', pane: id, d: '', cols, rows });
-    if (profile.key_enc) connect({ privateKey: vault.open(profile.key_enc) });
-    else {
-      password = '';
-      output('SSH password (hidden): ');
-    }
+    connect(profile.key_enc ? { privateKey: vault.open(profile.key_enc) } : {});
   } catch { finish('Could not start SSH. Check the host and API configuration.'); }
 }

@@ -31,8 +31,8 @@ function profileForm(existing, onDone) {
   const [lgp, grp] = field('Group (optional)', { value: e.grp || '', maxLength: 30, placeholder: 'Production' }); grp.setAttribute('list', 'grp-list'); const dl = el('datalist', { id: 'grp-list' }, ...[...new Set(knownGroups)].map((g) => el('option', { value: g })));
   const [lth, theme] = select('Color theme for this host', [['', 'Default (my theme)'], ...THEMES.map((t) => [t.id, t.name])], e.theme || '');
   const fav = el('input', { type: 'checkbox', checked: !!e.favorite }); const favRow = el('label', { className: 'chk' }, fav, ' Pin to favorites');
-  const authOpts = existing ? [['keep', existing.hasKey ? 'Keep the current key' : 'No key (type password when connecting)'], ['generate', 'Generate a new key'], ['paste', 'Use my own private key'], ['none', 'No key (type password when connecting)']]
-    : [['generate', 'Generate a new key (recommended)'], ['paste', 'Use my own private key'], ['none', 'Password: I will type it when connecting']];
+  const authOpts = existing ? [['keep', existing.hasKey ? 'Keep the current key' : 'Password or interactive sign-in'], ['generate', 'Generate a new key'], ['paste', 'Use my own private key'], ['none', 'Password or interactive sign-in']]
+    : [['generate', 'Generate a new key (recommended)'], ['paste', 'Use my own private key'], ['none', 'Password or interactive sign-in']];
   const [la, auth] = select('Authentication', authOpts, existing ? 'keep' : 'generate');
   const [lk, key] = field('Private key (kept encrypted, never shown again)', { placeholder: '-----BEGIN OPENSSH PRIVATE KEY-----', rows: 6, spellcheck: false, autocapitalize: 'off' }, 'textarea'); const kw = el('div', { hidden: true }, lk, key);
   auth.onchange = () => { kw.hidden = auth.value !== 'paste'; };

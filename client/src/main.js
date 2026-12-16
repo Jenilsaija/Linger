@@ -1,4 +1,5 @@
 import './style.css';
+import { showSshAuth } from './ssh-auth.js';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -76,12 +77,15 @@ function connect(p) {
   clearTimeout(p.retry);
   const ws = new WebSocket(`${WS_BASE}/ws/${p.id}`); p.ws = ws;
   ws.onopen = () => { setConn(true, 'connected'); p.delay = 500; };
-  ws.onmessage = (ev) => { const m = JSON.parse(ev.data);
+  ws.onmessage = (ev) => {
+    if (p.ws !== ws || !panes.has(p.id)) return;
+    const m = JSON.parse(ev.data);
+    if (m.t === 'ssh-auth') return showSshAuth(p, ws, m);
     if (m.t === 'snapshot' && p.truth) seedTruth(p, m);
     else if (m.t === 'snapshot') { p.catchingUp = true; setTimeout(() => { p.catchingUp = false; }, 1500); p.term.reset(); if (m.cols && (m.cols !== p.term.cols || m.rows !== p.term.rows)) p.term.resize(m.cols, m.rows); p.term.write(m.d, () => { if (m.exited) p.term.write('\r\n[session ended]\r\n', () => showEnded(p)); }); sendSize(p); onSize(p, m.cols, m.rows); if (p.id === active && document.hasFocus()) claim(p); }
     else if (m.t === 'size') onSize(p, m.cols, m.rows);
-    else if (m.t === 'out') { if (p.truth) { if (p.syncing) p.pend.push(m.d); else { p.truth.write(m.d); scheduleRender(p); } } else p.term.write(m.d); noteOutput(p); } else if (m.t === 'exit') { p.ended = true; p.term.write(`\r\n[session ended: ${m.exitCode}]\r\n`, () => showEnded(p)); clearTimeout(p.quiet); alertUser(p, 'ended', 'Session ended'); } };
-  ws.onclose = (ev) => { if (p.ended || p.ws !== ws || !panes.has(p.id)) return; if (ev.code === 4401) return boot(); if (ev.code === 4404) return drop(p.id);
+    else if (m.t === 'out') { if (p.truth) { if (p.syncing) p.pend.push(m.d); else { p.truth.write(m.d); scheduleRender(p); } } else p.term.write(m.d); noteOutput(p); } else if (m.t === 'exit') { p.clearAuth?.(); p.endReason = m.reason; p.ended = true; p.term.write(`\r\n[session ended: ${m.exitCode}]\r\n`, () => showEnded(p)); clearTimeout(p.quiet); alertUser(p, 'ended', 'Session ended'); } };
+  ws.onclose = (ev) => { if (p.ws === ws) p.clearAuth?.(); if (p.ended || p.ws !== ws || !panes.has(p.id)) return; if (ev.code === 4401) return boot(); if (ev.code === 4404) return drop(p.id);
     setConn(false, 'reconnecting'); p.delay = Math.min((p.delay || 500) * 2, 8000); p.retry = setTimeout(() => panes.has(p.id) && connect(p), p.delay); };
 }
 // One terminal has one size. The device you are using decides it; other devices show the real size and say so.
@@ -193,8 +197,8 @@ function addPane(info) {
   show(info.id); fit.fit(); connect(p);
 }
 function show(id) { active = id; panes.get(id)?.tab.classList.remove('ping'); queueMicrotask(() => { updateSw(); recount(); }); for (const [k, p] of panes) { p.host.hidden = k !== id; p.tab.classList.toggle('on', k === id); }
-  panes.get(id)?.tab.scrollIntoView({ inline: 'nearest', block: 'nearest' }); const p = panes.get(id); requestAnimationFrame(() => { p.fit.fit(); p.term.focus(); claim(p); }); }
-function drop(id) { const p = panes.get(id); if (!p) return; clearTimeout(p.retry); p.ws?.close(); p.term.dispose(); p.host.remove(); p.tab.remove(); panes.delete(id); if (active === id) { const n = [...panes.keys()][0]; n ? show(n) : (active = null); } if (!panes.size && !localShell) renderEmpty(); updateSw(); }
+  panes.get(id)?.tab.scrollIntoView({ inline: 'nearest', block: 'nearest' }); const p = panes.get(id); requestAnimationFrame(() => { p.fit.fit(); (p.host.querySelector('.ssh-auth input') || p.term).focus(); claim(p); }); }
+function drop(id) { const p = panes.get(id); if (!p) return; clearTimeout(p.retry); p.clearAuth?.(); p.ws?.close(); p.term.dispose(); p.host.remove(); p.tab.remove(); panes.delete(id); if (active === id) { const n = [...panes.keys()][0]; n ? show(n) : (active = null); } if (!panes.size && !localShell) renderEmpty(); updateSw(); }
 async function renderEmpty() {
   if ($('#empty') || panes.size) return;
   const box = el('div', { id: 'empty' }); $('#stage').append(box);
@@ -219,6 +223,7 @@ function tail(p) { const b = p.term.buffer.active; let out = ''; for (let i = Ma
 function whyEnded(p) {
   if (p.kind !== 'ssh') return null; const t = tail(p);
   if (/REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed/i.test(t)) return { kind: 'hostkey', msg: "This server's identity key is different from the one Linger remembered. That's normal if you reinstalled the server. It can also mean someone is intercepting the connection, so only continue if you know the server changed." };
+  if (p.endReason) return { kind: 'auth', msg: p.endReason };
   if (/Permission denied/i.test(t)) return { kind: 'auth', msg: "The server refused the sign-in. Check that this host's public key is in ~/.ssh/authorized_keys for that user, or that you typed the right password." };
   if (/timed out|No route to host|Connection refused|Could not resolve/i.test(t)) return { kind: 'net', msg: "Linger couldn't reach the server. Check the address and port, and that SSH is running and open to the internet." };
   if (/Connection (closed|reset)|broken pipe/i.test(t)) return { kind: 'drop', msg: 'The connection dropped. If the server was restarting, reconnecting usually works.' };

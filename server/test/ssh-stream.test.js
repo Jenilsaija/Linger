@@ -8,7 +8,7 @@ import { attachSession, reserveSession } from '../src/ssh-stream.js';
 class Socket extends EventEmitter {
   readyState = 1;
   messages = [];
-  send(message) { this.messages.push(JSON.parse(message)); }
+  send(message) { this.messages.push(JSON.parse(message)); if (this.messages.at(-1).t === 'ssh-auth') this.emit('challenge', this.messages.at(-1)); }
   close(code) { this.code = code; this.readyState = 3; this.emit('close'); }
   input(d) { this.emit('message', JSON.stringify({ t: 'in', d })); }
 }
@@ -16,8 +16,14 @@ class Client extends EventEmitter {
   connect(options) {
     this.options = options;
     options.hostVerifier('fingerprint', ok => {
-      if (ok) this.emit('ready');
-      else this.emit('error', new Error('key mismatch'));
+      if (!ok) return this.emit('error', new Error('key mismatch'));
+      options.authHandler(null, null, method => {
+        assert.equal(method, 'none');
+        options.authHandler(['password'], false, credentials => {
+          this.credentials = credentials;
+          this.emit('ready');
+        });
+      });
     });
   }
   exec(cmd, opts, done) {
@@ -57,9 +63,13 @@ test('stream checks owner and session, verifies host, forwards resize and output
   const client = new Client();
   const ready = once(client, 'opened');
   await attachSession(socket, pane.id, auth, { ...deps, clientFactory: () => client });
-  socket.input('demo-password\r');
+  const [challenge] = await once(socket, 'challenge');
+  socket.input('ignored\r');
+  socket.emit('message', JSON.stringify({ t: 'ssh-auth', id: 'stale', answers: ['ignored'] }));
+  assert.equal(client.credentials, undefined);
+  socket.emit('message', JSON.stringify({ t: 'ssh-auth', id: challenge.id, answers: ['demo-password'] }));
   await ready;
-  assert.equal(client.options.password, 'demo-password');
+  assert.equal(client.credentials.password, 'demo-password');
   assert.equal(client.cmd, 'tmux new-session -A -s linger');
   socket.emit('message', JSON.stringify({ t: 'resize', cols: 120, rows: 30 }));
   assert.deepEqual(client.size, [120, 30]);
@@ -118,7 +128,8 @@ test('real ssh2 client authenticates and opens a PTY against a loopback SSH fixt
   db.prepare("UPDATE ssh_profiles SET remote='none',port=?").run(server.address().port);
   await attachSession(socket, pane.id, auth, deps);
   const ended = once(socket, 'close');
-  socket.input('test\r');
+  const [challenge] = await once(socket, 'challenge');
+  socket.emit('message', JSON.stringify({ t: 'ssh-auth', id: challenge.id, answers: ['test'] }));
   await ended;
   assert(socket.messages.some(m => m.d?.includes('fixture ready')));
 });

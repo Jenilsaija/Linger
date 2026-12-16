@@ -106,7 +106,7 @@ the settings pages, and refusal of other origins. It has not been tried on Verce
 
 Deploy the backend from the `server` root with Framework Preset **Other**, build and output overrides unset, and Fluid compute enabled. Check that both `/api/linger` and `/api/terminal` appear under Functions. The latter receives `/ws/:id` upgrades. The browser uses the same API hostname over WSS. The API needs PostgreSQL schema creation rights on first startup, or run `server/init.sql` once before deploying.
 
-Only public SSH destinations are supported. The first SSH connection saves a host fingerprint per user, hostname and port. Verify a changed key independently before resetting it. Keys stay encrypted in the database. SSH passwords are entered in the terminal and never saved.
+Only public SSH destinations are supported. The first SSH connection saves a host fingerprint per user, hostname and port. Verify a changed key independently before resetting it. Keys stay encrypted in the database. Linger asks for SSH passwords and interactive verification codes in a masked form after checking the server’s offered methods. Responses are never saved. Deploy the frontend and API together and refresh any open tabs when upgrading.
 
 A function timeout or disconnected browser ends the SSH transport. Direct shells start fresh when reconnected. For persistence, install tmux or GNU screen on the destination and select it under **SSH hosts → Session persistence**. Reopening the profile attaches to the named remote session `linger`. The browser can reclaim its pane for up to two minutes after the last heartbeat. After that, open the saved profile again. Use a single tab per pane. Pinning and live sessions are separate from the VPS backend's known_hosts and PTY daemon.
 
