@@ -1,3 +1,4 @@
+import { listSessions, closeSession, attachSession } from './ssh-stream.js';
 import { registerSetup } from './setup.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
@@ -92,19 +93,20 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
   app.post('/api/logout', async (req, rep) => { const t = req.cookies?.kst; if (t) await db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha256(t)); rep.clearCookie('kst', { path: '/' }); return { ok: true }; });
   app.get('/api/me', async (req, rep) => { const a = await authed(req); return a ? { email: a.email, role: a.role, plan: a.plan, localShell: canLocal(a) } : rep.code(401).send({ error: 'unauthenticated' }); });
 
-  app.get('/api/panes', async (req, rep) => { const a = await authed(req); return a ? panes.list(a.user_id) : rep.code(401).send({}); });
+  app.get('/api/panes', async (req, rep) => { const a = await authed(req); if (!a) return rep.code(401).send({}); return httpOnly ? listSessions(db, a) : panes.list(a.user_id); });
   app.post('/api/panes', async (req, rep) => {
     const a = await authed(req); if (!a) return rep.code(401).send({});
     if (!canLocal(a)) { await audit(a.user_id, 'local_shell_denied'); return rep.code(403).send({ error: 'Local shells are disabled for your account. Connect to one of your SSH hosts instead.' }); }
     try { const p = panes.create({ kind: 'local', owner: a.user_id, label: String(req.body?.label || '').slice(0, 60), ...spawnFor(a) }); await audit(a.user_id, 'pane_open', p.id); return p.info(); }
     catch (e) { return rep.code(429).send({ error: e.message }); }
   });
-  app.delete('/api/panes/:id', async (req, rep) => { const a = await authed(req); if (!a) return rep.code(401).send({}); const ok = panes.close(req.params.id, a.user_id); if (ok) await audit(a.user_id, 'pane_close', req.params.id); return { ok }; });
+  app.delete('/api/panes/:id', async (req, rep) => { const a = await authed(req); if (!a) return rep.code(401).send({}); const ok = httpOnly ? await closeSession(db, a, req.params.id) : panes.close(req.params.id, a.user_id); if (ok) await audit(a.user_id, 'pane_close', req.params.id); return { ok }; });
 
   // --- WebSocket: attach to a pane (snapshot first, then live), input & resize.
   app.get('/ws/:id', { websocket: true }, async (socket, req) => {
     if (req.headers.origin !== origin) return socket.close(4403, 'bad origin');
     const a = await authed(req); if (!a) return socket.close(4401, 'unauthenticated');
+    if (httpOnly) return attachSession(socket, req.params.id, a, { db, vault, audit, resolve: app.resolveSshHost });
     const p = panes.get(req.params.id, a.user_id); if (!p) return socket.close(4404, 'no such pane');
     const client = { send: (m) => socket.readyState === 1 && socket.send(JSON.stringify(m)), size: null, at: 0 };
     client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited });
@@ -124,7 +126,7 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
   registerExtra(app, { db, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   const hub = makeHub();
   registerAgents(app, { db, authed, audit, throttled, fail, clearFail, hub, limitFor: (a) => (PLANS[a.plan] || PLANS.free).connectors });
-  if (httpOnly || ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh, profilesOnly: httpOnly });
+  if (httpOnly || ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh, serverless: httpOnly });
   registerFeatures(app, { db, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   registerContact(app, { db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {
@@ -175,11 +177,15 @@ async function startApi() {
   return api.server;
 }
 
-export default async function handler(req, res) {
+export function getApiServer() {
   apiReady ??= startApi().catch(error => {
     apiReady = undefined;
     throw error;
   });
-  const server = await apiReady;
+  return apiReady;
+}
+
+export default async function handler(req, res) {
+  const server = await getApiServer();
   server.emit('request', req, res);
 }

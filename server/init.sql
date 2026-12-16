@@ -131,3 +131,22 @@ CREATE TABLE IF NOT EXISTS admin_setup (
 INSERT INTO admin_setup (id)
 SELECT 1 WHERE EXISTS (SELECT 1 FROM users WHERE role = 'admin')
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS ssh_host_keys (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL,
+    fingerprint TEXT NOT NULL,
+    PRIMARY KEY (user_id, host, port)
+);
+
+CREATE TABLE IF NOT EXISTS ssh_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    profile TEXT NOT NULL REFERENCES ssh_profiles(id) ON DELETE CASCADE,
+    session_hash TEXT NOT NULL REFERENCES sessions(token_hash) ON DELETE CASCADE,
+    expires_at BIGINT NOT NULL,
+    slot INTEGER NOT NULL,
+    lease TEXT,
+    UNIQUE (user_id, slot)
+);

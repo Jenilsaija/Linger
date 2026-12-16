@@ -1,18 +1,6 @@
 # Hosting Linger's website on Vercel
 
-**Short version:** Vercel can host Linger's **website and app screens**. It cannot host the **terminal server**.
-So you run two things:
-
-```
- Browser ──► linger.sparktac.in        (Vercel: static pages + the app's JavaScript)
-    │
-    └──────► api.linger.sparktac.in    (your VPS: sign-in, database, terminals, WebSockets)
-```
-
-Why not everything on Vercel? Linger keeps real terminal processes running for hours, holds WebSocket
-connections open, runs SSH inside a sandbox and stores data in a database file. Vercel runs short-lived
-serverless functions and has no always-on processes, so none of that can live there. The VPS stays; Vercel
-only serves the static files.
+For public SSH hosts, deploy the [Vercel API and WebSocket functions](#ssh-on-vercel) and the frontend as two projects. Use the VPS instructions below for local terminals, private connectors, read-only sharing or always-on processes.
 
 **Is it worth it?** Vercel adds a global CDN and preview deployments for the site. It does *not* make terminals
 faster or the app more scalable, and it adds a second hostname. If you only need a custom domain, serving
@@ -114,9 +102,13 @@ The split setup was tested with a static site on one host and the API on another
 domain, logout, cross-origin API calls with credentials, the live terminal WebSocket, typing, the contact page,
 the settings pages, and refusal of other origins. It has not been tried on Vercel itself, so run the checks in Part 3.
 
-## HTTP-only API on Vercel
+## SSH on Vercel
 
-For first admin setup, login, and contact administration without a terminal host, deploy the API separately with project root `server` and Framework Preset **Other**. Leave build and output directory overrides unset. The backend uses `server/vercel.json` to route API requests to `api/linger.mjs`. Check the deployment Functions list for `/api/linger`. A deployment still targeting `src/server.js` is using a different configuration. When `VERCEL=1`, Linger skips the local PTY daemon and sandbox startup, disables local shells and supports saving SSH profiles and generating keys. Live connections and connectors are unavailable. To enable them, run the API on a Linux VPS using the same PostgreSQL database and master key, and point the API domain there. The frontend can stay on Vercel. Use the VPS deployment above for terminals and persistent WebSockets.
+Deploy the backend from the `server` root with Framework Preset **Other**, build and output overrides unset, and Fluid compute enabled. Check that both `/api/linger` and `/api/terminal` appear under Functions. The latter receives `/ws/:id` upgrades. The browser uses the same API hostname over WSS. The API needs PostgreSQL schema creation rights on first startup, or run `server/init.sql` once before deploying.
+
+Only public SSH destinations are supported. The first SSH connection saves a host fingerprint per user, hostname and port. Verify a changed key independently before resetting it. Keys stay encrypted in the database. SSH passwords are entered in the terminal and never saved.
+
+A function timeout or disconnected browser ends the SSH transport. Direct shells start fresh when reconnected. For persistence, install tmux or GNU screen on the destination and select it under **SSH hosts → Session persistence**. Reopening the profile attaches to the named remote session `linger`. The browser can reclaim its pane for up to two minutes after the last heartbeat. After that, open the saved profile again. Use a single tab per pane. Pinning and live sessions are separate from the VPS backend's known_hosts and PTY daemon.
 
 Configure the API project with the following private environment variables.
 

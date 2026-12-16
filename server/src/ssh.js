@@ -2,6 +2,7 @@
 // Threat model: the Linger server is the SSH *client*, so it must not be usable to probe its own network,
 // leak a user's key, or let one user reach another's profile. Hence: public-address-only targets (resolved once and
 // pinned), keys sealed at rest, per-user pinned host keys, no forwarding/agent, no escape char, sandboxed client, rate limits.
+import { reserveSession } from './ssh-stream.js';
 import { generateSshKey } from './ssh-key.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -21,14 +22,19 @@ export function isPublicIp(ip) {
     return !(a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
       (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51) || (a === 203 && b === 0) || a >= 224);
   }
-  if (isIP(ip) === 6) { const l = ip.toLowerCase(); return !(l === '::' || l === '::1' || l.startsWith('fc') || l.startsWith('fd') || /^fe[89ab]/.test(l) || l.startsWith('ff') || l.startsWith('2001:db8')); }
+  if (isIP(ip) === 6) {
+    // Only globally routed IPv6. Exclude transition, scoped and documentation addresses.
+    const address = new URL('http://[' + ip.split('%')[0] + ']/').hostname.slice(1, -1);
+    return !ip.includes('%') && /^[23][0-9a-f]{3}:/.test(address) &&
+      !/^(2002:|2001:(?:0:|:|db8:)|3fff:)/.test(address);
+  }
   return false;
 }
 const HOST_RE = /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
 const USER_RE = /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/;
 const KEY_RE = /^-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]+-----END [A-Z0-9 ]*PRIVATE KEY-----\s*$/;
 
-export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false, hub = null, profilesOnly = false }) {
+export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false, hub = null, serverless = false }) {
   const now = () => Date.now();
   const need = async (req, rep) => { const a = await authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } return a; };
   const plan = (a) => PLANS[a.plan] || PLANS.free;
@@ -48,11 +54,11 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
     if (!addrs.length) throw new Error('could not resolve that host name');
     if (!allowPrivate && addrs.some((x) => !isPublicIp(x.address))) throw new Error('that address is private or internal; only public hosts are allowed');
     if (!allowPrivate && addrs.some((x) => isCloudflare(x.address))) throw new Error('that name points to Cloudflare\'s proxy, which only carries web traffic, so SSH cannot pass through it. Use the server\'s real IP address, or a DNS-only (grey cloud) host name.');
-    if (!profilesOnly && !allowPrivate && !allowSelf && addrs.some((x) => selfIps().has(x.address))) throw new Error('that is the Linger server itself; connect to your own servers instead');
+    if (!serverless && !allowPrivate && !allowSelf && addrs.some((x) => selfIps().has(x.address))) throw new Error('that is the Linger server itself; connect to your own servers instead');
     return addrs[0].address;
   }
   async function generateKey(label) {
-    if (profilesOnly) return generateSshKey(label);
+    if (serverless) return generateSshKey(label);
     const dir = join(dataDir, 'run', 'gen-' + randomUUID()); mkdirSync(dir, { recursive: true, mode: 0o700 });
     try { await run('/usr/bin/ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', `linger:${label}`.slice(0, 60), '-f', join(dir, 'k')], { timeout: 15000 });
       return { priv: readFileSync(join(dir, 'k'), 'utf8'), pub: readFileSync(join(dir, 'k.pub'), 'utf8').trim() }; }
@@ -77,7 +83,7 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
   }
 
   app.get('/api/ssh/profiles', async (req, rep) => { const a = await need(req, rep); if (!a) return;
-    return { canConnect: !profilesOnly, limit: plan(a).sshProfiles, profiles: (await db.prepare('SELECT * FROM ssh_profiles WHERE user_id=? ORDER BY name').all(a.user_id)).map(view) }; });
+    return { canConnect: true, serverless, limit: plan(a).sshProfiles, profiles: (await db.prepare('SELECT * FROM ssh_profiles WHERE user_id=? ORDER BY name').all(a.user_id)).map(view) }; });
 
   app.post('/api/ssh/profiles', async (req, rep) => { const a = await need(req, rep); if (!a) return;
     if ((await db.prepare('SELECT count(*) n FROM ssh_profiles WHERE user_id=?').get(a.user_id)).n >= plan(a).sshProfiles) return rep.code(429).send({ error: `your plan allows ${plan(a).sshProfiles} SSH profiles` });
@@ -126,13 +132,25 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
       results.push(r); }
     if (!dry) await audit(a.user_id, 'ssh_import', `${created}/${found.length}`); return { dryRun: dry, created, results }; });
 
-  if (profilesOnly) {
-    const unavailable = async (req, rep) => {
-      if (!await need(req, rep)) return;
-      return rep.code(503).send({ error: 'SSH sessions require a persistent Linger terminal server.' });
-    };
-    app.post('/api/ssh/connect', unavailable);
-    app.post('/api/ssh/profiles/:id/forget-host-key', unavailable);
+  if (serverless) {
+    app.decorate('resolveSshHost', resolvePublic);
+    app.post('/api/ssh/connect', async (req, rep) => {
+      const a = await need(req, rep); if (!a) return;
+      const pr = await db.prepare('SELECT * FROM ssh_profiles WHERE id=? AND user_id=?').get(String(req.body?.id), a.user_id);
+      if (!pr) return rep.code(404).send({ error: 'Profile not found' });
+      if (pr.via) return rep.code(409).send({ error: 'Private connectors require a VPS deployment.' });
+      const pane = await reserveSession(db, a, pr, plan(a).panes);
+      if (!pane) return rep.code(429).send({ error: 'Pane limit reached. Close a terminal first.' });
+      return pane;
+    });
+    app.post('/api/ssh/profiles/:id/forget-host-key', async (req, rep) => {
+      const a = await need(req, rep); if (!a) return;
+      const pr = await db.prepare('SELECT host,port FROM ssh_profiles WHERE id=? AND user_id=?').get(req.params.id, a.user_id);
+      if (!pr) return rep.code(404).send({ error: 'Profile not found' });
+      const result = await db.prepare('DELETE FROM ssh_host_keys WHERE user_id=? AND host=? AND port=?').run(a.user_id, pr.host, pr.port);
+      await audit(a.user_id, 'ssh_forget_hostkey', req.params.id);
+      return { ok: true, removed: result.changes > 0 };
+    });
     return;
   }
 

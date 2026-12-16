@@ -32,7 +32,8 @@ test('HTTP-only hosts persist across instances and keys work in OpenSSH', async 
   assert.equal(saved.key_enc, undefined);
   assert.equal(saved.hasKey, true);
   const data = (await second.inject({ url, cookies })).json();
-  assert.equal(data.canConnect, false);
+  assert.equal(data.canConnect, true);
+  assert.equal(data.serverless, true);
   assert.deepEqual(data.profiles, [saved]);
   assert.deepEqual((await second.inject({ url, cookies: { kst: 'other' } })).json().profiles, []);
   const { key_enc } = first.db.prepare('SELECT key_enc FROM ssh_profiles').get();
@@ -42,6 +43,10 @@ test('HTTP-only hosts persist across instances and keys work in OpenSSH', async 
   try { execFileSync('ssh-keygen', ['-y', '-f', file], { stdio: ['ignore', output, 'inherit'] }); }
   finally { closeSync(output); }
   assert.equal(readFileSync(file + '.pub', 'utf8').trim(), saved.pub);
-  assert.equal((await post('/api/ssh/connect', { id: saved.id })).statusCode, 503);
+  const pane = (await post('/api/ssh/connect', { id: saved.id })).json();
+  assert.equal(pane.profile, saved.id);
+  assert.deepEqual((await second.inject({ url: '/api/panes', cookies })).json(), [pane]);
+  assert.deepEqual((await second.inject({ url: '/api/panes', cookies: { kst: 'other' } })).json(), []);
+  assert.equal((await second.inject({ url: '/api/panes/' + pane.id, cookies, method: 'DELETE', headers: { origin } })).json().ok, true);
   assert.equal((await post(url + '/' + saved.id + '/delete', {})).json().ok, true);
 });

@@ -24,7 +24,7 @@ function profileForm(existing, onDone) {
   // Machines on the user's own network (192.168.x.x, 10.x.x.x, a NAS or Pi) are reached through a connector running on that network.
   let via = null, lv = null, viaHint = null;
   if (connectors.length) { [lv, via] = select('Connect through', [['', 'Linger (servers on the internet)'], ...connectors.map((c) => [c.id, `My network: ${c.name} (${c.online ? 'online' : 'offline'})`])], e.via || ''); }
-  else if (canConnect) viaHint = el('p', { className: 'desc' }, 'Is this machine on your home or office network (an address like 192.168.1.20)? ', el('a', { href: '#connectors', textContent: 'Set up a connector' }), ' first.');
+  else if (canConnect && !serverless) viaHint = el('p', { className: 'desc' }, 'Is this machine on your home or office network (an address like 192.168.1.20)? ', el('a', { href: '#connectors', textContent: 'Set up a connector' }), ' first.');
   if (via) via.onchange = () => { host.placeholder = via.value ? '192.168.1.20' : 'server.example.com'; };
   const [lu, user] = field('Username', { value: e.username || '', placeholder: 'root', required: true, autocapitalize: 'off', spellcheck: false });
   const [lr, remote] = select('Session persistence', REMOTE, e.remote || 'none');
@@ -48,7 +48,7 @@ function profileForm(existing, onDone) {
   return f;
 }
 
-let canConnect = true;
+let canConnect = true, serverless = false;
 let editing = null, justCreated = null, knownGroups = [], query = '', connectors = [], connLimit = 0, newToken = null;
 let load = async function () {
   const root = $('#root');
@@ -68,13 +68,15 @@ let load = async function () {
     return;
   }
   canConnect = data.canConnect !== false;
+  serverless = !!data.serverless;
   connectors = [];
-  if (canConnect) {
+  if (canConnect && !serverless) {
     try { const c = await api('/connectors'); connectors = c.connectors; connLimit = c.limit; } catch {}
   }
   root.replaceChildren();
   knownGroups = data.profiles.map(p => p.grp).filter(Boolean);
-  if (!canConnect) $('main > p').textContent = 'You can save hosts and generate keys here. To open live SSH sessions, your administrator must run the Linger API on a persistent terminal server.';
+  if (serverless) $('main > p').textContent = 'Connect to public SSH servers. Direct shells end on disconnect. Choose tmux or screen to resume work if it is installed on the remote server.';
+  else if (!canConnect) $('main > p').textContent = 'You can save hosts and generate keys here. To open live SSH sessions, your administrator must run the Linger API on a persistent terminal server.';
   const list = el('section', { className: 'sect' }, el('h2', { textContent: 'Saved hosts' }), el('p', { className: 'desc', textContent: `${data.profiles.length} of ${data.limit} used on your plan.` }));
   if (!data.profiles.length) list.append(el('p', { className: 'mut', textContent: 'No hosts yet. Add your first one below.' }));
   if (data.profiles.length > 4) { const q = el('input', { type: 'search', placeholder: 'Search hosts…', value: query, className: 'search' }); q.setAttribute('aria-label', 'Search hosts'); q.oninput = () => { query = q.value; const pos = q.selectionStart; load().then(() => { const n = $('.search'); n?.focus(); n?.setSelectionRange(pos, pos); }); }; list.append(q); }
@@ -97,8 +99,8 @@ let load = async function () {
     if (justCreated && justCreated.id === p.id && p.pub) list.append(el('div', { className: 'notice' }, el('b', { textContent: 'Last step: authorise this key on your server' }), keyBox(p.pub)));
     else if (p.pub) { const d = el('details', { className: 'fold' }, el('summary', { textContent: 'Show public key' }), keyBox(p.pub)); list.append(d); }
   }
-  root.append(list); if (canConnect) root.append(connectorSection());
-  if (data.profiles.length < data.limit) root.append(el('section', { className: 'sect' }, el('h2', { textContent: 'Add a host' }), el('p', { className: 'desc', textContent: !canConnect ? 'Enter a public server address and your SSH username.' : 'Servers on the internet connect directly; machines on your own network go through a connector (see above). Passwords are never stored; you type them in the terminal. Host keys are pinned on first connect and a changed key is refused.' }),
+  root.append(list); if (canConnect && !serverless) root.append(connectorSection());
+  if (data.profiles.length < data.limit) root.append(el('section', { className: 'sect' }, el('h2', { textContent: 'Add a host' }), el('p', { className: 'desc', textContent: !canConnect || serverless ? 'Enter a public server address and your SSH username.' : 'Servers on the internet connect directly; machines on your own network go through a connector (see above). Passwords are never stored; you type them in the terminal. Host keys are pinned on first connect and a changed key is refused.' }),
     profileForm(null, (r, gen) => { if (r) { justCreated = gen ? r : null; load(); } })));
   else root.append(el('p', { className: 'mut', textContent: 'You have reached the host limit for your plan.' }));
 };

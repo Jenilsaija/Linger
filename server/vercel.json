@@ -2,9 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "functions": {
+    "api/terminal.mjs": { "includeFiles": "init.sql" },
     "api/linger.mjs": { "includeFiles": "init.sql" }
   },
   "rewrites": [
+    { "source": "/ws/:id", "destination": "/api/terminal?pane=:id" },
     { "source": "/api/:path*", "destination": "/api/linger" }
   ]
 }

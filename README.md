@@ -50,8 +50,7 @@ skips bubblewrap. Do not use either in production.
 
 ## Deploying
 
-See [`deploy/README.md`](deploy/README.md). Linger is a long-running Node server with WebSockets and PTYs, so it
-runs on a VPS. To serve the website from Vercel while the API and terminals stay on the VPS, see [`VERCEL.md`](VERCEL.md).
+For SSH to public hosts with PostgreSQL, see [SSH on Vercel](VERCEL.md#ssh-on-vercel). For local shells, private connectors and persistent PTYs, see the [VPS setup](deploy/README.md).
 
 The `KESTREL_*` environment variables and `kestrel*` systemd unit names are internal names kept from the project's
 first working title, so existing installs keep working.

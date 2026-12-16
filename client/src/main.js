@@ -56,12 +56,13 @@ function signupScreen() {
 // ---------- workspace
 const panes = new Map(); // id -> {term, fit, ws, host, tab, retry}
 let active = null, ctrl = false, localShell = false, isAdmin = false;
-let profiles = new Map(), canConnect = true;
+let profiles = new Map(), canConnect = true, serverless = false;
 async function loadProfiles() {
   try {
     const data = await api('/ssh/profiles');
     profiles = new Map(data.profiles.map(p => [p.id, p]));
     canConnect = data.canConnect !== false;
+    serverless = !!data.serverless;
     return true;
   } catch { return false; }
 }
@@ -79,8 +80,8 @@ function connect(p) {
     if (m.t === 'snapshot' && p.truth) seedTruth(p, m);
     else if (m.t === 'snapshot') { p.catchingUp = true; setTimeout(() => { p.catchingUp = false; }, 1500); p.term.reset(); if (m.cols && (m.cols !== p.term.cols || m.rows !== p.term.rows)) p.term.resize(m.cols, m.rows); p.term.write(m.d, () => { if (m.exited) p.term.write('\r\n[session ended]\r\n', () => showEnded(p)); }); sendSize(p); onSize(p, m.cols, m.rows); if (p.id === active && document.hasFocus()) claim(p); }
     else if (m.t === 'size') onSize(p, m.cols, m.rows);
-    else if (m.t === 'out') { if (p.truth) { if (p.syncing) p.pend.push(m.d); else { p.truth.write(m.d); scheduleRender(p); } } else p.term.write(m.d); noteOutput(p); } else if (m.t === 'exit') { p.term.write(`\r\n[session ended: ${m.exitCode}]\r\n`, () => showEnded(p)); clearTimeout(p.quiet); alertUser(p, 'ended', 'Session ended'); } };
-  ws.onclose = (ev) => { if (ev.code === 4401) return boot(); if (ev.code === 4404) return drop(p.id);
+    else if (m.t === 'out') { if (p.truth) { if (p.syncing) p.pend.push(m.d); else { p.truth.write(m.d); scheduleRender(p); } } else p.term.write(m.d); noteOutput(p); } else if (m.t === 'exit') { p.ended = true; p.term.write(`\r\n[session ended: ${m.exitCode}]\r\n`, () => showEnded(p)); clearTimeout(p.quiet); alertUser(p, 'ended', 'Session ended'); } };
+  ws.onclose = (ev) => { if (p.ended || p.ws !== ws || !panes.has(p.id)) return; if (ev.code === 4401) return boot(); if (ev.code === 4404) return drop(p.id);
     setConn(false, 'reconnecting'); p.delay = Math.min((p.delay || 500) * 2, 8000); p.retry = setTimeout(() => panes.has(p.id) && connect(p), p.delay); };
 }
 // One terminal has one size. The device you are using decides it; other devices show the real size and say so.
@@ -136,7 +137,7 @@ function renderIdle(p) {
   const data = p.ser.serialize({ scrollback: 800, excludeModes: true }).replace(/(\x1b\[\d+;\d+H)+$/, '');
   p.term.write('\x1bc' + data);
 }
-function onSize(p, cols, rows) { if (!cols || !rows) return; const hidden = p.host.hidden; const o = ownSize(p); setLetterbox(p, !hidden && (o.cols !== cols || o.rows !== rows));
+function onSize(p, cols, rows) { if (p.streamed) return; if (!cols || !rows) return; const hidden = p.host.hidden; const o = ownSize(p); setLetterbox(p, !hidden && (o.cols !== cols || o.rows !== rows));
   if (p.truth) { if (p.truth.cols !== cols || p.truth.rows !== rows) { p.truth.resize(cols, rows); scheduleRender(p); } return; }
   if (p.term.cols !== cols || p.term.rows !== rows) p.term.resize(cols, rows); requestAnimationFrame(() => applyScale(p)); }
 // soft = "I'm here" (granted only if the other device hasn't been typing lately); hard = I typed or tapped the button.
@@ -154,7 +155,7 @@ function addPane(info) {
   const xbtn = el('button', { type: 'button', className: 'tab-x', title: 'Close session', textContent: '×' }); xbtn.setAttribute('aria-label', 'Close ' + name); xbtn.onclick = (e) => { e.stopPropagation(); closePane(info.id); };
   const tab = el('div', { className: 'tab' }, ...(override ? [Object.assign(el('i', { className: 'tdot' }), { title: 'Host theme: ' + override.name })] : []), label, xbtn); if (override) tab.querySelector('.tdot').style.background = override.accent; tab.oncontextmenu = (e) => { e.preventDefault(); closePane(info.id); };
   $('#tabs').append(tab);
-  const p = { id: info.id, term, fit, host, tab, profile: info.profile, kind: info.kind, override, name, base }; panes.set(info.id, p);
+  const p = { id: info.id, streamed: !!info.streamed, term, fit, host, tab, profile: info.profile, kind: info.kind, override, name, base }; panes.set(info.id, p);
   term.onData((d) => { if (p.lb) claim(p, true); if (ctrl && d.length === 1) { d = String.fromCharCode(d.toUpperCase().charCodeAt(0) & 31); ctrl = false; $('#ctrl').classList.remove('on'); } send(p, d); });
   // Touch scrolling: the terminal library only reacts to a mouse wheel, so a finger swipe is turned into wheel events (this keeps scrollback,
   // full-screen apps like vim/less and tmux mouse mode working), with a little momentum after you lift your finger.
@@ -208,6 +209,7 @@ async function renderEmpty() {
       return;
     }
     const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name));
+    if (serverless) p.textContent = 'Choose a server. Use tmux or screen on the remote host to keep work running across reconnects.';
     if (!all.length) { h.textContent = 'Welcome. Let\'s connect your first server.'; p.textContent = 'Linger needs somewhere to connect to. It takes about two minutes:'; list.replaceWith(el('ol', { className: 'first' }, el('li', { textContent: 'Add the server\'s address and your username.' }), el('li', { textContent: 'Linger makes a key. Paste one line into the server\'s ~/.ssh/authorized_keys.' }), el('li', { textContent: 'Come back here and tap Connect.' }))); }
     for (const pr of all) { const b = el('button', { type: 'button', className: 'host' }, el('b', { textContent: (pr.favorite ? '★ ' : '') + pr.name }), el('small', { textContent: `${pr.grp ? pr.grp + ' · ' : ''}${pr.username}@${pr.host}:${pr.port}` })); b.onclick = () => connectHost(pr.id, b); list.append(b); }
     box.append(el('a', { className: 'primary-link', href: '/ssh', textContent: all.length ? 'Manage SSH hosts' : 'Add your first server' }), el('p', { className: 'hint', textContent: all.length ? 'Tip: press ' + (/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl+Shift+K') + ' to jump to any host.' : '' }));
@@ -235,7 +237,7 @@ function showEnded(p) {
 async function connectHost(id, btn) { if (btn) btn.disabled = true; try { addPane(await api('/ssh/connect', 'POST', { id })); } catch (x) { alert(x.message); if (btn) btn.disabled = false; } }
 const names = (() => { try { return JSON.parse(localStorage.getItem('kestrel.names') || '{}'); } catch { return {}; } })();
 function renamePane(id) { const p = panes.get(id); if (!p) return; const n = prompt('Name this tab', p.name); if (n === null) return; const v = n.trim().slice(0, 40); if (v) names[id] = v; else delete names[id]; try { localStorage.setItem('kestrel.names', JSON.stringify(names)); } catch { /* storage full */ } p.name = v || p.base; const l = p.tab.querySelector('.tab-l'); l.textContent = p.name; l.title = p.name; updateSw(); }
-async function closePane(id) { if (!confirm('End this session? Anything still running in it will stop.')) return; try { await api('/panes/' + id, 'DELETE'); } catch { /* already gone */ } drop(id); }
+async function closePane(id) { if (!confirm(panes.get(id)?.streamed ? 'Disconnect SSH? Remote tmux or screen sessions can stay running.' : 'End this session? Anything still running in it will stop.')) return; try { await api('/panes/' + id, 'DELETE'); } catch { /* already gone */ } drop(id); }
 const fontsReady = () => Promise.race([document.fonts.load('14px "IBM Plex Mono"').catch(() => 0), new Promise((r) => setTimeout(r, 1500))]);
 function applySettings(next) {
   settings = { ...DEFAULTS, ...next }; cache(settings); const t = themeById(settings.theme); applyChrome(t);
@@ -294,6 +296,7 @@ function openShortcuts() {
   dialog('Keyboard shortcuts', (box, close) => { const x = el('button', { className: 'ibtn', type: 'button', textContent: '×', title: 'Close' }); x.onclick = close; box.append(el('div', { className: 'dlg-h' }, el('h2', { textContent: 'Keyboard shortcuts' }), x), el('dl', { className: 'keys' }, ...rows.flatMap(([k, d]) => [el('dt', {}, el('kbd', { textContent: k })), el('dd', { textContent: d })]))); });
 }
 async function openShare() {
+  if (serverless) return toast('Read-only sharing requires a Linger session host.');
   if (!active) return toast('Open a session first'); const id = active;
   dialog('Share this session', async (box, close) => {
     const out = el('div'); const x = el('button', { className: 'ibtn', type: 'button', textContent: '×', title: 'Close' }); x.onclick = close;

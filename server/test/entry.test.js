@@ -33,3 +33,35 @@ test('Vercel entry points serve concurrent setup checks without listening', asyn
   }
   await Promise.all([check(), check()]);
 });
+
+test('terminal function forwards rewritten WebSocket upgrades and rejects unauthenticated access', { timeout: 5000 }, async () => {
+  const { default: terminal } = await import('../api/terminal.mjs');
+  const { duplexPair } = await import('node:stream');
+  const { randomUUID } = await import('node:crypto');
+  const [socket, browser] = duplexPair();
+  const id = randomUUID();
+  const req = new IncomingMessage(socket);
+  req.method = 'GET';
+  req.url = '/api/terminal?pane=' + id;
+  req.httpVersion = '1.1';
+  req.headers = {
+    connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13',
+    'sec-websocket-key': randomBytes(16).toString('base64'),
+    host: 'example.org', origin: process.env.KESTREL_ORIGIN,
+  };
+  const result = new Promise(resolve => {
+    let data = Buffer.alloc(0);
+    browser.on('data', chunk => {
+      data = Buffer.concat([data, chunk]);
+      const end = data.indexOf('\r\n\r\n');
+      if (end !== -1 && data.length >= end + 8) resolve(data);
+    });
+  });
+  terminal.emit('upgrade', req, socket, Buffer.alloc(0));
+  const reply = await result;
+  assert.equal(req.url, '/ws/' + id);
+  assert.match(reply.toString(), /^HTTP\/1.1 101 /);
+  assert.equal(reply.readUInt16BE(reply.indexOf('\r\n\r\n') + 6), 4401);
+  browser.destroy();
+  socket.destroy();
+});
