@@ -36,9 +36,18 @@ async function openPostgres(url) {
     types: { int8: { to: 20, from: [20], serialize: String, parse: Number } },
   });
   try {
-    await sql.begin(async tx => {
-      for (const ddl of postgresSchema.split(';')) if (ddl.trim()) await tx.unsafe(ddl);
-    });
+    // One catalog lookup per cold start. Only bootstrap a missing table or index.
+    const relations = [...postgresSchema.matchAll(/CREATE (?:TABLE|INDEX) IF NOT EXISTS (\w+)/gi)].map(m => m[1]);
+    const [schema] = await sql`
+      SELECT bool_and(to_regclass(name) IS NOT NULL) AS ready
+      FROM unnest(string_to_array(${relations.join(',')}, ',')) AS expected(name)`;
+    if (!schema.ready) {
+      await sql.begin(async tx => {
+        await tx`SELECT pg_advisory_xact_lock(873150624)`;
+        await tx`SET LOCAL client_min_messages = warning`;
+        for (const ddl of postgresSchema.split(';')) if (ddl.trim()) await tx.unsafe(ddl);
+      });
+    }
   } catch (error) {
     await sql.end();
     throw error;

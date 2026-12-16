@@ -124,7 +124,7 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
   registerExtra(app, { db, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   const hub = makeHub();
   registerAgents(app, { db, authed, audit, throttled, fail, clearFail, hub, limitFor: (a) => (PLANS[a.plan] || PLANS.free).connectors });
-  if (!httpOnly && ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh });
+  if (httpOnly || ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh, profilesOnly: httpOnly });
   registerFeatures(app, { db, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   registerContact(app, { db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {

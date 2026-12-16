@@ -11,7 +11,7 @@ const REMOTE = [['none', 'Direct shell'], ['tmux', 'Keep alive with tmux (recomm
 const copy = async (txt, btn) => { try { await navigator.clipboard.writeText(txt); const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = o), 1200); } catch { /* clipboard unavailable */ } };
 
 function keyBox(pub) {
-  const cmd = `echo '${pub}' >> ~/.ssh/authorized_keys`; const b1 = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Copy public key' }); const b2 = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Copy install command' });
+  const cmd = `printf '%s\n' '${pub.replaceAll("'", "'\\''")}' >> ~/.ssh/authorized_keys`; const b1 = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Copy public key' }); const b2 = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Copy install command' });
   b1.onclick = () => copy(pub, b1); b2.onclick = () => copy(cmd, b2);
   return el('div', {}, el('p', { className: 'desc', textContent: 'Add this public key to the server so Linger can sign in. Run the command on your server (or paste the key into ~/.ssh/authorized_keys):' }), el('code', { className: 'secret', textContent: pub }), el('div', { className: 'actions' }, b1, b2));
 }
@@ -24,7 +24,7 @@ function profileForm(existing, onDone) {
   // Machines on the user's own network (192.168.x.x, 10.x.x.x, a NAS or Pi) are reached through a connector running on that network.
   let via = null, lv = null, viaHint = null;
   if (connectors.length) { [lv, via] = select('Connect through', [['', 'Linger (servers on the internet)'], ...connectors.map((c) => [c.id, `My network: ${c.name} (${c.online ? 'online' : 'offline'})`])], e.via || ''); }
-  else viaHint = el('p', { className: 'desc' }, 'Is this machine on your home or office network (an address like 192.168.1.20)? ', el('a', { href: '#connectors', textContent: 'Set up a connector' }), ' first.');
+  else if (canConnect) viaHint = el('p', { className: 'desc' }, 'Is this machine on your home or office network (an address like 192.168.1.20)? ', el('a', { href: '#connectors', textContent: 'Set up a connector' }), ' first.');
   if (via) via.onchange = () => { host.placeholder = via.value ? '192.168.1.20' : 'server.example.com'; };
   const [lu, user] = field('Username', { value: e.username || '', placeholder: 'root', required: true, autocapitalize: 'off', spellcheck: false });
   const [lr, remote] = select('Session persistence', REMOTE, e.remote || 'none');
@@ -48,11 +48,33 @@ function profileForm(existing, onDone) {
   return f;
 }
 
+let canConnect = true;
 let editing = null, justCreated = null, knownGroups = [], query = '', connectors = [], connLimit = 0, newToken = null;
 let load = async function () {
-  let data; try { data = await api('/ssh/profiles'); } catch { location.href = '/app'; return; }
-  try { const c = await api('/connectors'); connectors = c.connectors; connLimit = c.limit; } catch { connectors = []; }
-  const root = $('#root'); root.replaceChildren(); knownGroups = data.profiles.map((p) => p.grp).filter(Boolean);
+  const root = $('#root');
+  let data;
+  try {
+    data = await api('/ssh/profiles');
+    if (!Array.isArray(data.profiles)) throw new Error('Invalid response');
+  } catch (error) {
+    if (error.status === 401) return location.replace('/app');
+    const retry = el('button', { className: 'btn', type: 'button', textContent: 'Try again' });
+    retry.onclick = load;
+    root.replaceChildren(el('section', { className: 'sect' },
+      el('h2', { textContent: 'Could not load SSH hosts' }),
+      el('p', { className: 'desc', textContent: error.status === 404
+        ? 'The API is missing SSH profiles. Deploy the latest Linger backend.'
+        : 'Check your connection and try again.' }), retry));
+    return;
+  }
+  canConnect = data.canConnect !== false;
+  connectors = [];
+  if (canConnect) {
+    try { const c = await api('/connectors'); connectors = c.connectors; connLimit = c.limit; } catch {}
+  }
+  root.replaceChildren();
+  knownGroups = data.profiles.map(p => p.grp).filter(Boolean);
+  if (!canConnect) $('main > p').textContent = 'You can save hosts and generate keys here. To open live SSH sessions, your administrator must run the Linger API on a persistent terminal server.';
   const list = el('section', { className: 'sect' }, el('h2', { textContent: 'Saved hosts' }), el('p', { className: 'desc', textContent: `${data.profiles.length} of ${data.limit} used on your plan.` }));
   if (!data.profiles.length) list.append(el('p', { className: 'mut', textContent: 'No hosts yet. Add your first one below.' }));
   if (data.profiles.length > 4) { const q = el('input', { type: 'search', placeholder: 'Search hosts…', value: query, className: 'search' }); q.setAttribute('aria-label', 'Search hosts'); q.oninput = () => { query = q.value; const pos = q.selectionStart; load().then(() => { const n = $('.search'); n?.focus(); n?.setSelectionRange(pos, pos); }); }; list.append(q); }
@@ -67,16 +89,16 @@ let load = async function () {
     go.onclick = async () => { go.disabled = true; go.textContent = 'Connecting…'; try { const pane = await api('/ssh/connect', 'POST', { id: p.id }); location.href = '/app?pane=' + encodeURIComponent(pane.id); } catch (x) { alert(x.message); go.disabled = false; go.textContent = 'Connect'; } };
     edit.onclick = () => { editing = p.id; load(); };
     del.onclick = async () => { if (confirm(`Delete "${p.name}"? Its saved key is removed from Linger.`)) { await api('/ssh/profiles/' + p.id + '/delete', 'POST', {}); load(); } };
-    const row = el('div', { className: 'row2' }, el('div', { className: 't' }, el('b', { textContent: p.name }), ' ', ...badges, ...(p.theme ? [el('span', { className: 'badge2', textContent: (THEMES.find((t) => t.id === p.theme)?.name || p.theme) })] : []), el('small', { textContent: `${p.username}@${p.host}:${p.port}` })), el('div', { className: 'actions inline' }, go, edit, del));
+    const row = el('div', { className: 'row2' }, el('div', { className: 't' }, el('b', { textContent: p.name }), ' ', ...badges, ...(p.theme ? [el('span', { className: 'badge2', textContent: (THEMES.find((t) => t.id === p.theme)?.name || p.theme) })] : []), el('small', { textContent: `${p.username}@${p.host}:${p.port}` })), el('div', { className: 'actions inline' }, ...(canConnect ? [go] : []), edit, del));
     list.append(row);
-    { const forget = el('button', { className: 'btn btn-ghost sm', type: 'button', textContent: 'Forget saved server key' }); const note = el('span', { className: 'msg', role: 'status' });
+    if (canConnect) { const forget = el('button', { className: 'btn btn-ghost sm', type: 'button', textContent: 'Forget saved server key' }); const note = el('span', { className: 'msg', role: 'status' });
       forget.onclick = async () => { if (!confirm(`Forget the saved key for ${p.host}? Only do this if you reinstalled or rebuilt that server yourself. Linger will trust whatever key it shows next time.`)) return; try { const r = await api(`/ssh/profiles/${p.id}/forget-host-key`, 'POST', {}); note.className = 'msg ok'; note.textContent = r.removed ? ' Forgotten. The next connection saves the new key.' : ' Nothing was saved for this host yet.'; } catch (x) { note.className = 'msg err'; note.textContent = ' ' + x.message; } };
       list.append(el('details', { className: 'fold' }, el('summary', { textContent: 'Server was reinstalled?' }), el('p', { className: 'desc', textContent: 'Linger remembers each server\'s identity key and refuses to connect if it changes, which protects you from impersonation. If you rebuilt the server, forget the old key here.' }), forget, note)); }
     if (justCreated && justCreated.id === p.id && p.pub) list.append(el('div', { className: 'notice' }, el('b', { textContent: 'Last step: authorise this key on your server' }), keyBox(p.pub)));
     else if (p.pub) { const d = el('details', { className: 'fold' }, el('summary', { textContent: 'Show public key' }), keyBox(p.pub)); list.append(d); }
   }
-  root.append(list); root.append(connectorSection());
-  if (data.profiles.length < data.limit) root.append(el('section', { className: 'sect' }, el('h2', { textContent: 'Add a host' }), el('p', { className: 'desc', textContent: 'Servers on the internet connect directly; machines on your own network go through a connector (see above). Passwords are never stored; you type them in the terminal. Host keys are pinned on first connect and a changed key is refused.' }),
+  root.append(list); if (canConnect) root.append(connectorSection());
+  if (data.profiles.length < data.limit) root.append(el('section', { className: 'sect' }, el('h2', { textContent: 'Add a host' }), el('p', { className: 'desc', textContent: !canConnect ? 'Enter a public server address and your SSH username.' : 'Servers on the internet connect directly; machines on your own network go through a connector (see above). Passwords are never stored; you type them in the terminal. Host keys are pinned on first connect and a changed key is refused.' }),
     profileForm(null, (r, gen) => { if (r) { justCreated = gen ? r : null; load(); } })));
   else root.append(el('p', { className: 'mut', textContent: 'You have reached the host limit for your plan.' }));
 };

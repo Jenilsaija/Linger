@@ -2,6 +2,7 @@
 // Threat model: the Linger server is the SSH *client*, so it must not be usable to probe its own network,
 // leak a user's key, or let one user reach another's profile. Hence: public-address-only targets (resolved once and
 // pinned), keys sealed at rest, per-user pinned host keys, no forwarding/agent, no escape char, sandboxed client, rate limits.
+import { generateSshKey } from './ssh-key.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { lookup } from 'node:dns/promises';
@@ -27,7 +28,7 @@ const HOST_RE = /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
 const USER_RE = /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/;
 const KEY_RE = /^-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]+-----END [A-Z0-9 ]*PRIVATE KEY-----\s*$/;
 
-export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false, hub = null }) {
+export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false, hub = null, profilesOnly = false }) {
   const now = () => Date.now();
   const need = async (req, rep) => { const a = await authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } return a; };
   const plan = (a) => PLANS[a.plan] || PLANS.free;
@@ -47,10 +48,11 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
     if (!addrs.length) throw new Error('could not resolve that host name');
     if (!allowPrivate && addrs.some((x) => !isPublicIp(x.address))) throw new Error('that address is private or internal; only public hosts are allowed');
     if (!allowPrivate && addrs.some((x) => isCloudflare(x.address))) throw new Error('that name points to Cloudflare\'s proxy, which only carries web traffic, so SSH cannot pass through it. Use the server\'s real IP address, or a DNS-only (grey cloud) host name.');
-    if (!allowPrivate && !allowSelf && addrs.some((x) => selfIps().has(x.address))) throw new Error('that is the Linger server itself; connect to your own servers instead');
+    if (!profilesOnly && !allowPrivate && !allowSelf && addrs.some((x) => selfIps().has(x.address))) throw new Error('that is the Linger server itself; connect to your own servers instead');
     return addrs[0].address;
   }
   async function generateKey(label) {
+    if (profilesOnly) return generateSshKey(label);
     const dir = join(dataDir, 'run', 'gen-' + randomUUID()); mkdirSync(dir, { recursive: true, mode: 0o700 });
     try { await run('/usr/bin/ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', `linger:${label}`.slice(0, 60), '-f', join(dir, 'k')], { timeout: 15000 });
       return { priv: readFileSync(join(dir, 'k'), 'utf8'), pub: readFileSync(join(dir, 'k.pub'), 'utf8').trim() }; }
@@ -75,7 +77,7 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
   }
 
   app.get('/api/ssh/profiles', async (req, rep) => { const a = await need(req, rep); if (!a) return;
-    return { limit: plan(a).sshProfiles, profiles: (await db.prepare('SELECT * FROM ssh_profiles WHERE user_id=? ORDER BY name').all(a.user_id)).map(view) }; });
+    return { canConnect: !profilesOnly, limit: plan(a).sshProfiles, profiles: (await db.prepare('SELECT * FROM ssh_profiles WHERE user_id=? ORDER BY name').all(a.user_id)).map(view) }; });
 
   app.post('/api/ssh/profiles', async (req, rep) => { const a = await need(req, rep); if (!a) return;
     if ((await db.prepare('SELECT count(*) n FROM ssh_profiles WHERE user_id=?').get(a.user_id)).n >= plan(a).sshProfiles) return rep.code(429).send({ error: `your plan allows ${plan(a).sshProfiles} SSH profiles` });
@@ -123,6 +125,16 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
       } catch (e) { r.reason = e.code === 400 ? e.message : 'could not import'; }
       results.push(r); }
     if (!dry) await audit(a.user_id, 'ssh_import', `${created}/${found.length}`); return { dryRun: dry, created, results }; });
+
+  if (profilesOnly) {
+    const unavailable = async (req, rep) => {
+      if (!await need(req, rep)) return;
+      return rep.code(503).send({ error: 'SSH sessions require a persistent Linger terminal server.' });
+    };
+    app.post('/api/ssh/connect', unavailable);
+    app.post('/api/ssh/profiles/:id/forget-host-key', unavailable);
+    return;
+  }
 
   // Forget the pinned host key for one saved host, so the next connection trusts whatever key the server now presents.
   // Needed after a legitimate server reinstall; the UI makes the user confirm and explains the risk.

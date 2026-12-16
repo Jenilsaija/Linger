@@ -116,7 +116,7 @@ the settings pages, and refusal of other origins. It has not been tried on Verce
 
 ## HTTP-only API on Vercel
 
-For first admin setup, login, and contact administration without a terminal host, deploy the API separately with project root `server` and Framework Preset **Other**. Leave build and output directory overrides unset. The backend uses `server/vercel.json` to route API requests to `api/linger.mjs`. Check the deployment Functions list for `/api/linger`. A deployment still targeting `src/server.js` is using a different configuration. When `VERCEL=1`, Linger skips the local PTY daemon and sandbox startup, disables local shells and omits SSH routes. Use the VPS deployment above for terminals and persistent WebSockets.
+For first admin setup, login, and contact administration without a terminal host, deploy the API separately with project root `server` and Framework Preset **Other**. Leave build and output directory overrides unset. The backend uses `server/vercel.json` to route API requests to `api/linger.mjs`. Check the deployment Functions list for `/api/linger`. A deployment still targeting `src/server.js` is using a different configuration. When `VERCEL=1`, Linger skips the local PTY daemon and sandbox startup, disables local shells and supports saving SSH profiles and generating keys. Live connections and connectors are unavailable. To enable them, run the API on a Linux VPS using the same PostgreSQL database and master key, and point the API domain there. The frontend can stay on Vercel. Use the VPS deployment above for terminals and persistent WebSockets.
 
 Configure the API project with the following private environment variables.
 

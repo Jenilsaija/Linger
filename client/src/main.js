@@ -56,7 +56,15 @@ function signupScreen() {
 // ---------- workspace
 const panes = new Map(); // id -> {term, fit, ws, host, tab, retry}
 let active = null, ctrl = false, localShell = false, isAdmin = false;
-let profiles = new Map(); const loadProfiles = async () => { try { const d = await api('/ssh/profiles'); profiles = new Map(d.profiles.map((x) => [x.id, x])); } catch { /* offline */ } };
+let profiles = new Map(), canConnect = true;
+async function loadProfiles() {
+  try {
+    const data = await api('/ssh/profiles');
+    profiles = new Map(data.profiles.map(p => [p.id, p]));
+    canConnect = data.canConnect !== false;
+    return true;
+  } catch { return false; }
+}
 function toast(msg) { if (msg === 'Copied') document.querySelectorAll('.toast.cp').forEach((x) => x.remove()); const t = el('div', { className: 'toast' + (msg === 'Copied' ? ' cp' : ''), role: 'status', textContent: msg }); document.body.append(t); setTimeout(() => t.remove(), 3200); }
 let settings = cached(); applyChrome(themeById(settings.theme)); // instant, from this device's cache
 const setConn = (ok, txt) => { const c = $('#conn'); c.textContent = txt; c.className = 'pill ' + (ok ? 'ok' : 'bad'); };
@@ -191,7 +199,15 @@ async function renderEmpty() {
   const box = el('div', { id: 'empty' }); $('#stage').append(box);
   const h = el('h2', { textContent: 'Connect to a server' }), p = el('p', { textContent: 'Pick a saved host. The session keeps running when you close this tab, so you can pick it up from any device.' });
   const list = el('div', { className: 'hosts' }); box.append(h, p, list);
-  try { await loadProfiles(); const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name));
+  try {
+    const loaded = await loadProfiles();
+    if (!loaded || !canConnect) {
+      h.textContent = !loaded ? 'Could not load SSH hosts' : profiles.size ? 'Your SSH hosts' : 'Save your first server';
+      p.textContent = !loaded ? 'Open SSH hosts to retry.' : 'You can save server details and generate keys now. Live SSH sessions require a persistent Linger terminal server.';
+      list.replaceWith(el('a', { className: 'primary-link', href: '/ssh', textContent: profiles.size || !loaded ? 'Manage SSH hosts' : 'Add your first server' }));
+      return;
+    }
+    const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name));
     if (!all.length) { h.textContent = 'Welcome. Let\'s connect your first server.'; p.textContent = 'Linger needs somewhere to connect to. It takes about two minutes:'; list.replaceWith(el('ol', { className: 'first' }, el('li', { textContent: 'Add the server\'s address and your username.' }), el('li', { textContent: 'Linger makes a key. Paste one line into the server\'s ~/.ssh/authorized_keys.' }), el('li', { textContent: 'Come back here and tap Connect.' }))); }
     for (const pr of all) { const b = el('button', { type: 'button', className: 'host' }, el('b', { textContent: (pr.favorite ? '★ ' : '') + pr.name }), el('small', { textContent: `${pr.grp ? pr.grp + ' · ' : ''}${pr.username}@${pr.host}:${pr.port}` })); b.onclick = () => connectHost(pr.id, b); list.append(b); }
     box.append(el('a', { className: 'primary-link', href: '/ssh', textContent: all.length ? 'Manage SSH hosts' : 'Add your first server' }), el('p', { className: 'hint', textContent: all.length ? 'Tip: press ' + (/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl+Shift+K') + ' to jump to any host.' : '' }));
@@ -259,7 +275,7 @@ const sendText = (txt) => { const p = panes.get(active); if (!p) { toast('Open a
 async function openPalette() {
   const [snips] = await Promise.all([api('/snippets').then((d) => d.snippets).catch(() => []), loadProfiles()]);
   const items = [];
-  for (const pr of [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name))) items.push({ k: 'Connect', t: (pr.favorite ? '★ ' : '') + pr.name, s: `${pr.username}@${pr.host}${pr.grp ? ' · ' + pr.grp : ''}`, run: () => connectHost(pr.id) });
+  if (canConnect) for (const pr of [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name))) items.push({ k: 'Connect', t: (pr.favorite ? '★ ' : '') + pr.name, s: `${pr.username}@${pr.host}${pr.grp ? ' · ' + pr.grp : ''}`, run: () => connectHost(pr.id) });
   for (const [id, p] of panes) items.push({ k: 'Switch', t: p.name, s: 'open session', run: () => show(id) });
   for (const sn of snips) items.push({ k: 'Run', t: sn.name, s: sn.command.split('\n')[0].slice(0, 70), run: () => sendText(sn.command + '\n') });
   items.push({ k: 'Do', t: 'Alerts and clipboard', s: 'bell, finished, copy on select', run: openAlerts }, { k: 'Do', t: 'Appearance & themes', s: 'colors, font, cursor', run: openAppearance }, { k: 'Do', t: 'Keyboard shortcuts', s: 'what to press', run: openShortcuts }, ...(active ? [{ k: 'Do', t: 'Rename this tab', s: 'or double-click the tab', run: () => renamePane(active) }] : []), { k: 'Do', t: 'Share this session…', s: 'read-only live link', run: openShare }, { k: 'Go', t: 'Manage SSH hosts', s: '', run: () => (location.href = '/ssh') }, { k: 'Go', t: 'Manage snippets', s: '', run: () => (location.href = '/snippets') },
@@ -303,6 +319,7 @@ $('#new').onclick = (e) => { if (!localShell) e.stopPropagation(); newPane(); };
 const sm = $('#sshmenu'), sb = $('#sshbtn'); const setSsh = (o) => { sm.hidden = !o; sb.setAttribute('aria-expanded', String(o)); };
 sb.onclick = async (e) => { e.stopPropagation(); if (!sm.hidden) return setSsh(false); sm.replaceChildren(el('div', { className: 'sub', textContent: 'Loading…' })); setSsh(true);
   try { const d = await api('/ssh/profiles'); sm.replaceChildren();
+    if (d.canConnect === false) return sm.append(el('a', { href: '/ssh', textContent: 'Manage SSH hosts…' }));
     if (!d.profiles.length) sm.append(el('div', { className: 'sub', textContent: 'No SSH hosts saved yet.' }));
     for (const p of [...d.profiles].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name))) { const b = el('button', { type: 'button' }, (p.favorite ? '★ ' : '') + p.name, el('small', { textContent: `${p.grp ? p.grp + ' · ' : ''}${p.username}@${p.host}` })); b.onclick = () => { setSsh(false); connectHost(p.id); }; sm.append(b); }
     sm.append(el('hr'), el('a', { href: '/ssh', textContent: 'Manage SSH hosts…' })); } catch (x) { sm.replaceChildren(el('div', { className: 'sub', textContent: x.message })); } };
@@ -337,7 +354,8 @@ function openSessions() {
     box.append(list, el('button', { type: 'button', className: 'primary', textContent: localShell ? 'New session' : 'Connect to a host', onclick: () => { close(); localShell ? newPane() : openHosts(); } })); });
 }
 async function openHosts() {
-  await loadProfiles(); const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || (a.grp || '~').localeCompare(b.grp || '~') || a.name.localeCompare(b.name));
+  if (!await loadProfiles() || !canConnect) return location.assign('/ssh');
+  const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || (a.grp || '~').localeCompare(b.grp || '~') || a.name.localeCompare(b.name));
   sheet('Connect to a host', (box, close) => { const list = el('div', { className: 'rows' });
     const draw = (q = '') => { list.replaceChildren(); const shown = all.filter((h) => !q || `${h.name} ${h.host} ${h.grp}`.toLowerCase().includes(q.toLowerCase())); let last = null;
       if (!all.length) list.append(el('p', { className: 'mut pad', textContent: 'No hosts saved yet. Add your first server and Linger will keep its sessions alive for you.' }));
