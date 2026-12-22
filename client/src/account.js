@@ -1,3 +1,4 @@
+import './report.js';
 import './tabbar.js';
 import { bootAppearance } from './themes.js'; bootAppearance();
 import { startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser';

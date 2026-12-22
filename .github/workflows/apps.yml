@@ -35,6 +35,83 @@ jobs:
       - run: npm test
         working-directory: desktop
 
+  postgres:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: linger_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env: { URL: "postgresql://postgres:test@127.0.0.1:5432/linger_test" }
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+        env: { TEST_DATABASE_URL: "${{ env.URL }}" }
+      - name: Back up and restore PostgreSQL
+        run: |
+          for f in /usr/lib/postgresql/16/bin; do export PATH="$f:$PATH"; done; pg_dump --version
+          KESTREL_DATABASE_URL="$URL" node --input-type=module -e 'const { openDb } = await import("./src/db.js"); for (let i = 0; i < 2; i++) { const d = await openDb(""); if (!i) await d.prepare("INSERT INTO users(id,email,totp_enc,created_at) VALUES(?,?,?,?)").run("1", "pg@example.org", "x", 1); await d.close(); }'
+          KESTREL_DATABASE_URL="$URL" node ../deploy/backup.mjs none /tmp/b
+          psql "$URL" -qc 'CREATE DATABASE restored'; pg_restore --no-owner -d "${URL%/*}/restored" /tmp/b/linger-*.dump
+          [ "$(psql "${URL%/*}/restored" -Atc 'SELECT email FROM users')" = pg@example.org ]
+
+  journey:
+    # A person's whole path in a real browser, against the real server, sandbox and OpenSSH. Then how many sessions one machine carries.
+    needs: test
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq openssh-server bubblewrap >/dev/null && sudo cp deploy/apparmor-bwrap /etc/apparmor.d/bwrap && sudo apparmor_parser -r /etc/apparmor.d/bwrap
+      - run: npm ci --prefix server
+      - run: npm ci && npm run build
+        working-directory: client
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium
+        working-directory: e2e
+      - run: npm test
+        working-directory: e2e
+        timeout-minutes: 4
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots-journey, path: e2e/shots, if-no-files-found: ignore }
+      - run: node load.mjs 100
+        working-directory: server
+        timeout-minutes: 3
+
+  docker:
+    needs: test
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: { LINGER_HTTP: "8080", LINGER_HTTPS: "8443", LINGER_HOME: /tmp/linger-docker }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci && npm run build
+        working-directory: client
+      - name: Start, check, update and back up
+        run: |
+          set -x
+          sudo cp deploy/apparmor-bwrap /etc/apparmor.d/bwrap && sudo apparmor_parser -r /etc/apparmor.d/bwrap
+          ./deploy/docker/start.sh linger.localhost; cd "$LINGER_HOME"; docker compose ps
+          for i in $(seq 20); do curl -sk --resolve linger.localhost:8443:127.0.0.1 https://linger.localhost:8443/api/status | tee /tmp/s && grep -q '"terminals":true' /tmp/s && break; sleep 1; done; grep -q '"ok":true' /tmp/s
+          BEFORE=$(docker compose ps -q sessions); "$GITHUB_WORKSPACE/deploy/docker/start.sh" linger.localhost; [ "$(docker compose ps -q sessions)" = "$BEFORE" ]
+          docker compose exec -T backup node ../deploy/backup.mjs /data/kestrel.db /backups 14; docker compose exec -T web sh -c 'id -u; ls -l /backups | grep "\.db$"'
+          [ "$(stat -c %a linger.env)" = 600 ]
+      - if: failure()
+        run: cd "$LINGER_HOME" && docker compose logs --tail 60
+
   server:
     needs: test
     if: github.ref != 'refs/heads/main'
@@ -63,6 +140,8 @@ jobs:
           sudo ./deploy/install.sh linger.example.com --no-proxy; up
           [ "$(readlink /opt/linger/current)" != "$FIRST" ]
           sudo ls -l /var/lib/linger-backups | grep '\.db$'
+          sudo grep -c -E '^KESTREL_(BACKUP_KEY|BACKUPS|MAX_SESSIONS)=' /etc/linger.env | grep -qx 3
+          for p in terms refunds status; do curl -s 127.0.0.1:4100/$p | grep -qi '<h1>'; done; curl -s 127.0.0.1:4100/api/status | grep '"ok":true'
           sudo ./deploy/install.sh --rollback; up
           [ "$(readlink /opt/linger/current)" = "$FIRST" ]
           [ "$(systemctl show linger-sessions -p MainPID --value)" = "$HOST1" ]
@@ -99,6 +178,10 @@ jobs:
       - run: npm ci --prefix desktop
       - run: npm run build:ui
         working-directory: desktop
+      - name: Reach a PC with a Windows-style certificate
+        timeout-minutes: 3
+        working-directory: desktop
+        run: npm run test:electron
       - name: Open every shell in the real app
         timeout-minutes: 8
         working-directory: desktop
@@ -125,7 +208,8 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: desktop
         run: |
-          sudo apt-get install -y -qq xrdp >/dev/null; sudo systemctl start xrdp || true; for i in $(seq 20); do ss -ltn | grep -q ':3389 ' && break; sleep 1; done; ss -ltn | grep 3389
+          sudo apt-get install -y -qq xrdp >/dev/null; sudo adduser xrdp ssl-cert; sudo systemctl restart xrdp; # without that group xrdp cannot read its key and offers no encryption
+          for i in $(seq 20); do ss -ltn | grep -q ':3389 ' && break; sleep 1; done; ss -ltn | grep 3389
           RDP_USER=nobody RDP_PASS=nothing RDP_EXPECT_PLAIN=1 xvfb-run -a node test/rdp-smoke.mjs
       - uses: actions/upload-artifact@v7
         if: always()
@@ -223,7 +307,7 @@ jobs:
 
   release:
     # Runs only when every build above passed, so a release always has every platform.
-    needs: [server, desktop, android, ios]
+    needs: [postgres, journey, docker, server, desktop, android, ios]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -241,7 +325,7 @@ jobs:
 
   report:
     # Temporary: saves the results where the maintainer's tools can read them with git alone.
-    needs: [test, server, desktop, android, ios, release]
+    needs: [test, postgres, journey, docker, server, desktop, android, ios, release]
     if: always() && github.event_name == 'push' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: { contents: write, actions: read }

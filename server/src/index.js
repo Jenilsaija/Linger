@@ -20,6 +20,8 @@ const app = await build({
   contactWebhook: process.env.KESTREL_CONTACT_WEBHOOK || '', // optional https URL pinged when someone asks about a plan
   mail: { url: process.env.KESTREL_SMTP_URL || '', from: process.env.KESTREL_MAIL_FROM || '', support: process.env.KESTREL_SUPPORT_EMAIL || '' }, // smtps://user:password@host:465
   push: { fcmFile: process.env.KESTREL_FCM_FILE || '', apnsKeyFile: process.env.KESTREL_APNS_KEY_FILE || '', apnsKeyId: process.env.KESTREL_APNS_KEY_ID || '', apnsTeamId: process.env.KESTREL_APNS_TEAM_ID || '' },
+  operator: { name: process.env.KESTREL_OPERATOR_NAME, address: process.env.KESTREL_OPERATOR_ADDRESS, law: process.env.KESTREL_OPERATOR_LAW }, // shown on /terms and /refunds
+  health: { backupDir: process.env.KESTREL_BACKUPS || '', offsite: !!process.env.KESTREL_BACKUP_S3_URL, heartbeatUrl: /^https:\/\//.test(process.env.KESTREL_HEARTBEAT_URL || '') ? process.env.KESTREL_HEARTBEAT_URL : '', maxAccounts: +process.env.KESTREL_MAX_ACCOUNTS || 0, maxSessions: +process.env.KESTREL_MAX_SESSIONS || 0, minFreeMB: +(process.env.KESTREL_MIN_FREE_MB ?? 100) || 0 },
   dbPath: process.env.KESTREL_DB || `${dataDir}/kestrel.db`, masterKey: process.env.KESTREL_MASTER_KEY, origin,
   staticDir: fileURLToPath(new URL('../../client/dist', import.meta.url)),
   ssh: { dataDir, bwrap, sandboxed: !unsafe, allowPrivate: process.env.KESTREL_SSH_ALLOW_PRIVATE === 'yes' },
@@ -29,5 +31,7 @@ const app = await build({
     return { max, ...buildSpawn({ userId: u.user_id, plan: u.plan, dataDir, bwrap }) };
   },
 });
-await app.listen({ port: +(process.env.PORT || 4100), host: '127.0.0.1' });
+// A crash is recorded, then the process ends and the service manager starts a clean one. Terminals keep running in the session host.
+for (const ev of ['uncaughtException', 'unhandledRejection']) process.on(ev, (e) => { console.error(ev, e); setTimeout(() => process.exit(1), 3000).unref(); app.recordError('server crash', e).finally(() => process.exit(1)); });
+await app.listen({ port: +(process.env.PORT || 4100), host: process.env.KESTREL_LISTEN || '127.0.0.1' }); // anything but loopback must sit behind your own HTTPS proxy
 console.log('linger listening on 127.0.0.1:' + (process.env.PORT || 4100));

@@ -15,3 +15,5 @@ desktop/ui
 desktop/dist
 mobile/www
 desktop/smoke
+
+e2e/shots

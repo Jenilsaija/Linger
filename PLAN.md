@@ -208,12 +208,13 @@ features. Check both projects' current state and licenses at that point.
 ### Phase 1: Foundation (M)
 - [x] AGPL-3.0 license, pattern search of git history for secrets, Vercel code removed.
 - [x] Tests, client build and app builds on every push; a tag publishes a release.
-- [ ] More tests: end-to-end test of sign-in, connect, detach and resume.
+- [x] End-to-end test in a real browser: sign-up, connect, detach, update the server, resume on another device.
 - [x] Daily checked backups on the server, and a practice restore.
-- [ ] Encrypted off-site copies; uptime and disk alerts.
+- [x] Encrypted off-site copies; uptime, disk, memory and backup alerts. Still to do: choose the storage and the outside monitor.
 - [x] Release folders separate from the code being edited, with one-command rollback.
 - [x] CONTRIBUTING and SECURITY.
-- [ ] Docker Compose for self-hosting; code of conduct and contributor agreement.
+- [x] Docker Compose for self-hosting.
+- [ ] Code of conduct and contributor agreement.
 - [ ] Register early: Apple and Google developer accounts, Windows code signing.
 
 **Done when:** we can restore the service from a backup, and a stranger can self-host from the README.
@@ -250,13 +251,15 @@ terminal on another through My computers.
 **Done when:** both store apps are approved, and a phone can start PowerShell on a Windows PC, disconnect and resume it.
 
 ### Phase 5: Paid launch (M), invite-only
-- [ ] Larger server, staging server, PostgreSQL, numbered migrations; load test and a set limit on accounts.
+- [x] Numbered migrations for SQLite and PostgreSQL; load test; limits on accounts and sessions.
+- [ ] Larger server, staging server, PostgreSQL.
 - [x] Email sending (needs an SMTP service) and recovery codes.
-- [ ] Error tracking, status page.
+- [x] Error tracking, status page with announcements.
 - [x] Plan end dates, invoice notes, reminders, grace period, automatic return to Free.
 - [x] Turn a contact request into an invite with one click.
-- [ ] First-run guide.
-- [ ] Terms, corrected privacy page, support and security addresses.
+- [x] First-run guide for people, setup checklist for admins.
+- [x] Draft terms and refund policy, corrected privacy page, `security.txt`.
+- [ ] A lawyer checks the terms and refund policy; publish the operator's name, address and law.
 
 **Done when:** 10 outside users are active weekly and at least 3 pay **(proposed)**.
 

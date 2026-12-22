@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { migrateSqlite, migratePostgres } from './migrate.js';
 import Database from 'better-sqlite3';
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto';
 
 const postgresSchema = readFileSync(new URL('../init.sql', import.meta.url), 'utf8');
 const sqliteSchema = postgresSchema.replace('BIGSERIAL PRIMARY KEY', 'INTEGER PRIMARY KEY AUTOINCREMENT');
 
+// Columns added before numbered steps existed. New changes go in migrate.js.
 // Columns added after the first release. CREATE TABLE IF NOT EXISTS does not change an existing table, so both databases get them here.
 const COLUMNS = [
   ['users', 'plan_until BIGINT'], ['users', "plan_note TEXT NOT NULL DEFAULT ''"], ['users', 'plan_notice INTEGER NOT NULL DEFAULT 0'], ['users', 'seats INTEGER NOT NULL DEFAULT 0'],
@@ -27,6 +29,7 @@ export async function openDb(path, url = process.env.KESTREL_DATABASE_URL || pro
   const has = (t, c) => db.prepare(`SELECT 1 FROM pragma_table_info('${t}') WHERE name=?`).get(c);
   for (const [t, c] of COLUMNS) if (!has(t, c.split(' ')[0])) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`);
   for (const ddl of INDEXES) db.exec(ddl);
+  migrateSqlite(db);
   db.batch = db.transaction(statements => {
     for (const [query, ...args] of statements) db.prepare(query).run(...args);
   });
@@ -48,9 +51,11 @@ async function openPostgres(url) {
   });
   try {
     await sql.begin(async tx => {
+      await tx.unsafe('SELECT pg_advisory_xact_lock(7236451)'); // one process at a time
       for (const ddl of postgresSchema.split(';')) if (ddl.trim()) await tx.unsafe(ddl);
       for (const [t, c] of COLUMNS) await tx.unsafe(`ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS ${c}`);
       for (const ddl of INDEXES) await tx.unsafe(ddl);
+      await migratePostgres(tx);
     });
   } catch (error) {
     await sql.end();

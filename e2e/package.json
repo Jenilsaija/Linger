@@ -1,0 +1,8 @@
+{
+  "name": "linger-e2e",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": { "test": "node journey.mjs" },
+  "dependencies": { "playwright": "^1.63.0" }
+}

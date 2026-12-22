@@ -10,9 +10,16 @@
 - **Email** for invitations, reminders and security changes (needs an SMTP service).
 - **Phone apps:** SSH straight from the phone, account deletion, and notifications (need Firebase and Apple accounts).
 - **Desktop app:** looks for updates. The Windows installer and the AppImage can install them.
-- Upgrading: run the installer again. The database is extended automatically.
+- **Running a service:** encrypted off-site backups with a tested restore, email alerts, error tracking and a public status
+  page, limits on accounts and sessions, a load test, and draft terms and refund pages.
+- **First-steps guide** for new people, and a setup checklist for admins.
+- **Docker Compose** as another way to run a server.
+- Every version is now tested with a real browser from sign-up to picking up a running session on another device.
+- Upgrading: run the installer again. Database changes are numbered and applied automatically.
 
-## 0.2.0 (preview)
+## 0.2.0 (not published)
+
+Its release build did not pass, so everything below first appears in 0.3.0.
 
 - **Desktop app** for Windows, macOS and Linux: local terminals, direct SSH and cloud sessions in one window. Terminals
   keep running after the window closes.

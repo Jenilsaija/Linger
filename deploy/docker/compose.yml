@@ -1,0 +1,40 @@
+# Linger with Docker:   ./deploy/docker/start.sh terminal.example.com
+# Updating "web" keeps terminals running. Recreating "sessions" ends them, so start.sh leaves it alone unless you ask.
+name: linger
+x-linger: &linger
+  image: linger:${LINGER_VERSION:?run start.sh}
+  restart: unless-stopped
+  env_file: linger.env
+  init: true
+services:
+  sessions:
+    <<: *linger
+    image: linger:${LINGER_SESSIONS_VERSION:?run start.sh}
+    command: node src/ptyd.js
+    volumes: [data:/data]
+    # Each SSH connection runs in its own bubblewrap sandbox. Docker's default profile forbids creating one, so it is relaxed for this container.
+    # It still runs as an ordinary user, without added capabilities.
+    security_opt: [seccomp:unconfined, apparmor:unconfined, systempaths=unconfined]
+    pids_limit: 4096
+  web:
+    <<: *linger
+    command: node src/index.js
+    depends_on: [sessions]
+    volumes: [data:/data, backups:/backups]
+    healthcheck: { test: [CMD, node, -e, "fetch('http://127.0.0.1:4100/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 30s, timeout: 5s, start_period: 20s }
+  backup:
+    <<: *linger
+    command: sh -c 'sleep 60; while :; do node ../deploy/backup.mjs /data/kestrel.db /backups 14; sleep 86400; done'
+    depends_on: [web]
+    volumes: [data:/data, backups:/backups]
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${LINGER_DOMAIN:?run start.sh} --to web:4100
+    ports: ["${LINGER_HTTP:-80}:80", "${LINGER_HTTPS:-443}:443", "${LINGER_HTTPS:-443}:443/udp"]
+    depends_on: [web]
+    volumes: [caddy:/data]
+volumes:
+  data:
+  backups:
+  caddy:

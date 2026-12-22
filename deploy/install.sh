@@ -67,14 +67,7 @@ say "Sandbox check"
 sandbox() { runuser -u linger -- bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc --dev /dev true 2>/dev/null; }
 if ! sandbox && [ -d /etc/apparmor.d ] && [ ! -e /etc/apparmor.d/bwrap ]; then
   # Ubuntu 23.10+ blocks unprivileged sandboxes unless a program is listed. Allow only bubblewrap.
-  cat > /etc/apparmor.d/bwrap <<'A'
-abi <abi/4.0>,
-include <tunables/global>
-profile bwrap /usr/bin/bwrap flags=(unconfined) {
-  userns,
-  include if exists <local/bwrap>
-}
-A
+  cp "$SRC/deploy/apparmor-bwrap" /etc/apparmor.d/bwrap
   apparmor_parser -r /etc/apparmor.d/bwrap
 fi
 sandbox || die "bubblewrap cannot create a sandbox on this server, and Linger will not run SSH without one (some container-based VPS plans block it)"
@@ -97,6 +90,14 @@ PORT=$PORT
 C
   )
 fi
+
+# Settings added by later versions, for new and existing servers alike. The backup key locks the off-site copies.
+add() { grep -q "^$1=" "$ENV" || printf '%s=%s\n' "$1" "$2" >> "$ENV"; }
+[ -z "$(tail -c1 "$ENV")" ] || echo >> "$ENV"
+add KESTREL_BACKUPS "$BACKUPS"
+add KESTREL_BACKUP_KEY "$(openssl rand -base64 32)"
+MEM=$(awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo); ROOM=$(( (MEM - 500) / 25 )); [ $ROOM -ge 10 ] || ROOM=10
+add KESTREL_MAX_SESSIONS "$ROOM" # measured: about 11 MB for each session in Linger, plus ssh and its sandbox
 
 HARDEN='NoNewPrivileges=no
 PrivateTmp=yes
@@ -132,7 +133,7 @@ ExecStart=$ROOT/current/node/bin/node src/index.js
 Restart=on-failure
 RestartSec=3
 $HARDEN
-MemoryMax=1G
+MemoryMax=45%
 [Install]
 WantedBy=multi-user.target
 C
@@ -143,6 +144,8 @@ Description=Linger database backup
 Type=oneshot
 User=linger
 WorkingDirectory=$ROOT/current/server
+EnvironmentFile=$ENV
+TimeoutStartSec=1h
 ExecStart=$ROOT/current/node/bin/node ../deploy/backup.mjs $DATA/kestrel.db $BACKUPS 14
 Nice=10
 PrivateTmp=yes
@@ -198,6 +201,7 @@ if [ -z "$OLD" ]; then cat <<C
 1. Point the DNS record of $DOMAIN at this server, and allow ports 80 and 443.
 2. Get your one-time setup code:   sudo journalctl -u linger -n 50 --no-pager
 3. Open https://$DOMAIN/admin/setup and create the first admin.
-4. Copy KESTREL_MASTER_KEY from $ENV into a password manager.
+4. Copy KESTREL_MASTER_KEY and KESTREL_BACKUP_KEY from $ENV into a password manager.
+5. The admin page lists what is left to set up.
 C
 fi

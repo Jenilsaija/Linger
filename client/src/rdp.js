@@ -1,3 +1,4 @@
+import './report.js';
 import { bootAppearance } from './themes.js'; bootAppearance();
 import { mountDesktop } from './rdp-view.js';
 const id = new URLSearchParams(location.search).get('host') || '';

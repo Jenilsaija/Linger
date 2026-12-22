@@ -22,6 +22,8 @@ import { makeRecovery } from './recovery.js';
 import { registerTeams } from './teams.js';
 import { startUpkeep } from './upkeep.js';
 import { registerRdp } from './rdp.js';
+import { makeErrors, registerErrors } from './errors.js';
+import { makeHealth, registerHealth } from './health.js';
 import { makePush, registerPush } from './push.js';
 import { readFileSync } from 'node:fs';
 
@@ -29,7 +31,7 @@ const now = () => Date.now();
 const SESSION_MS = 12 * 3600e3;
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, mail: mailOptions, push: pushOptions }) {
+export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, mail: mailOptions, push: pushOptions, health: healthOptions, operator = {} }) {
   // Hard switch: with allowLocalShell=false NOBODY (admins included) can open a shell on the Linger host; only SSH panes exist.
   const canLocal = (a) => allowLocalShell && !!a.local_shell;
   const db = await openDb(dbPath), vault = makeVault(masterKey), panes = paneManager || new PaneManager();
@@ -38,6 +40,9 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   const audit = async (user_id, event, detail = '', org_id = null) => await db.prepare('INSERT INTO audit(ts,user_id,event,detail,org_id) VALUES(?,?,?,?,?)').run(now(), user_id, event, detail, org_id);
   const plans = makePlans({ db }), mail = makeMail(mailOptions), recovery = makeRecovery({ db });
   const verifyTotp = (token, secret) => /^\d{6}$/.test(String(token)) && verifySync({ token: String(token), secret }).valid;
+
+  const errors = makeErrors({ db, mail, origin, version: VERSION }); app.decorate('recordError', errors.record);
+  app.setErrorHandler(async (e, req, rep) => { const code = e.statusCode >= 400 && e.statusCode < 500 ? e.statusCode : 500; if (code === 500) { console.error(req.method, req.routeOptions?.url, e.message); await errors.record(`${req.method} ${req.routeOptions?.url || 'unknown'}`, e); } return rep.code(code).send({ error: code === 500 ? 'Something went wrong on the server. Please try again.' : e.message }); });
 
   app.addHook('onSend', async (req, rep) => {
     rep.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
@@ -164,6 +169,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   const push = makePush(app, { db, authed, panes, ...pushOptions });
   registerPush(app, { db, authed, push });
   const teams = registerTeams(app, { db, authed, audit, reauth, mail, origin, plans, cutAccess });
+  const health = makeHealth({ db, panes, mail, origin, dataDir: ssh?.dataDir, ...healthOptions }); registerHealth(app, { db, authed, audit, health, mail, push, operator, every: healthOptions?.every }); registerErrors(app, { db, authed, errors });
   startUpkeep(app, { db, mail, audit, origin });
   registerDevices(app, { db, authed, audit, throttled, fail, clearFail, checkLogin, devices });
   registerExtra(app, { reauth, recovery, mail, db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp });
@@ -186,10 +192,10 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
       return rep.sendFile('contacts.html');
     });
     app.get('/app', (req, rep) => rep.sendFile('app.html'));
-    for (const [route, file] of [['/', 'index.html'], ['/pricing', 'pricing.html'], ['/install', 'install.html'], ['/docs', 'docs.html'], ['/security', 'security.html'], ['/privacy', 'privacy.html'], ['/admin', 'admin.html'], ['/account', 'account.html'], ['/ssh', 'ssh.html'], ['/snippets', 'snippets.html'], ['/team', 'team.html'], ['/rdp', 'rdp.html'], ['/contact', 'contact.html']]
+    for (const [route, file] of [['/', 'index.html'], ['/pricing', 'pricing.html'], ['/install', 'install.html'], ['/docs', 'docs.html'], ['/security', 'security.html'], ['/privacy', 'privacy.html'], ['/admin', 'admin.html'], ['/account', 'account.html'], ['/ssh', 'ssh.html'], ['/snippets', 'snippets.html'], ['/team', 'team.html'], ['/rdp', 'rdp.html'], ['/contact', 'contact.html'], ['/status', 'status.html'], ['/terms', 'terms.html'], ['/refunds', 'refunds.html']]
   ) app.get(route, (req, rep) => rep.sendFile(file));
     app.get('/s/:token', (req, rep) => rep.header('X-Robots-Tag', 'noindex, nofollow').sendFile('share.html'));
-    app.get('/healthz', async () => ({ ok: true }));
+    app.get('/.well-known/security.txt', (req, rep) => rep.type('text/plain; charset=utf-8').send(`Contact: ${mail.support ? 'mailto:' + mail.support : origin + '/contact'}\nPolicy: ${origin}/security\nExpires: ${new Date(Date.now() + 180 * 86400e3).toISOString()}\n`));
   }
   app.addHook('onClose', async () => db.close());
   app.decorate('db', db); app.decorate('panes', panes);

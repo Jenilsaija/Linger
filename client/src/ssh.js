@@ -1,3 +1,4 @@
+import './report.js';
 import './tabbar.js';
 import { bootAppearance, THEMES } from './themes.js'; bootAppearance();
 const $ = (s) => document.querySelector(s);
