@@ -33,7 +33,7 @@ export function mountDesktop(root, { name, username = '', domain = '', start, on
     const f = el('form', {}, el('h1', { textContent: name }), el('p', { className: 'mut', textContent: 'Sign in with your account on that computer. Linger does not store the password.' }),
       ...(plain ? [el('p', { className: 'rdp-warn', role: 'alert', textContent: 'This computer does not support Network Level Authentication. If you continue, your password can be read by the Linger server on its way there. Turn on "Require Network Level Authentication" on the computer to avoid this.' })] : []),
       el('label', { htmlFor: u.id, textContent: 'Username' }), u, el('label', { htmlFor: p.id, textContent: 'Password' }), p, el('label', { htmlFor: d.id, textContent: 'Domain (work computers only)' }), d, el('div', { className: 'actions' }, go, back), el('p', { className: 'rdp-err', role: 'alert', textContent: error }));
-    f.onsubmit = async (e) => { e.preventDefault(); username = u.value.trim(); domain = d.value.trim(); const password = p.value; p.value = ''; go.disabled = true; go.textContent = 'Connecting…';
+    f.onsubmit = async (e) => { e.preventDefault(); username = u.value.trim(); domain = d.value.trim(); const password = p.value; p.value = ''; go.disabled = true; go.textContent = 'Connecting…'; f.querySelector('.rdp-err').textContent = '';
       // DOMAIN\user is how Windows people usually write it.
       let user = username, dom = domain; const m = /^([^\\]+)\\(.+)$/.exec(user); if (m) { dom ||= m[1] === '.' ? '' : m[1]; user = m[2]; }
       try { await connect({ username: user, password, ...(dom ? { domain: dom } : {}) }, plain); } catch (x) { if (closed) return; const w = explain(x); form(w.text, w.plain); } };
