@@ -53,7 +53,10 @@ async function load() {
   { const rows = a.sessions.map((s) => { const r = el('div', { className: 'row2' }, el('div', { className: 't' }, (s.ua || 'Unknown browser').slice(0, 90), el('small', { textContent: `Signed in ${fmt(s.created_at)} · expires ${fmt(s.expires_at)}` })));
       if (s.current) r.append(el('span', { className: 'badge2 on', textContent: 'This device' })); else { const b = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Sign out' }); b.onclick = async () => { await api('/account/sessions/revoke', 'POST', { ref: s.ref }); load(); }; r.append(b); } return r; });
     const all = el('button', { className: 'btn danger', type: 'button', textContent: 'Sign out of all devices' }); all.onclick = async () => { if (confirm('Sign out everywhere, including this device?')) { await api('/account/sessions/revoke-all', 'POST', {}); location.href = '/app'; } };
-    root.append(sect('Active sessions', 'Devices currently signed in to your account.', ...rows, el('div', { className: 'actions' }, all))); }
+    root.append(sect('Active sessions', 'Browsers currently signed in to your account.', ...rows, el('div', { className: 'actions' }, all))); }
+  { const { devices } = await api('/app/devices'); const rows = devices.map((d) => { const b = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Sign out' }); b.onclick = async () => { if (confirm(`Sign out "${d.name}"? Its open connections close at once.`)) { await api(`/app/devices/${d.id}/revoke`, 'POST', {}); load(); } };
+      return el('div', { className: 'row2' }, el('div', { className: 't' }, d.name, el('small', { textContent: `${d.platform} app · last used ${fmt(d.last_seen)}${d.online ? ' · sharing its terminals now' : ''}` })), b); });
+    root.append(sect('Apps', 'Desktop and phone apps signed in to your account. If you lose a device, sign it out here.', ...(rows.length ? rows : [el('p', { className: 'desc', textContent: 'No apps are signed in.' })]))); }
   // Plan and usage
   { let us = null; try { us = await api('/account/usage'); } catch { /* offline */ }
     if (us) { const meter = (label, used, lim) => el('div', {}, el('b', { textContent: label }), el('small', { textContent: `  ${used} of ${lim}` }), el('div', { className: 'meter' }, Object.assign(el('i'), { style: `width:${Math.min(100, Math.round(used / lim * 100))}%` })));

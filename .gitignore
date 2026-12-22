@@ -13,3 +13,5 @@ server/data/
 desktop/node_modules
 desktop/ui
 desktop/dist
+mobile/www
+desktop/smoke

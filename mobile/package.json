@@ -1,0 +1,22 @@
+{
+  "name": "linger-mobile",
+  "version": "0.2.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Linger for Android and iOS: cloud sessions and the terminals on your own computers.",
+  "scripts": {
+    "build:ui": "cd ../client && vite build -c vite.mobile.config.js",
+    "sync": "npm run build:ui && cap sync",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^10.0.0",
+    "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
+  },
+  "devDependencies": { "@capacitor/cli": "^9.2.0" }
+}

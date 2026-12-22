@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(lingerpty C)
+add_library(lingerpty SHARED pty.c)
+target_compile_options(lingerpty PRIVATE -Wall -Wextra -Werror)
+target_link_options(lingerpty PRIVATE -Wl,-z,max-page-size=16384)

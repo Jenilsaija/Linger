@@ -1,0 +1,9 @@
+{
+  "appId": "in.sparktac.linger",
+  "appName": "Linger",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "server": { "androidScheme": "https", "hostname": "localhost" },
+  "android": { "allowMixedContent": false, "backgroundColor": "#f3f7fd" },
+  "ios": { "backgroundColor": "#f3f7fd", "contentInset": "never", "scrollEnabled": false }
+}

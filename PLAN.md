@@ -216,7 +216,8 @@ features. Check both projects' current state and licenses at that point.
 
 ### Phase 2: Shared core for all apps (M)
 - [ ] Split `client/src/main.js` into core, session types and transports (section 7).
-- [ ] Versioned API, and sign-in per device that can be revoked, with tokens in the system keystore.
+- [x] Sign-in per device that can be revoked, with tokens in the system keystore.
+- [ ] Versioned API.
 - [ ] Protocol field on hosts; versioned session messages.
 - [ ] Session list that can hold cloud sessions, local shells and shells on **My computers**.
 
@@ -225,9 +226,9 @@ features. Check both projects' current state and licenses at that point.
 ### Phase 3: Desktop app (L)
 - [ ] Supported Electron version; cloud and local sessions in one window. Review `desktop/SECURITY.md` first, because
       this changes its two-window design.
+- [x] Cloud sessions in the same window as local terminals; background mode with a tray icon.
+- [x] **My computers**, first version: approval by code, end-to-end encryption, log, off switch. Outside review still needed.
 - [ ] Local shells tested on each system: PowerShell, Command Prompt, WSL, Git Bash, zsh, bash.
-- [ ] Background part that keeps local terminals running after the window closes.
-- [ ] **My computers**: security design and review first, then device approval, encryption, log and off switch.
 - [ ] Signed installers for Windows, macOS and Linux, built automatically, with signed updates.
 
 **Done when:** installers install without warnings and update themselves on all three systems, and one PC can open a
@@ -235,9 +236,8 @@ terminal on another through My computers.
 
 ### Phase 4: Mobile apps (L)
 - [ ] Android first, then iOS from the same code; phone and tablet layouts.
-- [ ] **My computers** on the phone: open PowerShell or any local shell on your PC.
-- [ ] Basic on-device shell on Android.
-- [ ] Keyboard row, reconnect after backgrounding, push alerts, biometric unlock, account deletion.
+- [x] Code written, needs testing on real phones: My computers, basic Android shell, key row, reconnect, biometric unlock.
+- [ ] Push alerts, account deletion inside the app.
 - [ ] Check store rules on mentioning paid plans, and AGPL terms for App Store distribution, before submitting.
 
 **Done when:** both store apps are approved, and a phone can start PowerShell on a Windows PC, disconnect and resume it.
