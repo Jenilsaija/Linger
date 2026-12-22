@@ -3,8 +3,9 @@ import { _electron } from 'playwright-core';
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import electronPath from 'electron';
 mkdirSync('smoke', { recursive: true });
-const app = await _electron.launch({ args: ['.', '--user-data-dir=' + mkdtempSync(join(tmpdir(), 'linger-')), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], timeout: 60000 });
+const app = await _electron.launch({ executablePath: electronPath, args: ['.', '--user-data-dir=' + mkdtempSync(join(tmpdir(), 'linger-')), ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(process.env.SMOKE_ARGS || '').split(' ').filter(Boolean)], timeout: 60000 });
 const page = await app.firstWindow(); page.on('pageerror', (e) => { console.error('page error:', e); process.exitCode = 1; });
 try {
   await page.waitForSelector('.xterm-rows', { timeout: 30000 }); const info = await page.evaluate(() => window.linger.info());

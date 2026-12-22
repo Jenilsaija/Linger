@@ -34,7 +34,7 @@ const reply = (fn) => async (...a) => { try { return { ok: true, ...(await fn(..
 
 // IPC is accepted only from the main frame of our own window, loaded from our own origin.
 function trusted(e) {
-  try { return !!win && e.sender === win.webContents && e.senderFrame === e.sender.mainFrame && new URL(e.senderFrame.url).origin === ORIGIN; } catch { return false; }
+  try { return !!win && e.sender === win.webContents && e.senderFrame === e.sender.mainFrame && v.originOf(e.senderFrame.url) === ORIGIN; } catch { return false; }
 }
 const handle = (ch, fn) => ipcMain.handle(ch, (e, ...a) => (trusted(e) ? reply(fn)(...a) : { ok: false, error: 'not allowed' }));
 const on = (ch, fn) => ipcMain.on(ch, (e, ...a) => { if (!trusted(e)) return; try { fn(...a); } catch { /* invalid input from the UI is ignored */ } });
@@ -89,8 +89,8 @@ function wireIpc() {
 
 // ---- windows
 function lockNavigation(wc, allowOrigin) {
-  wc.on('will-navigate', (e, url) => { if (new URL(url).origin !== allowOrigin) { e.preventDefault(); externalHttps(url); } });
-  wc.on('will-redirect', (e, url) => { if (new URL(url).origin !== allowOrigin) e.preventDefault(); });
+  wc.on('will-navigate', (e, url) => { if (v.originOf(url) !== allowOrigin) { e.preventDefault(); externalHttps(url); } });
+  wc.on('will-redirect', (e, url) => { if (v.originOf(url) !== allowOrigin) e.preventDefault(); });
   wc.setWindowOpenHandler(({ url }) => { externalHttps(url); return { action: 'deny' }; });
 }
 function externalHttps(url) { try { const u = new URL(url); if (u.protocol === 'https:' && !u.username && !u.password) shell.openExternal(u.href); } catch { /* ignore */ } }

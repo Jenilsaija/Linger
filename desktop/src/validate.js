@@ -55,4 +55,7 @@ function cloudUrl(v) {
   return u.origin + '/app';
 }
 
-module.exports = { Invalid, host, port, username, label, id, size, input, shellId, hostProfile, keyMode, cloudUrl, MAX_INPUT, REMOTE_MODES };
+// Node reports the origin of a custom scheme such as app:// as "null", so compare scheme and host instead.
+function originOf(url) { try { const u = new URL(url); return u.host ? `${u.protocol}//${u.host}` : ''; } catch { return ''; } }
+
+module.exports = { originOf, Invalid, host, port, username, label, id, size, input, shellId, hostProfile, keyMode, cloudUrl, MAX_INPUT, REMOTE_MODES };

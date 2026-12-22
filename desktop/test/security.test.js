@@ -30,3 +30,11 @@ test('store: keys encrypted at rest, damaged entries dropped, no key without a k
   assert.equal(openStore(dir, fake).list().length, 1);
   const none = openStore(fs.mkdtempSync(path.join(os.tmpdir(), 'lg-')), { ...fake, isEncryptionAvailable: () => false }); assert.throws(() => none.add(v.hostProfile({ name: 'a', host: 'a.b', port: 22, username: 'u' }), { mode: 'generated', priv: Buffer.from('k'), pub: 'p' }), v.Invalid);
 });
+
+test('the window\'s own pages are recognised, and nothing else is', async () => {
+  const { originOf } = require('../src/validate');
+  assert.equal(originOf('app://linger/desktop.html'), 'app://linger');
+  assert.equal(originOf('https://linger.example.com/app?x=1'), new URL('https://linger.example.com').origin);
+  assert.equal(originOf('https://linger.example.com:8443/'), 'https://linger.example.com:8443');
+  for (const bad of ['app://linger.evil/desktop.html', 'app://evil/', 'https://linger/', 'app://user@evil/linger', 'about:blank', 'data:text/html,x', 'blob:app://linger/1', 'file:///linger', '', undefined]) assert.notEqual(originOf(bad), 'app://linger', String(bad));
+});
