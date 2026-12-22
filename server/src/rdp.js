@@ -21,7 +21,7 @@ export function registerRdp(app, { db, authed, audit, devices, origin, target, c
     if ((await db.prepare("SELECT count(*) n FROM audit WHERE user_id=? AND event IN ('ssh_connect','rdp_connect') AND ts>?").get(a.user_id, now() - 3600e3)).n >= p.sshPerHour) return rep.code(429).send({ error: 'too many connections this hour, try later' });
     let to; try { to = await target.dial(a, pr); } catch (e) { return rep.code(e.status || 400).send({ error: e.message }); }
     for (const [k, t] of tickets) if (t.exp < now()) tickets.delete(k); const ticket = randomBytes(32).toString('base64url');
-    tickets.set(sha256(ticket), { exp: now() + TICKET_MS, user: a.user_id, device: a.device_id, pr, to });
+    tickets.set(sha256(ticket), { exp: now() + TICKET_MS, user: a.user_id, device: a.device_id, pr, to, allowPlain: req.body?.allowPlain === true });
     await db.prepare('UPDATE ssh_profiles SET last_used=? WHERE id=?').run(now(), pr.id); await audit(a.user_id, 'rdp_connect', `${pr.host}:${pr.port}${pr.via ? ' (via connector)' : ''}`, pr.org_id);
     return { ticket, name: pr.name, host: pr.host, username: pr.username, domain: pr.domain }; });
 
@@ -31,7 +31,7 @@ export function registerRdp(app, { db, authed, audit, devices, origin, target, c
     serveRdp(ws, async (token) => {
       const k = sha256(token), t = tickets.get(k); tickets.delete(k); if (!t || t.exp < now()) throw Object.assign(new Error('ticket'), { http: 401 });
       s = { user: t.user, org: t.pr.org_id, profile: t.pr.id, ws }; live.add(s); if (t.device) devices.track(t.device, ws);
-      return { host: t.to.host, port: t.to.port, addr: `${t.pr.host}:${t.pr.port}`, checkCert: async (fp) => {
+      return { allowPlain: t.allowPlain, host: t.to.host, port: t.to.port, addr: `${t.pr.host}:${t.pr.port}`, checkCert: async (fp) => {
         // Trust the certificate seen first, then refuse a different one until the user says the PC was reinstalled.
         await db.prepare("UPDATE ssh_profiles SET cert_pin=? WHERE id=? AND cert_pin=''").run(fp, t.pr.id);
         if ((await db.prepare('SELECT cert_pin FROM ssh_profiles WHERE id=?').get(t.pr.id))?.cert_pin !== fp) { await audit(t.user, 'rdp_certificate_changed', t.pr.name, t.pr.org_id); throw new Error('certificate changed'); } } };

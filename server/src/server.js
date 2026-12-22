@@ -41,7 +41,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
 
   app.addHook('onSend', async (req, rep) => {
     rep.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
-    rep.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
+    rep.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss: data:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
     rep.header('X-Content-Type-Options', 'nosniff'); rep.header('Referrer-Policy', 'no-referrer'); if (!rep.getHeader('Cache-Control')) rep.header('Cache-Control', 'no-store'); // API answers stay no-store; static files set their own policy
   });
   // The mobile app's pages come from its own fixed origin. It may call the API with its token; it is never allowed to send cookies.

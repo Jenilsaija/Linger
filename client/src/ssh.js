@@ -18,6 +18,9 @@ function keyBox(pub) {
 function profileForm(existing, onDone) {
   const e = existing || {}; const msg = el('div', { className: 'msg', role: 'status' });
   const [ln, name] = field('Name', { value: e.name || '', maxLength: 40, placeholder: 'My VPS', required: true });
+  const [lk0, kind] = select('Type', [['ssh', 'Terminal (SSH)'], ['rdp', 'Windows desktop (RDP)']], e.proto || 'ssh'); kind.disabled = !!existing;
+  const [ldm, dom] = field('Domain (work computers only)', { value: e.domain || '', maxLength: 64, autocapitalize: 'off', spellcheck: false });
+  const share = el('input', { type: 'checkbox' }); const shareRow = el('label', { className: 'chk' }, share, ' Share with my team (members can connect, but never see the key)');
   const [lh, host] = field('Host or IP address', { value: e.host || '', placeholder: 'server.example.com', required: true, autocapitalize: 'off', spellcheck: false });
   const [lp, port] = field('Port', { type: 'number', value: e.port || 22, min: 1, max: 65535 });
   // Machines on the user's own network (192.168.x.x, 10.x.x.x, a NAS or Pi) are reached through a connector running on that network.
@@ -38,21 +41,25 @@ function profileForm(existing, onDone) {
   const btn = el('button', { type: 'submit', className: 'btn', textContent: existing ? 'Save changes' : 'Add host' }); const cancel = existing ? el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Cancel' }) : null;
   if (cancel) cancel.onclick = () => onDone();
   const row = el('div', { className: 'grid2' }, el('div', {}, lh, host), el('div', {}, lp, port));
-  const f = el('form', {}, ln, name, ...(lv ? [lv, via] : []), row, ...(viaHint ? [viaHint] : []), lu, user, lr, remote, lgp, grp, dl, lth, theme, favRow, la, auth, kw, el('div', { className: 'actions' }, btn, ...(cancel ? [cancel] : [])), msg);
+  const sshOnly = el('div', {}, lr, remote, lth, theme, la, auth, kw), rdpOnly = el('div', {}, ldm, dom, el('p', { className: 'desc', textContent: 'You type the Windows password each time you connect; Linger never stores it. Do not open port 3389 to the whole internet: use a connector for a PC at home or at work, started with --ports 22,3389.' }));
+  const setKind = () => { const r = kind.value === 'rdp'; sshOnly.hidden = r; rdpOnly.hidden = !r; user.required = !r; user.placeholder = r ? 'Jane (optional)' : 'root'; if (!existing) port.value = r ? 3389 : 22; }; kind.onchange = setKind; setKind();
+  const f = el('form', {}, lk0, kind, ln, name, ...(lv ? [lv, via] : []), row, ...(viaHint ? [viaHint] : []), lu, user, sshOnly, rdpOnly, lgp, grp, dl, favRow, ...(canShare && !existing ? [shareRow] : []), el('div', { className: 'actions' }, btn, ...(cancel ? [cancel] : [])), msg);
   f.onsubmit = async (ev) => { ev.preventDefault(); btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
     const body = { name: name.value, host: host.value, port: Number(port.value), username: user.value, remote: remote.value, ...(via ? { via: via.value } : {}), grp: grp.value, theme: theme.value, favorite: fav.checked };
+    if (kind.value === 'rdp') { body.proto = 'rdp'; body.domain = dom.value; auth.value = existing ? 'keep' : 'none'; } if (share.checked) body.shared = true;
     if (auth.value !== 'keep') body.keyMode = auth.value; if (auth.value === 'paste') body.privateKey = key.value;
     try { const r = existing ? await api('/ssh/profiles/' + e.id, 'POST', body) : await api('/ssh/profiles', 'POST', body); onDone(r, auth.value === 'generate'); }
     catch (x) { msg.className = 'msg err'; msg.textContent = x.message; btn.disabled = false; } };
   return f;
 }
 
-let editing = null, justCreated = null, knownGroups = [], query = '', connectors = [], connLimit = 0, newToken = null;
+let editing = null, justCreated = null, knownGroups = [], query = '', connectors = [], connLimit = 0, newToken = null, canShare = false;
 let load = async function () {
   let data; try { data = await api('/ssh/profiles'); } catch { location.href = '/app'; return; }
   try { const c = await api('/connectors'); connectors = c.connectors; connLimit = c.limit; } catch { connectors = []; }
+  canShare = data.canShare; const mineCount = data.used;
   const root = $('#root'); root.replaceChildren(); knownGroups = data.profiles.map((p) => p.grp).filter(Boolean);
-  const list = el('section', { className: 'sect' }, el('h2', { textContent: 'Saved hosts' }), el('p', { className: 'desc', textContent: `${data.profiles.length} of ${data.limit} used on your plan.` }));
+  const list = el('section', { className: 'sect' }, el('h2', { textContent: 'Saved hosts' }), el('p', { className: 'desc', textContent: `${mineCount} of ${data.limit} used on your plan.` }));
   if (!data.profiles.length) list.append(el('p', { className: 'mut', textContent: 'No hosts yet. Add your first one below.' }));
   if (data.profiles.length > 4) { const q = el('input', { type: 'search', placeholder: 'Search hosts…', value: query, className: 'search' }); q.setAttribute('aria-label', 'Search hosts'); q.oninput = () => { query = q.value; const pos = q.selectionStart; load().then(() => { const n = $('.search'); n?.focus(); n?.setSelectionRange(pos, pos); }); }; list.append(q); }
   const shown = data.profiles.filter((p) => !query || `${p.name} ${p.host} ${p.username} ${p.grp}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => (b.favorite - a.favorite) || (a.grp || '~').localeCompare(b.grp || '~') || a.name.localeCompare(b.name));
@@ -61,21 +68,21 @@ let load = async function () {
   for (const p of shown) {
     const gl = p.favorite ? '★ Favorites' : p.grp || 'Ungrouped'; if (gl !== lastGrp) { lastGrp = gl; if (data.profiles.some((x) => x.grp || x.favorite)) list.append(el('h3', { className: 'grp', textContent: gl })); }
     if (editing === p.id) { list.append(el('div', { className: 'row2 col' }, profileForm(p, (r, gen) => { editing = null; if (r && gen) justCreated = r; load(); }))); continue; }
-    const badges = [el('span', { className: 'badge2' + (p.hasKey ? ' on' : ''), textContent: p.hasKey ? 'Key' : 'Password' })]; if (p.remote !== 'none') badges.push(el('span', { className: 'badge2', textContent: p.remote })); if (p.via) { const cn = connectors.find((c) => c.id === p.via); badges.push(el('span', { className: 'badge2' + (cn?.online ? ' on' : ''), textContent: cn ? `via ${cn.name}${cn.online ? '' : ' (offline)'}` : 'via a removed connector' })); }
+    const badges = [el('span', { className: 'badge2' + (p.hasKey ? ' on' : ''), textContent: p.proto === 'rdp' ? 'Windows desktop' : p.hasKey ? 'Key' : 'Password' })]; if (p.shared) badges.push(el('span', { className: 'badge2 on', textContent: 'Team' })); if (p.remote !== 'none') badges.push(el('span', { className: 'badge2', textContent: p.remote })); if (p.via) { const cn = connectors.find((c) => c.id === p.via); badges.push(el('span', { className: 'badge2' + (cn?.online ? ' on' : ''), textContent: cn ? `via ${cn.name}${cn.online ? '' : ' (offline)'}` : 'via a removed connector' })); }
     const go = el('button', { className: 'btn', type: 'button', textContent: 'Connect' }); const edit = el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Edit' }); const del = el('button', { className: 'btn danger', type: 'button', textContent: 'Delete' });
-    go.onclick = async () => { go.disabled = true; go.textContent = 'Connecting…'; try { const pane = await api('/ssh/connect', 'POST', { id: p.id }); location.href = '/app?pane=' + encodeURIComponent(pane.id); } catch (x) { alert(x.message); go.disabled = false; go.textContent = 'Connect'; } };
+    go.onclick = async () => { if (p.proto === 'rdp') { location.href = '/rdp?host=' + encodeURIComponent(p.id); return; } go.disabled = true; go.textContent = 'Connecting…'; try { const pane = await api('/ssh/connect', 'POST', { id: p.id }); location.href = '/app?pane=' + encodeURIComponent(pane.id); } catch (x) { alert(x.message); go.disabled = false; go.textContent = 'Connect'; } };
     edit.onclick = () => { editing = p.id; load(); };
     del.onclick = async () => { if (confirm(`Delete "${p.name}"? Its saved key is removed from Linger.`)) { await api('/ssh/profiles/' + p.id + '/delete', 'POST', {}); load(); } };
-    const row = el('div', { className: 'row2' }, el('div', { className: 't' }, el('b', { textContent: p.name }), ' ', ...badges, ...(p.theme ? [el('span', { className: 'badge2', textContent: (THEMES.find((t) => t.id === p.theme)?.name || p.theme) })] : []), el('small', { textContent: `${p.username}@${p.host}:${p.port}` })), el('div', { className: 'actions inline' }, go, edit, del));
+    const row = el('div', { className: 'row2' }, el('div', { className: 't' }, el('b', { textContent: p.name }), ' ', ...badges, ...(p.theme ? [el('span', { className: 'badge2', textContent: (THEMES.find((t) => t.id === p.theme)?.name || p.theme) })] : []), el('small', { textContent: `${p.username ? p.username + '@' : ''}${p.host}:${p.port}` })), el('div', { className: 'actions inline' }, go, ...(canShare && !p.shared ? [Object.assign(el('button', { className: 'btn btn-ghost', type: 'button', textContent: 'Share' }), { onclick: async () => { if (confirm(`Share "${p.name}" with your team? Members can connect with its saved key, but cannot see it.`)) { try { await api(`/ssh/profiles/${p.id}/share`, 'POST', {}); load(); } catch (x) { alert(x.message); } } } })] : []), ...(p.canEdit ? [edit, del] : [])));
     list.append(row);
-    { const forget = el('button', { className: 'btn btn-ghost sm', type: 'button', textContent: 'Forget saved server key' }); const note = el('span', { className: 'msg', role: 'status' });
+    if (p.canEdit || p.proto !== 'rdp') { const forget = el('button', { className: 'btn btn-ghost sm', type: 'button', textContent: 'Forget saved server key' }); const note = el('span', { className: 'msg', role: 'status' });
       forget.onclick = async () => { if (!confirm(`Forget the saved key for ${p.host}? Only do this if you reinstalled or rebuilt that server yourself. Linger will trust whatever key it shows next time.`)) return; try { const r = await api(`/ssh/profiles/${p.id}/forget-host-key`, 'POST', {}); note.className = 'msg ok'; note.textContent = r.removed ? ' Forgotten. The next connection saves the new key.' : ' Nothing was saved for this host yet.'; } catch (x) { note.className = 'msg err'; note.textContent = ' ' + x.message; } };
       list.append(el('details', { className: 'fold' }, el('summary', { textContent: 'Server was reinstalled?' }), el('p', { className: 'desc', textContent: 'Linger remembers each server\'s identity key and refuses to connect if it changes, which protects you from impersonation. If you rebuilt the server, forget the old key here.' }), forget, note)); }
     if (justCreated && justCreated.id === p.id && p.pub) list.append(el('div', { className: 'notice' }, el('b', { textContent: 'Last step: authorise this key on your server' }), keyBox(p.pub)));
     else if (p.pub) { const d = el('details', { className: 'fold' }, el('summary', { textContent: 'Show public key' }), keyBox(p.pub)); list.append(d); }
   }
   root.append(list); root.append(connectorSection());
-  if (data.profiles.length < data.limit) root.append(el('section', { className: 'sect' }, el('h2', { textContent: 'Add a host' }), el('p', { className: 'desc', textContent: 'Servers on the internet connect directly; machines on your own network go through a connector (see above). Passwords are never stored; you type them in the terminal. Host keys are pinned on first connect and a changed key is refused.' }),
+  if (mineCount < data.limit || canShare) root.append(el('section', { className: 'sect' }, el('h2', { textContent: 'Add a host' }), el('p', { className: 'desc', textContent: 'Servers on the internet connect directly; machines on your own network go through a connector (see above). Passwords are never stored; you type them in the terminal. Host keys are pinned on first connect and a changed key is refused.' }),
     profileForm(null, (r, gen) => { if (r) { justCreated = gen ? r : null; load(); } })));
   else root.append(el('p', { className: 'mut', textContent: 'You have reached the host limit for your plan.' }));
 };

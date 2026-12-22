@@ -28,7 +28,7 @@ function authScreen() {
   const err = el('div', { className: 'err', role: 'alert' });
   const [l1, i1] = field('Email', { type: 'email', autocomplete: 'username', inputMode: 'email', autocapitalize: 'off' });
   const [lp, ip] = field('Password (only if you set one)', { type: 'password', autocomplete: 'current-password' });
-  const [l2, i2] = field('Authenticator code', { placeholder: '123456', inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 6 });
+  const [l2, i2] = field('Authenticator code', { placeholder: '123456 or a recovery code', autocomplete: 'one-time-code', autocapitalize: 'off', spellcheck: false, maxLength: 20 });
   const go = el('button', { className: 'primary', textContent: 'Sign in', type: 'submit' });
   const form = el('form', {}, l1, i1, lp, ip, l2, i2, go); form.onsubmit = async (e) => { e.preventDefault(); go.disabled = true; try { await api('/login', 'POST', { email: i1.value, code: i2.value, password: ip.value || undefined }); boot(); } catch (x) { err.textContent = x.message; go.disabled = false; } };
   const card = el('div', { className: 'card' }, brand(), el('h2', { textContent: 'Welcome back' }), el('p', { className: 'sub', textContent: 'Sign in to your workspace.' }), seg('in'), form);
@@ -39,14 +39,20 @@ function authScreen() {
   }
   card.append(err, el('div', { className: 'back' }, el('a', { href: '/', textContent: '← Back to website' }))); box.append(card);
 }
+// Shown once, right after sign-up.
+function codesScreen(codes, team) {
+  const box = $('#auth'); const text = codes.join('\n'); const copy = el('button', { className: 'ghost', type: 'button', textContent: 'Copy' }), done = el('button', { className: 'primary', type: 'button', textContent: 'I have saved them' });
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch { /* clipboard unavailable */ } }; done.onclick = () => boot();
+  box.replaceChildren(el('div', { className: 'card' }, brand(), el('h2', { textContent: 'Save your recovery codes' }), el('p', { className: 'sub', textContent: `${team ? `You joined ${team}. ` : ''}If you lose your authenticator, one of these codes signs you in. Each works once. Keep them in a password manager; they are not shown again.` }), Object.assign(el('code', { className: 'secret', textContent: text }), { style: 'white-space:pre;display:block' }), copy, done));
+}
 function signupScreen() {
-  const box = $('#auth'); box.replaceChildren(); const err = el('div', { className: 'err', role: 'alert' });
-  const [l1, inv] = field('Invite token', { autocapitalize: 'off', spellcheck: false }); const step = el('div'); const start = el('button', { className: 'primary', textContent: 'Continue', type: 'submit' });
+  const box = $('#auth'); box.hidden = false; $('#app').hidden = true; box.replaceChildren(); const err = el('div', { className: 'err', role: 'alert' });
+  const [l1, inv] = field('Invite code', { autocapitalize: 'off', spellcheck: false, value: /^#invite=([\w-]{20,60})$/.exec(location.hash)?.[1] || '' }); const step = el('div'); const start = el('button', { className: 'primary', textContent: 'Continue', type: 'submit' });
   const form = el('form', {}, l1, inv, start);
   form.onsubmit = async (e) => { e.preventDefault(); try {
     const s = await api('/signup/start', 'POST', { invite: inv.value.trim() }); const [l2, code] = field('Code from your authenticator', { placeholder: '123456', inputMode: 'numeric', maxLength: 6, autocomplete: 'one-time-code' });
     const fin = el('button', { className: 'primary', textContent: 'Create account', type: 'submit' }); const f2 = el('form', {}, l2, code, fin);
-    f2.onsubmit = async (ev) => { ev.preventDefault(); try { await api('/signup/finish', 'POST', { invite: inv.value.trim(), secret: s.secret, code: code.value }); boot(); } catch (x) { err.textContent = x.message; } };
+    f2.onsubmit = async (ev) => { ev.preventDefault(); try { const r = await api('/signup/finish', 'POST', { invite: inv.value.trim(), secret: s.secret, code: code.value }); history.replaceState(null, '', '/app'); codesScreen(r.recoveryCodes, r.team); } catch (x) { err.textContent = x.message; } };
     step.replaceChildren(el('p', { className: 'sub', textContent: `Add this key to an authenticator app for ${s.email}:` }), el('code', { className: 'secret', textContent: s.secret }), f2); form.hidden = true; err.textContent = '';
   } catch (x) { err.textContent = x.message; } };
   box.append(el('div', { className: 'card' }, brand(), el('h2', { textContent: 'Join Linger' }), el('p', { className: 'sub', textContent: 'Use the invite you were sent.' }), seg('up'), form, step, err));
@@ -214,7 +220,7 @@ function showEnded(p) {
   if (why?.kind === 'auth' || why?.kind === 'net') acts.append(Object.assign(el('a', { href: '/ssh', textContent: 'Edit host' }), { className: 'lnk' }));
   const c = el('button', { type: 'button', textContent: 'Close tab' }); c.onclick = async () => { try { await api('/panes/' + p.id, 'DELETE'); } catch { /* ignore */ } drop(p.id); }; acts.append(c); bar.append(acts); p.host.append(bar);
 }
-async function connectHost(id, btn) { if (btn) btn.disabled = true; try { addPane(await api('/ssh/connect', 'POST', { id })); } catch (x) { alert(x.message); if (btn) btn.disabled = false; } }
+async function connectHost(id, btn) { if (profiles.get(id)?.proto === 'rdp') { location.href = '/rdp?host=' + encodeURIComponent(id); return; } if (btn) btn.disabled = true; try { addPane(await api('/ssh/connect', 'POST', { id })); } catch (x) { alert(x.message); if (btn) btn.disabled = false; } }
 const names = (() => { try { return JSON.parse(localStorage.getItem('kestrel.names') || '{}'); } catch { return {}; } })();
 function renamePane(id) { const p = panes.get(id); if (!p) return; const n = prompt('Name this tab', p.name); if (n === null) return; const v = n.trim().slice(0, 40); if (v) names[id] = v; else delete names[id]; try { localStorage.setItem('kestrel.names', JSON.stringify(names)); } catch { /* storage full */ } p.name = v || p.base; const l = p.tab.querySelector('.tab-l'); l.textContent = p.name; l.title = p.name; updateSw(); }
 async function closePane(id) { if (!confirm('End this session? Anything still running in it will stop.')) return; try { await api('/panes/' + id, 'DELETE'); } catch { /* already gone */ } drop(id); }
@@ -289,7 +295,7 @@ async function openShare() {
 async function newPane() { if (!localShell) { $('#sshbtn').click(); return; } try { addPane(await api('/panes', 'POST', {})); } catch (e) { alert(e.message); } }
 
 async function boot() {
-  try { await api('/me'); } catch { return authScreen(); }
+  try { await api('/me'); } catch { return location.hash.startsWith('#invite=') ? signupScreen() : authScreen(); }
   await Promise.all([loadProfiles(), fontsReady()]); bootAppearance(applySettings); // sync this account's saved look (cached copy is already applied)
   const me = await api('/me'); localShell = !!me.localShell; $('#new').title = localShell ? 'New pane (Ctrl+Shift+T)' : 'Connect to an SSH host'; $('#auth').hidden = true; $('#app').hidden = false; $('#admin').hidden = me.role !== 'admin'; isAdmin = me.role === 'admin';
   for (const info of await api('/panes')) addPane(info); // ended sessions stay visible so you can see why and reconnect

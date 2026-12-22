@@ -1,0 +1,15 @@
+.rdp{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg,#f3f7fd);color:var(--fg,#0f1b33)}
+.rdp [hidden]{display:none!important}
+.rdp-stage{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;background:#0b1220;overscroll-behavior:none}
+.rdp-c{display:block;touch-action:none;outline:none;user-select:none;-webkit-user-select:none}
+.rdp-bar{display:flex;gap:6px;height:44px;box-sizing:border-box;padding:5px 8px;overflow-x:auto;overflow-y:hidden;background:var(--card,#fff);border-top:1px solid var(--line,#d8e3f3);margin-bottom:env(safe-area-inset-bottom)}
+.rdp-bar button{flex:none;min-width:42px;padding:0 11px;border:1px solid var(--line,#d8e3f3);border-radius:8px;background:transparent;color:inherit;font:500 14px var(--sans,system-ui);cursor:pointer}
+.rdp-bar button[aria-pressed=true]{background:var(--acc,#2563eb);border-color:var(--acc,#2563eb);color:#fff}
+.rdp-type{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;resize:none}
+.rdp-panel{margin:auto;width:min(420px,100%);box-sizing:border-box;padding:24px;overflow:auto}
+.rdp-panel h1{font-size:24px;margin:0 0 6px;overflow-wrap:anywhere}
+.rdp-panel label{display:block;margin:14px 0 5px;font-weight:500}
+.rdp-panel input{width:100%;box-sizing:border-box;padding:10px 12px;font-size:16px;border:1px solid var(--line,#d8e3f3);border-radius:10px;background:var(--card,#fff);color:inherit}
+.rdp-panel .actions{display:flex;gap:10px;margin-top:18px}
+.rdp-err{color:var(--bad,#b91c1c);min-height:1.4em}
+.rdp-warn{border:1px solid #d97706;border-radius:10px;padding:10px 12px}

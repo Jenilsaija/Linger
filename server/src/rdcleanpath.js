@@ -51,6 +51,7 @@ export async function serveRdp(ws, authorize, { onOpen = () => {}, timeout = 150
     sock.write(req.x224); const x224 = await firstPacket(sock, timeout);
     // RDP_NEG_RSP is type 2 with the chosen protocol; type 3 is a refusal. No answer, or protocol 0, means old RDP without TLS.
     const neg = x224.length >= 19 ? x224[11] : 0; if (neg !== 2 || x224.readUInt32LE(15) === 0) { sock.destroy(); return say({ code: 2, x224 }); }
+    if (!to.allowPlain && !(x224.readUInt32LE(15) & 10)) { sock.destroy(); return say({ http: 426 }); } // no Network Level Authentication: the password would be readable on this server
     sec = tls.connect({ socket: sock, rejectUnauthorized: false, minVersion: 'TLSv1.2' }); // Windows PCs use self-signed certificates: checkCert pins them instead
     await once(sec, 'secureConnect', timeout); sec.on('error', () => {}); const cert = sec.getPeerX509Certificate(); if (!cert) throw new Error('no certificate');
     try { await to.checkCert(createHash('sha256').update(cert.raw).digest('hex')); } catch { sec.destroy(); return say({ http: 495 }); }
