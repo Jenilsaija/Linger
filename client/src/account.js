@@ -3,8 +3,7 @@ import { bootAppearance } from './themes.js'; bootAppearance();
 import { startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 const $ = (s) => document.querySelector(s);
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const API = import.meta.env.VITE_API_BASE || ''; // empty = same host; set when the API lives on its own host (see VERCEL.md)
-const api = async (path, method = 'GET', body) => { const r = await fetch(API + '/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+const api = async (path, method = 'GET', body) => { const r = await fetch('/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status }); return j; };
 const fmt = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 const field = (label, props) => { const i = el('input', props); i.id = 'f' + Math.random().toString(36).slice(2, 8); return [el('label', { htmlFor: i.id, textContent: label }), i]; };

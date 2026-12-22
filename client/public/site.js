@@ -1,6 +1,5 @@
 // Public site behaviour: mobile menu, pricing (billing period + currency), contact form. No trackers, no third parties.
 (() => {
-  const API = document.querySelector('meta[name=linger-api]')?.content || ''; // set at build time for split hosting; empty = same host
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   // ---- mobile menu
   const burger = $('#burger'), menu = $('#menu');
@@ -36,13 +35,13 @@
     try { const dn = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' }); const opts = CODES.map((c) => [c, dn.of(c) || c]).sort((a, b) => a[1].localeCompare(b[1])); for (const [c, n] of opts) country.append(Object.assign(document.createElement('option'), { value: c, textContent: n }));
       const reg = ((navigator.language || '').split('-')[1] || '').toUpperCase(); if (CODES.includes(reg)) country.value = reg; } catch { /* older browser: leave blank */ }
     // Signed-in visitors don't retype their email: the server uses the account's address.
-    const who = () => fetch(API + '/api/me', { credentials: 'include', signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : null)).then((me) => { if (!me?.email) return; $('#cnameemail').hidden = true; $('#cconsent').hidden = true; const w = $('#cwho'); w.hidden = false; w.textContent = `You're signed in, so we'll reply to ${me.email}.`; form.dataset.signed = '1'; $('#cn').required = false; $('#ce').required = false; }).catch(() => {});
+    const who = () => fetch('/api/me', { credentials: 'include', signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : null)).then((me) => { if (!me?.email) return; $('#cnameemail').hidden = true; $('#cconsent').hidden = true; const w = $('#cwho'); w.hidden = false; w.textContent = `You're signed in, so we'll reply to ${me.email}.`; form.dataset.signed = '1'; $('#cn').required = false; $('#ce').required = false; }).catch(() => {});
     if (document.readyState === 'complete') who(); else addEventListener('load', who); // after load: an early fetch can stall behind the page's own font requests
     form.onsubmit = async (e) => {
       e.preventDefault(); msg.className = 'msg'; msg.textContent = ''; const b = form.querySelector('button[type=submit]'); const fd = new FormData(form);
       const body = { name: fd.get('name') || '', email: fd.get('email') || '', company: fd.get('company') || '', plan: fd.get('plan'), seats: fd.get('seats') || '', country: fd.get('country') || '', message: fd.get('message') || '', website: fd.get('website') || '', consent: !!fd.get('consent') };
       b.disabled = true; b.textContent = 'Sending…';
-      try { const r = await fetch(API + '/api/contact', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
+      try { const r = await fetch('/api/contact', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
         form.hidden = true; $('#cdone').hidden = false; $('#cdonet').textContent = form.dataset.signed ? "We'll reply to the email on your account." : `We'll reply to ${body.email}.`; scrollTo({ top: 0, behavior: 'smooth' });
       } catch (x) { msg.className = 'msg err'; msg.textContent = x.message; b.disabled = false; b.textContent = 'Send message'; }

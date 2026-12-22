@@ -2,8 +2,7 @@ import './tabbar.js';
 import { bootAppearance, THEMES } from './themes.js'; bootAppearance();
 const $ = (s) => document.querySelector(s);
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const API = import.meta.env.VITE_API_BASE || ''; // empty = same host; set when the API lives on its own host (see VERCEL.md)
-const api = async (path, method = 'GET', body) => { const r = await fetch(API + '/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+const api = async (path, method = 'GET', body) => { const r = await fetch('/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status }); return j; };
 const field = (label, props, tag = 'input') => { const i = el(tag, props); i.id = 'f' + Math.random().toString(36).slice(2, 8); return [el('label', { htmlFor: i.id, textContent: label }), i]; };
 const select = (label, opts, value) => { const [l, s] = field(label, {}, 'select'); for (const [v, t] of opts) s.append(el('option', { value: v, textContent: t, selected: v === value })); return [l, s]; };
@@ -83,7 +82,7 @@ let load = async function () {
 const ago = (t) => { if (!t) return 'never connected'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 let connTimer = 0;
 function connectorSection() {
-  clearInterval(connTimer); const sect = el('section', { className: 'sect', id: 'connectors' }); const base = API || location.origin;
+  clearInterval(connTimer); const sect = el('section', { className: 'sect', id: 'connectors' }); const base = location.origin;
   sect.append(el('h2', { textContent: 'Connect your own network' }), el('p', { className: 'desc', textContent: 'Linger runs in the cloud, so it cannot see addresses like 192.168.1.20 on your home or office network. A connector is a small program you run on a computer inside that network. It connects out to Linger, and Linger reaches your machines through it. Nothing on your network accepts inbound connections.' }));
   const list = el('div'); const draw = (cs) => list.replaceChildren(...(cs.length ? cs.map((c) => { const del = el('button', { className: 'btn danger sm', type: 'button', textContent: 'Remove' }); del.onclick = async () => { if (confirm(`Remove "${c.name}"? Hosts that use it will stop working until you pick another connector.`)) { await api(`/connectors/${c.id}/delete`, 'POST', {}); newToken = null; load(); } };
     return el('div', { className: 'row2' }, el('div', { className: 't' }, el('b', { textContent: c.name }), ' ', el('span', { className: 'badge2' + (c.online ? ' on' : ''), textContent: c.online ? 'Online' : 'Offline' }), el('small', { textContent: c.online ? 'Connected now' : `Last seen: ${ago(c.last_seen)}` })), el('div', { className: 'actions' }, del)); }) : [el('p', { className: 'mut', textContent: 'No connectors yet.' })]));

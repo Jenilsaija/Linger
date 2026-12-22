@@ -7,12 +7,11 @@ import { startRegistration, startAuthentication, browserSupportsWebAuthn } from 
 
 import { icon } from './icons.js';
 import { getPrefs, setPrefs, beep, popup, badge, permission, askPermission, copyText } from './alerts.js';
-const API = import.meta.env.VITE_API_BASE || ''; // empty = same host; set when the API lives on its own host (see VERCEL.md)
 import { THEMES, FONTS, DEFAULTS, themeById, xtermTheme, applyChrome, cached, cache, bootAppearance } from './themes.js';
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const api = async (path, method = 'GET', body) => {
-  const r = await fetch(API + '/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+  const r = await fetch('/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status }); return j;
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -61,8 +60,7 @@ function toast(msg) { if (msg === 'Copied') document.querySelectorAll('.toast.cp
 let settings = cached(); applyChrome(themeById(settings.theme)); // instant, from this device's cache
 const setConn = (ok, txt) => { const c = $('#conn'); c.textContent = txt; c.className = 'pill ' + (ok ? 'ok' : 'bad'); };
 
-// Normally the terminal socket is on this same host. With split hosting (site on Vercel) set VITE_WS_BASE=wss://api.example.com at build time.
-const WS_BASE = import.meta.env.VITE_WS_BASE || (API ? API.replace(/^http/, 'ws') : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+const WS_BASE = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
 function connect(p) {
   clearTimeout(p.retry);
   const ws = new WebSocket(`${WS_BASE}/ws/${p.id}`); p.ws = ws;

@@ -40,8 +40,7 @@ async function load(target) {
   $('#count').textContent = 'Loading…';
   rows.replaceChildren();
   try {
-    const base = import.meta.env.VITE_API_BASE || '';
-    const response = await fetch(base + '/api/admin/inquiries?page=' + target + '&' + query,
+    const response = await fetch('/api/admin/inquiries?page=' + target + '&' + query,
       { credentials: 'include', cache: 'no-store', signal: pending.signal });
     if ([401, 403].includes(response.status)) return location.replace('/app');
     if (!response.ok) throw new Error();

@@ -35,8 +35,8 @@ Apps for web, Windows, macOS, Linux, Android and iOS.
 
 ### 1. Open-source foundation (S)
 - Add CONTRIBUTING, SECURITY, code of conduct and issue templates.
-- Scan the full git history for secrets before the repo is public.
-- Remove Vercel files and references.
+- ~~Scan the git history for secrets.~~ Done (pattern search; no real secrets found).
+- ~~Remove Vercel files and references.~~ Done.
 - Docker Compose for one-command self-hosting.
 - CI: run all server and desktop tests and build the client on every push.
 

@@ -1,4 +1,4 @@
-const base = (import.meta.env.VITE_API_BASE || '') + '/api/admin/setup';
+const base = '/api/admin/setup';
 const start = document.querySelector('#start');
 const finish = document.querySelector('#finish');
 const status = document.querySelector('#status');

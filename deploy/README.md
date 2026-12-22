@@ -1,7 +1,7 @@
 # Deploying Linger at linger.sparktac.in
 
 Linger is a long-running Node server (WebSockets + terminals), so it needs a VPS or similar. It cannot run on
-serverless hosts such as Vercel. Vercel can serve the website and app screens while the VPS keeps the API and terminals: see ../VERCEL.md.
+serverless hosts.
 
 1. DNS: point `linger.sparktac.in` at this server's public IP (Cloudflare proxied is fine: SSL mode "Full (strict)", WebSockets on).
 2. TLS: a Cloudflare Origin CA cert + key at /etc/ssl/kestrel/origin.pem / origin.key (root-owned, key chmod 600), or use certbot for the host name.

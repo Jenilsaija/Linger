@@ -19,19 +19,12 @@ import argon2 from 'argon2';
 const now = () => Date.now();
 const SESSION_MS = 12 * 3600e3;
 
-export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, cookieDomain = '' }) {
+export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager }) {
   // Hard switch: with allowLocalShell=false NOBODY (admins included) can open a shell on the Linger host; only SSH panes exist.
   const canLocal = (a) => allowLocalShell && !!a.local_shell;
   const db = await openDb(dbPath), vault = makeVault(masterKey), panes = paneManager || new PaneManager();
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024, trustProxy: true });
   await app.register(cookie); await app.register(websocket, { options: { maxPayload: 1 << 20 } });
-  // Split hosting (site on Vercel, API on its own host): the session cookie must be valid for both hosts, and clearing it must use the same domain.
-  if (cookieDomain) app.addHook('onRequest', async (req, rep) => {
-    // Browsers on the site's own origin (e.g. on Vercel) may call this API with cookies. No other origin gets CORS headers.
-    if (req.headers.origin === origin) rep.headers({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' });
-    if (req.method === 'OPTIONS') { if (req.headers.origin !== origin) return rep.code(403).send(); return rep.code(204).headers({ 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '600' }).send(); }
-  });
-  if (cookieDomain) app.addHook('onRequest', async (req, rep) => { const orig = rep.clearCookie.bind(rep); rep.clearCookie = (name, o = {}) => orig(name, { ...o, domain: cookieDomain }); });
   const audit = async (user_id, event, detail = '') => await db.prepare('INSERT INTO audit(ts,user_id,event,detail) VALUES(?,?,?,?)').run(now(), user_id, event, detail);
 
   app.addHook('onSend', async (req, rep) => {
@@ -52,7 +45,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   async function newSession(user_id, ua, rep) {
     const tok = randomBytes(32).toString('base64url');
     await db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run(sha256(tok), user_id, now(), now() + SESSION_MS, (ua || '').slice(0, 200));
-    rep.setCookie('kst', tok, { httpOnly: true, secure: origin.startsWith('https'), sameSite: 'strict', path: '/', maxAge: SESSION_MS / 1000, ...(cookieDomain ? { domain: cookieDomain } : {}) });
+    rep.setCookie('kst', tok, { httpOnly: true, secure: origin.startsWith('https'), sameSite: 'strict', path: '/', maxAge: SESSION_MS / 1000 });
   }
   async function authed(req) {
     const t = req.cookies?.kst; if (!t) return null;
