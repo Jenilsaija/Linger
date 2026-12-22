@@ -52,10 +52,11 @@ export function mountDesktop(root, { name, username = '', domain = '', start, on
     session.run().then((r) => ended(r?.reason?.() || ''), (e) => ended(explain(e).text));
   }
   function ended(why) { session = null; held.clear(); if (!closed) form(why ? `Disconnected: ${why}` : 'Disconnected. Your programs on that computer keep running; connect again to continue.'); }
-  function close() { closed = true; ro.disconnect(); removeEventListener('blur', release); try { session?.shutdown(); } catch { /* already gone */ } session = null; root.replaceChildren(); onClose?.(); }
+  function close() { closed = true; ro.disconnect(); mo.disconnect(); removeEventListener('blur', release); try { session?.shutdown(); } catch { /* already gone */ } session = null; root.replaceChildren(); onClose?.(); }
 
   // ---------- size
   function layout() { if (!canvas.width) return; const fit = Math.min(stage.clientWidth / canvas.width, stage.clientHeight / canvas.height, 1); canvas.style.width = canvas.width * fit * scale + 'px'; canvas.style.height = canvas.height * fit * scale + 'px'; }
+  const mo = new MutationObserver(layout); mo.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] }); // the RDP library sets the real size some time after connecting
   let rt = 0; const ro = new ResizeObserver(() => { layout(); clearTimeout(rt); if (!session || document.activeElement === typing) return; // the phone keyboard opening must not resize Windows
     rt = setTimeout(() => { if (!session) return; const { width, height } = room(); if (Math.abs(width - canvas.width) > 8 || Math.abs(height - canvas.height) > 8) { try { session.resize(width, height); } catch { /* not supported */ } } setTimeout(layout, 600); }, 500); }); ro.observe(root);
 
