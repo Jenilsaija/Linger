@@ -18,6 +18,7 @@
     "build:ui": "npm --prefix ../client run build:desktop",
     "start": "npm run build:ui && electron .",
     "test": "node --test \"test/*.test.js\"",
+    "test:electron": "node test/run-electron.mjs",
     "dist": "npm run build:ui && electron-builder",
     "postinstall": "node scripts/postinstall.cjs"
   },

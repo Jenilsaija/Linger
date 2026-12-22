@@ -21,7 +21,7 @@ function createRdp({ store, cloud, uiOrigin, wsLib = require('ws') }) {
     const { serveRdp } = await import('./rdcleanpath.mjs');
     await serveRdp(ws, async (token) => { const k = createHash('sha256').update(token).digest('hex'), t = tickets.get(k); tickets.delete(k); if (!t || t.exp < Date.now()) throw Object.assign(new Error('ticket'), { http: 401 });
       const h = store.get(t.id); if (!h) throw Object.assign(new Error('gone'), { http: 403 });
-      return { host: h.host, port: h.port, addr: `${h.host}:${h.port}`, allowPlain: t.plain, checkCert: async (fp) => { if (!h.certPin) store.setPin(h.id, fp); else if (h.certPin !== fp) throw new Error('certificate changed'); } }; });
+      return { host: h.host, port: h.port, addr: `${h.host}:${h.port}`, allowPlain: t.plain, checkCert: async (fp) => { if (!h.certPin) store.setPin(h.id, fp); else if (h.certPin !== fp) throw new Error('certificate changed'); } }; }, { onFail: (e) => console.error('remote desktop:', e.code || '', String(e.message).slice(0, 160)) });
   }
   function pipe(ws) {
     let up; try { up = cloud.rdpSocket(); } catch { return ws.close(1011); } const early = []; const end = () => { ws.close(); up.close(); };

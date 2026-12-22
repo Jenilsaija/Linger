@@ -39,7 +39,7 @@ async function firstPacket(sock, ms) { // one TPKT packet: 03 00 <16-bit length>
 }
 
 // ws: a WebSocket that has just opened. authorize(token) -> { host, port, addr, checkCert(sha256) } or throws { http, message }.
-export async function serveRdp(ws, authorize, { onOpen = () => {}, timeout = 15000 } = {}) {
+export async function serveRdp(ws, authorize, { onOpen = () => {}, onFail = () => {}, timeout = 15000 } = {}) {
   let version = 3390, sock = null, sec = null; const say = (o) => { if (ws.readyState === 1) ws.send(failure({ version, ...o })); ws.close(1000); };
   const queue = []; let wake = null; const collect = (raw, bin) => { if (bin === false) return ws.close(1003); if (queue.length > 16) return ws.close(1009); queue.push(raw); wake?.(); }; ws.on('message', collect);
   const stop = () => { sec?.destroy(); sock?.destroy(); wake?.(); }; ws.on('close', stop); ws.on('error', stop);
@@ -47,17 +47,25 @@ export async function serveRdp(ws, authorize, { onOpen = () => {}, timeout = 150
     if (!queue.length) await new Promise((r) => { wake = r; setTimeout(r, timeout).unref?.(); }); const first = queue.shift(); if (!first || ws.readyState !== 1) return ws.close(1002);
     const req = parseRequest(first); version = req.version; let to; try { to = await authorize(req.token); } catch (e) { return say({ http: e.http || 403 }); }
     if (ws.readyState !== 1) return;
-    sock = net.connect({ host: to.host, port: to.port }); sock.setNoDelay(true); await once(sock, 'connect', timeout); sock.on('error', () => {});
-    sock.write(req.x224); const x224 = await firstPacket(sock, timeout);
+    const hello = async () => { sock = net.connect({ host: to.host, port: to.port }); sock.setNoDelay(true); await once(sock, 'connect', timeout); sock.on('error', () => {}); sock.write(req.x224); return firstPacket(sock, timeout); };
+    let x224 = await hello();
     // RDP_NEG_RSP is type 2 with the chosen protocol; type 3 is a refusal. No answer, or protocol 0, means old RDP without TLS.
     const neg = x224.length >= 19 ? x224[11] : 0; if (neg !== 2 || x224.readUInt32LE(15) === 0) { sock.destroy(); return say({ code: 2, x224 }); }
     if (!to.allowPlain && !(x224.readUInt32LE(15) & 10)) { sock.destroy(); return say({ http: 426 }); } // no Network Level Authentication: the password would be readable on this server
-    sec = tls.connect({ socket: sock, rejectUnauthorized: false, minVersion: 'TLSv1.2' }); // Windows PCs use self-signed certificates: checkCert pins them instead
-    await once(sec, 'secureConnect', timeout); sec.on('error', () => {}); const cert = sec.getPeerX509Certificate(); if (!cert) throw new Error('no certificate');
+    // Windows PCs use self-signed certificates: checkCert pins them instead.
+    const secure = async (more) => { sec = tls.connect({ socket: sock, rejectUnauthorized: false, minVersion: 'TLSv1.2', ...more }); await once(sec, 'secureConnect', timeout); };
+    try { await secure(); } catch (e) {
+      // The certificate Windows makes for itself allows only "key encipherment". The desktop app's TLS library takes that literally and refuses
+      // the modern key exchange, so start again with the one that certificate is meant for. The server's TLS library accepts it the first time.
+      if (!/KEY_USAGE_BIT_INCORRECT/.test(`${e.code} ${e.message}`)) throw e;
+      sock.destroy(); const chosen = x224.readUInt32LE(15); x224 = await hello(); if (x224.length < 19 || x224[11] !== 2 || x224.readUInt32LE(15) !== chosen) throw new Error('the PC changed its answer');
+      await secure({ maxVersion: 'TLSv1.2', ciphers: 'AES256-GCM-SHA384:AES128-GCM-SHA256:AES256-SHA:AES128-SHA' });
+    }
+    sec.on('error', () => {}); const cert = sec.getPeerX509Certificate(); if (!cert) throw new Error('no certificate');
     try { await to.checkCert(createHash('sha256').update(cert.raw).digest('hex')); } catch { sec.destroy(); return say({ http: 495 }); }
     if (ws.readyState !== 1) return stop(); ws.send(reply({ version, addr: to.addr, x224, certs: [cert.raw] })); onOpen();
     ws.off('message', collect); const up = (raw) => { if (!sec.destroyed && !sec.write(raw)) { ws.pause?.(); sec.once('drain', () => ws.resume?.()); } }; for (const q of queue) up(q); ws.on('message', (raw, bin) => { if (bin !== false) up(raw); });
     sec.on('data', (d) => { if (ws.readyState !== 1) return; ws.send(d, () => { if (ws.bufferedAmount < HIGH / 4) sec.resume(); }); if (ws.bufferedAmount > HIGH) sec.pause(); });
     sec.on('close', () => ws.close(1000));
-  } catch (e) { stop(); if (ws.readyState === 1) say(WSA[e.code] ? { wsa: WSA[e.code] } : { http: 502 }); }
+  } catch (e) { onFail(e); stop(); if (ws.readyState === 1) say(WSA[e.code] ? { wsa: WSA[e.code] } : { http: 502 }); }
 }
