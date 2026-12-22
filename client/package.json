@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "node site-gen.mjs && vite build"
+    "build": "node site-gen.mjs && vite build",
+    "build:desktop": "vite build -c vite.desktop.config.js",
+    "build:mobile": "vite build -c vite.mobile.config.js"
   },
   "keywords": [],
   "author": "",

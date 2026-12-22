@@ -15,7 +15,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build:ui": "cd ../client && vite build -c vite.desktop.config.js",
+    "build:ui": "npm --prefix ../client run build:desktop",
     "start": "npm run build:ui && electron .",
     "test": "node --test \"test/*.test.js\"",
     "dist": "npm run build:ui && electron-builder",

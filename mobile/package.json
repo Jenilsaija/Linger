@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "description": "Linger for Android and iOS: cloud sessions and the terminals on your own computers.",
   "scripts": {
-    "build:ui": "cd ../client && vite build -c vite.mobile.config.js",
+    "build:ui": "npm --prefix ../client run build:mobile",
     "sync": "npm run build:ui && cap sync",
     "android": "npm run sync && cap open android",
     "ios": "npm run sync && cap open ios"
