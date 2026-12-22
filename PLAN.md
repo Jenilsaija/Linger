@@ -196,8 +196,8 @@ features. Check both projects' current state and licenses at that point.
 ## 8. Roadmap
 
 ### Phase 0: Move to the VPS (S), now
-- [ ] Back up this server's database and master key. Leave any Vercel database untouched until the move is confirmed.
-- [ ] Rebuild the client, install matching server packages, restart the services.
+- [x] Back up this server's database and master key. Leave any Vercel database untouched until the move is confirmed.
+- [x] Rebuild the client, install matching server packages, restart the web service. Live at `rex.jenilsaija.in`.
 - [ ] Enable the Linger site in nginx with a certificate.
 - [ ] Point `linger.sparktac.in` at the server; remove the `api.linger` record.
 - [ ] Test sign-in, a terminal, and resume from a phone. Then disconnect Vercel.
@@ -207,9 +207,11 @@ features. Check both projects' current state and licenses at that point.
 ### Phase 1: Foundation (M)
 - [x] AGPL-3.0 license, pattern search of git history for secrets, Vercel code removed.
 - [ ] Tests and client build on every push; end-to-end test of sign-in, connect, detach and resume.
-- [ ] Daily encrypted off-site backups and a practice restore; uptime and disk alerts.
-- [ ] Release folders separate from the code being edited, with one-command rollback.
-- [ ] Docker Compose for self-hosting; CONTRIBUTING, SECURITY, code of conduct and contributor agreement.
+- [x] Daily checked backups on the server, and a practice restore.
+- [ ] Encrypted off-site copies; uptime and disk alerts.
+- [x] Release folders separate from the code being edited, with one-command rollback.
+- [x] CONTRIBUTING and SECURITY.
+- [ ] Docker Compose for self-hosting; code of conduct and contributor agreement.
 - [ ] Register early: Apple and Google developer accounts, Windows code signing.
 
 **Done when:** we can restore the service from a backup, and a stranger can self-host from the README.
