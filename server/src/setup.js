@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { generateSecret, verifySync } from 'otplib';
 import { sha256 } from './db.js';
 
-export async function registerSetup(app, { httpOnly, db, vault, staticDir, setupToken, newSession, throttled, fail }) {
+export async function registerSetup(app, { db, vault, staticDir, setupToken, newSession, throttled, fail }) {
   const closed = () => db.prepare("SELECT id FROM admin_setup UNION ALL SELECT 1 FROM users WHERE role='admin' LIMIT 1").get();
   const unavailable = rep => rep.code(404).send({ error: 'Setup is closed' });
   if (staticDir) app.get('/admin/setup', async (req, rep) => {
@@ -11,13 +11,6 @@ export async function registerSetup(app, { httpOnly, db, vault, staticDir, setup
     return rep.sendFile('setup.html');
   });
   if (await closed()) return;
-  // A random per-process code would break enrollment across serverless instances.
-  if (httpOnly && !setupToken) {
-    app.get('/api/admin/setup', async (_, rep) => rep.code(503).send({
-      error: 'Set KESTREL_SETUP_TOKEN in the API deployment and redeploy to enable first-time setup.',
-    }));
-    return;
-  }
   const token = setupToken || randomBytes(24).toString('base64url');
   if (!setupToken) console.log('Linger /admin/setup one-time setup code:', token);
 

@@ -1,6 +1,18 @@
 # Hosting Linger's website on Vercel
 
-For public SSH hosts, deploy the [Vercel API and WebSocket functions](#ssh-on-vercel) and the frontend as two projects. Use the VPS instructions below for local terminals, private connectors, read-only sharing or always-on processes.
+**Short version:** Vercel can host Linger's **website and app screens**. It cannot host the **terminal server**.
+So you run two things:
+
+```
+ Browser ──► linger.sparktac.in        (Vercel: static pages + the app's JavaScript)
+    │
+    └──────► api.linger.sparktac.in    (your VPS: sign-in, database, terminals, WebSockets)
+```
+
+Why not everything on Vercel? Linger keeps real terminal processes running for hours, holds WebSocket
+connections open, runs SSH inside a sandbox and stores data in a database file. Vercel runs short-lived
+serverless functions and has no always-on processes, so none of that can live there. The VPS stays; Vercel
+only serves the static files.
 
 **Is it worth it?** Vercel adds a global CDN and preview deployments for the site. It does *not* make terminals
 faster or the app more scalable, and it adds a second hostname. If you only need a custom domain, serving
@@ -101,21 +113,3 @@ Prefer the command line? From `client/`: `npm i -g vercel && vercel link && verc
 The split setup was tested with a static site on one host and the API on another (real browser): the sign-in cookie
 domain, logout, cross-origin API calls with credentials, the live terminal WebSocket, typing, the contact page,
 the settings pages, and refusal of other origins. It has not been tried on Vercel itself, so run the checks in Part 3.
-
-## SSH on Vercel
-
-Deploy the backend from the `server` root with Framework Preset **Other**, build and output overrides unset, and Fluid compute enabled. Check that both `/api/linger` and `/api/terminal` appear under Functions. The latter receives `/ws/:id` upgrades. The browser uses the same API hostname over WSS. The API needs PostgreSQL schema creation rights on first startup, or run `server/init.sql` once before deploying.
-
-Only public SSH destinations are supported. The first SSH connection saves a host fingerprint per user, hostname and port. Verify a changed key independently before resetting it. Keys stay encrypted in the database. Linger asks for SSH passwords and interactive verification codes in a masked form after checking the server’s offered methods. Responses are never saved. Deploy the frontend and API together and refresh any open tabs when upgrading.
-
-A function timeout or disconnected browser ends the SSH transport. Direct shells start fresh when reconnected. For persistence, install tmux or GNU screen on the destination and select it under **SSH hosts → Session persistence**. Reopening the profile attaches to the named remote session `linger`. The browser can reclaim its pane for up to two minutes after the last heartbeat. After that, open the saved profile again. Use a single tab per pane. Pinning and live sessions are separate from the VPS backend's known_hosts and PTY daemon.
-
-Configure the API project with the following private environment variables.
-
-- `KESTREL_DATABASE_URL` or `DATABASE_URL` pointing to PostgreSQL. Use a pooled endpoint for serverless connections.
-- `KESTREL_MASTER_KEY` containing the same 32-byte base64 key on all instances. Preserve the existing key when migrating.
-- `KESTREL_ORIGIN=https://linger.sparktac.in`
-- `KESTREL_COOKIE_DOMAIN=linger.sparktac.in`
-- `KESTREL_SETUP_TOKEN` containing a separate random value from `openssl rand -hex 32`. Use this value on the setup screen. Remove it after enrollment and redeploy.
-
-Keep secrets out of frontend settings. Set `VITE_API_BASE=https://api.linger.sparktac.in` on the client project. Redeploy both projects after changes. Before enrollment, GET /api/admin/setup on the API should return `{"available":true}`. After enrollment the API returns 404 and the screen redirects to sign-in.

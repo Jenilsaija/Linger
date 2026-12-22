@@ -1,7 +1,6 @@
 // Persistent PTY panes. Each pane owns a PTY plus a headless terminal that
 // mirrors screen state, so a client attaching later gets a snapshot to resume.
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
+import pty from 'node-pty';
 import { randomUUID } from 'node:crypto';
 import xtermHeadless from '@xterm/headless';
 import serializePkg from '@xterm/addon-serialize';
@@ -11,8 +10,6 @@ const { SerializeAddon } = serializePkg;
 
 export class Pane {
   constructor({ id = randomUUID(), owner, shell, args = [], cwd, env, cols = 80, rows = 24, label = '', scrollback = 5000, onDispose, kind = 'local', profile = null }) {
-    // HTTP-only deployments never construct a terminal or load its native binding.
-    const pty = require('node-pty');
     this.kind = kind; this.profile = profile;
     this.onDispose = onDispose;
     this.id = id; this.owner = owner; this.label = label;

@@ -1,5 +1,4 @@
 import './style.css';
-import { showSshAuth } from './ssh-auth.js';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -57,16 +56,7 @@ function signupScreen() {
 // ---------- workspace
 const panes = new Map(); // id -> {term, fit, ws, host, tab, retry}
 let active = null, ctrl = false, localShell = false, isAdmin = false;
-let profiles = new Map(), canConnect = true, serverless = false;
-async function loadProfiles() {
-  try {
-    const data = await api('/ssh/profiles');
-    profiles = new Map(data.profiles.map(p => [p.id, p]));
-    canConnect = data.canConnect !== false;
-    serverless = !!data.serverless;
-    return true;
-  } catch { return false; }
-}
+let profiles = new Map(); const loadProfiles = async () => { try { const d = await api('/ssh/profiles'); profiles = new Map(d.profiles.map((x) => [x.id, x])); } catch { /* offline */ } };
 function toast(msg) { if (msg === 'Copied') document.querySelectorAll('.toast.cp').forEach((x) => x.remove()); const t = el('div', { className: 'toast' + (msg === 'Copied' ? ' cp' : ''), role: 'status', textContent: msg }); document.body.append(t); setTimeout(() => t.remove(), 3200); }
 let settings = cached(); applyChrome(themeById(settings.theme)); // instant, from this device's cache
 const setConn = (ok, txt) => { const c = $('#conn'); c.textContent = txt; c.className = 'pill ' + (ok ? 'ok' : 'bad'); };
@@ -77,15 +67,12 @@ function connect(p) {
   clearTimeout(p.retry);
   const ws = new WebSocket(`${WS_BASE}/ws/${p.id}`); p.ws = ws;
   ws.onopen = () => { setConn(true, 'connected'); p.delay = 500; };
-  ws.onmessage = (ev) => {
-    if (p.ws !== ws || !panes.has(p.id)) return;
-    const m = JSON.parse(ev.data);
-    if (m.t === 'ssh-auth') return showSshAuth(p, ws, m);
+  ws.onmessage = (ev) => { const m = JSON.parse(ev.data);
     if (m.t === 'snapshot' && p.truth) seedTruth(p, m);
     else if (m.t === 'snapshot') { p.catchingUp = true; setTimeout(() => { p.catchingUp = false; }, 1500); p.term.reset(); if (m.cols && (m.cols !== p.term.cols || m.rows !== p.term.rows)) p.term.resize(m.cols, m.rows); p.term.write(m.d, () => { if (m.exited) p.term.write('\r\n[session ended]\r\n', () => showEnded(p)); }); sendSize(p); onSize(p, m.cols, m.rows); if (p.id === active && document.hasFocus()) claim(p); }
     else if (m.t === 'size') onSize(p, m.cols, m.rows);
-    else if (m.t === 'out') { if (p.truth) { if (p.syncing) p.pend.push(m.d); else { p.truth.write(m.d); scheduleRender(p); } } else p.term.write(m.d); noteOutput(p); } else if (m.t === 'exit') { p.clearAuth?.(); p.endReason = m.reason; p.ended = true; p.term.write(`\r\n[session ended: ${m.exitCode}]\r\n`, () => showEnded(p)); clearTimeout(p.quiet); alertUser(p, 'ended', 'Session ended'); } };
-  ws.onclose = (ev) => { if (p.ws === ws) p.clearAuth?.(); if (p.ended || p.ws !== ws || !panes.has(p.id)) return; if (ev.code === 4401) return boot(); if (ev.code === 4404) return drop(p.id);
+    else if (m.t === 'out') { if (p.truth) { if (p.syncing) p.pend.push(m.d); else { p.truth.write(m.d); scheduleRender(p); } } else p.term.write(m.d); noteOutput(p); } else if (m.t === 'exit') { p.term.write(`\r\n[session ended: ${m.exitCode}]\r\n`, () => showEnded(p)); clearTimeout(p.quiet); alertUser(p, 'ended', 'Session ended'); } };
+  ws.onclose = (ev) => { if (ev.code === 4401) return boot(); if (ev.code === 4404) return drop(p.id);
     setConn(false, 'reconnecting'); p.delay = Math.min((p.delay || 500) * 2, 8000); p.retry = setTimeout(() => panes.has(p.id) && connect(p), p.delay); };
 }
 // One terminal has one size. The device you are using decides it; other devices show the real size and say so.
@@ -141,7 +128,7 @@ function renderIdle(p) {
   const data = p.ser.serialize({ scrollback: 800, excludeModes: true }).replace(/(\x1b\[\d+;\d+H)+$/, '');
   p.term.write('\x1bc' + data);
 }
-function onSize(p, cols, rows) { if (p.streamed) return; if (!cols || !rows) return; const hidden = p.host.hidden; const o = ownSize(p); setLetterbox(p, !hidden && (o.cols !== cols || o.rows !== rows));
+function onSize(p, cols, rows) { if (!cols || !rows) return; const hidden = p.host.hidden; const o = ownSize(p); setLetterbox(p, !hidden && (o.cols !== cols || o.rows !== rows));
   if (p.truth) { if (p.truth.cols !== cols || p.truth.rows !== rows) { p.truth.resize(cols, rows); scheduleRender(p); } return; }
   if (p.term.cols !== cols || p.term.rows !== rows) p.term.resize(cols, rows); requestAnimationFrame(() => applyScale(p)); }
 // soft = "I'm here" (granted only if the other device hasn't been typing lately); hard = I typed or tapped the button.
@@ -159,7 +146,7 @@ function addPane(info) {
   const xbtn = el('button', { type: 'button', className: 'tab-x', title: 'Close session', textContent: '×' }); xbtn.setAttribute('aria-label', 'Close ' + name); xbtn.onclick = (e) => { e.stopPropagation(); closePane(info.id); };
   const tab = el('div', { className: 'tab' }, ...(override ? [Object.assign(el('i', { className: 'tdot' }), { title: 'Host theme: ' + override.name })] : []), label, xbtn); if (override) tab.querySelector('.tdot').style.background = override.accent; tab.oncontextmenu = (e) => { e.preventDefault(); closePane(info.id); };
   $('#tabs').append(tab);
-  const p = { id: info.id, streamed: !!info.streamed, term, fit, host, tab, profile: info.profile, kind: info.kind, override, name, base }; panes.set(info.id, p);
+  const p = { id: info.id, term, fit, host, tab, profile: info.profile, kind: info.kind, override, name, base }; panes.set(info.id, p);
   term.onData((d) => { if (p.lb) claim(p, true); if (ctrl && d.length === 1) { d = String.fromCharCode(d.toUpperCase().charCodeAt(0) & 31); ctrl = false; $('#ctrl').classList.remove('on'); } send(p, d); });
   // Touch scrolling: the terminal library only reacts to a mouse wheel, so a finger swipe is turned into wheel events (this keeps scrollback,
   // full-screen apps like vim/less and tmux mouse mode working), with a little momentum after you lift your finger.
@@ -197,23 +184,14 @@ function addPane(info) {
   show(info.id); fit.fit(); connect(p);
 }
 function show(id) { active = id; panes.get(id)?.tab.classList.remove('ping'); queueMicrotask(() => { updateSw(); recount(); }); for (const [k, p] of panes) { p.host.hidden = k !== id; p.tab.classList.toggle('on', k === id); }
-  panes.get(id)?.tab.scrollIntoView({ inline: 'nearest', block: 'nearest' }); const p = panes.get(id); requestAnimationFrame(() => { p.fit.fit(); (p.host.querySelector('.ssh-auth input') || p.term).focus(); claim(p); }); }
-function drop(id) { const p = panes.get(id); if (!p) return; clearTimeout(p.retry); p.clearAuth?.(); p.ws?.close(); p.term.dispose(); p.host.remove(); p.tab.remove(); panes.delete(id); if (active === id) { const n = [...panes.keys()][0]; n ? show(n) : (active = null); } if (!panes.size && !localShell) renderEmpty(); updateSw(); }
+  panes.get(id)?.tab.scrollIntoView({ inline: 'nearest', block: 'nearest' }); const p = panes.get(id); requestAnimationFrame(() => { p.fit.fit(); p.term.focus(); claim(p); }); }
+function drop(id) { const p = panes.get(id); if (!p) return; clearTimeout(p.retry); p.ws?.close(); p.term.dispose(); p.host.remove(); p.tab.remove(); panes.delete(id); if (active === id) { const n = [...panes.keys()][0]; n ? show(n) : (active = null); } if (!panes.size && !localShell) renderEmpty(); updateSw(); }
 async function renderEmpty() {
   if ($('#empty') || panes.size) return;
   const box = el('div', { id: 'empty' }); $('#stage').append(box);
   const h = el('h2', { textContent: 'Connect to a server' }), p = el('p', { textContent: 'Pick a saved host. The session keeps running when you close this tab, so you can pick it up from any device.' });
   const list = el('div', { className: 'hosts' }); box.append(h, p, list);
-  try {
-    const loaded = await loadProfiles();
-    if (!loaded || !canConnect) {
-      h.textContent = !loaded ? 'Could not load SSH hosts' : profiles.size ? 'Your SSH hosts' : 'Save your first server';
-      p.textContent = !loaded ? 'Open SSH hosts to retry.' : 'You can save server details and generate keys now. Live SSH sessions require a persistent Linger terminal server.';
-      list.replaceWith(el('a', { className: 'primary-link', href: '/ssh', textContent: profiles.size || !loaded ? 'Manage SSH hosts' : 'Add your first server' }));
-      return;
-    }
-    const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name));
-    if (serverless) p.textContent = 'Choose a server. Use tmux or screen on the remote host to keep work running across reconnects.';
+  try { await loadProfiles(); const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name));
     if (!all.length) { h.textContent = 'Welcome. Let\'s connect your first server.'; p.textContent = 'Linger needs somewhere to connect to. It takes about two minutes:'; list.replaceWith(el('ol', { className: 'first' }, el('li', { textContent: 'Add the server\'s address and your username.' }), el('li', { textContent: 'Linger makes a key. Paste one line into the server\'s ~/.ssh/authorized_keys.' }), el('li', { textContent: 'Come back here and tap Connect.' }))); }
     for (const pr of all) { const b = el('button', { type: 'button', className: 'host' }, el('b', { textContent: (pr.favorite ? '★ ' : '') + pr.name }), el('small', { textContent: `${pr.grp ? pr.grp + ' · ' : ''}${pr.username}@${pr.host}:${pr.port}` })); b.onclick = () => connectHost(pr.id, b); list.append(b); }
     box.append(el('a', { className: 'primary-link', href: '/ssh', textContent: all.length ? 'Manage SSH hosts' : 'Add your first server' }), el('p', { className: 'hint', textContent: all.length ? 'Tip: press ' + (/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl+Shift+K') + ' to jump to any host.' : '' }));
@@ -223,7 +201,6 @@ function tail(p) { const b = p.term.buffer.active; let out = ''; for (let i = Ma
 function whyEnded(p) {
   if (p.kind !== 'ssh') return null; const t = tail(p);
   if (/REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed/i.test(t)) return { kind: 'hostkey', msg: "This server's identity key is different from the one Linger remembered. That's normal if you reinstalled the server. It can also mean someone is intercepting the connection, so only continue if you know the server changed." };
-  if (p.endReason) return { kind: 'auth', msg: p.endReason };
   if (/Permission denied/i.test(t)) return { kind: 'auth', msg: "The server refused the sign-in. Check that this host's public key is in ~/.ssh/authorized_keys for that user, or that you typed the right password." };
   if (/timed out|No route to host|Connection refused|Could not resolve/i.test(t)) return { kind: 'net', msg: "Linger couldn't reach the server. Check the address and port, and that SSH is running and open to the internet." };
   if (/Connection (closed|reset)|broken pipe/i.test(t)) return { kind: 'drop', msg: 'The connection dropped. If the server was restarting, reconnecting usually works.' };
@@ -242,7 +219,7 @@ function showEnded(p) {
 async function connectHost(id, btn) { if (btn) btn.disabled = true; try { addPane(await api('/ssh/connect', 'POST', { id })); } catch (x) { alert(x.message); if (btn) btn.disabled = false; } }
 const names = (() => { try { return JSON.parse(localStorage.getItem('kestrel.names') || '{}'); } catch { return {}; } })();
 function renamePane(id) { const p = panes.get(id); if (!p) return; const n = prompt('Name this tab', p.name); if (n === null) return; const v = n.trim().slice(0, 40); if (v) names[id] = v; else delete names[id]; try { localStorage.setItem('kestrel.names', JSON.stringify(names)); } catch { /* storage full */ } p.name = v || p.base; const l = p.tab.querySelector('.tab-l'); l.textContent = p.name; l.title = p.name; updateSw(); }
-async function closePane(id) { if (!confirm(panes.get(id)?.streamed ? 'Disconnect SSH? Remote tmux or screen sessions can stay running.' : 'End this session? Anything still running in it will stop.')) return; try { await api('/panes/' + id, 'DELETE'); } catch { /* already gone */ } drop(id); }
+async function closePane(id) { if (!confirm('End this session? Anything still running in it will stop.')) return; try { await api('/panes/' + id, 'DELETE'); } catch { /* already gone */ } drop(id); }
 const fontsReady = () => Promise.race([document.fonts.load('14px "IBM Plex Mono"').catch(() => 0), new Promise((r) => setTimeout(r, 1500))]);
 function applySettings(next) {
   settings = { ...DEFAULTS, ...next }; cache(settings); const t = themeById(settings.theme); applyChrome(t);
@@ -282,7 +259,7 @@ const sendText = (txt) => { const p = panes.get(active); if (!p) { toast('Open a
 async function openPalette() {
   const [snips] = await Promise.all([api('/snippets').then((d) => d.snippets).catch(() => []), loadProfiles()]);
   const items = [];
-  if (canConnect) for (const pr of [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name))) items.push({ k: 'Connect', t: (pr.favorite ? '★ ' : '') + pr.name, s: `${pr.username}@${pr.host}${pr.grp ? ' · ' + pr.grp : ''}`, run: () => connectHost(pr.id) });
+  for (const pr of [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name))) items.push({ k: 'Connect', t: (pr.favorite ? '★ ' : '') + pr.name, s: `${pr.username}@${pr.host}${pr.grp ? ' · ' + pr.grp : ''}`, run: () => connectHost(pr.id) });
   for (const [id, p] of panes) items.push({ k: 'Switch', t: p.name, s: 'open session', run: () => show(id) });
   for (const sn of snips) items.push({ k: 'Run', t: sn.name, s: sn.command.split('\n')[0].slice(0, 70), run: () => sendText(sn.command + '\n') });
   items.push({ k: 'Do', t: 'Alerts and clipboard', s: 'bell, finished, copy on select', run: openAlerts }, { k: 'Do', t: 'Appearance & themes', s: 'colors, font, cursor', run: openAppearance }, { k: 'Do', t: 'Keyboard shortcuts', s: 'what to press', run: openShortcuts }, ...(active ? [{ k: 'Do', t: 'Rename this tab', s: 'or double-click the tab', run: () => renamePane(active) }] : []), { k: 'Do', t: 'Share this session…', s: 'read-only live link', run: openShare }, { k: 'Go', t: 'Manage SSH hosts', s: '', run: () => (location.href = '/ssh') }, { k: 'Go', t: 'Manage snippets', s: '', run: () => (location.href = '/snippets') },
@@ -301,7 +278,6 @@ function openShortcuts() {
   dialog('Keyboard shortcuts', (box, close) => { const x = el('button', { className: 'ibtn', type: 'button', textContent: '×', title: 'Close' }); x.onclick = close; box.append(el('div', { className: 'dlg-h' }, el('h2', { textContent: 'Keyboard shortcuts' }), x), el('dl', { className: 'keys' }, ...rows.flatMap(([k, d]) => [el('dt', {}, el('kbd', { textContent: k })), el('dd', { textContent: d })]))); });
 }
 async function openShare() {
-  if (serverless) return toast('Read-only sharing requires a Linger session host.');
   if (!active) return toast('Open a session first'); const id = active;
   dialog('Share this session', async (box, close) => {
     const out = el('div'); const x = el('button', { className: 'ibtn', type: 'button', textContent: '×', title: 'Close' }); x.onclick = close;
@@ -327,7 +303,6 @@ $('#new').onclick = (e) => { if (!localShell) e.stopPropagation(); newPane(); };
 const sm = $('#sshmenu'), sb = $('#sshbtn'); const setSsh = (o) => { sm.hidden = !o; sb.setAttribute('aria-expanded', String(o)); };
 sb.onclick = async (e) => { e.stopPropagation(); if (!sm.hidden) return setSsh(false); sm.replaceChildren(el('div', { className: 'sub', textContent: 'Loading…' })); setSsh(true);
   try { const d = await api('/ssh/profiles'); sm.replaceChildren();
-    if (d.canConnect === false) return sm.append(el('a', { href: '/ssh', textContent: 'Manage SSH hosts…' }));
     if (!d.profiles.length) sm.append(el('div', { className: 'sub', textContent: 'No SSH hosts saved yet.' }));
     for (const p of [...d.profiles].sort((a, b) => (b.favorite - a.favorite) || a.name.localeCompare(b.name))) { const b = el('button', { type: 'button' }, (p.favorite ? '★ ' : '') + p.name, el('small', { textContent: `${p.grp ? p.grp + ' · ' : ''}${p.username}@${p.host}` })); b.onclick = () => { setSsh(false); connectHost(p.id); }; sm.append(b); }
     sm.append(el('hr'), el('a', { href: '/ssh', textContent: 'Manage SSH hosts…' })); } catch (x) { sm.replaceChildren(el('div', { className: 'sub', textContent: x.message })); } };
@@ -362,8 +337,7 @@ function openSessions() {
     box.append(list, el('button', { type: 'button', className: 'primary', textContent: localShell ? 'New session' : 'Connect to a host', onclick: () => { close(); localShell ? newPane() : openHosts(); } })); });
 }
 async function openHosts() {
-  if (!await loadProfiles() || !canConnect) return location.assign('/ssh');
-  const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || (a.grp || '~').localeCompare(b.grp || '~') || a.name.localeCompare(b.name));
+  await loadProfiles(); const all = [...profiles.values()].sort((a, b) => (b.favorite - a.favorite) || (a.grp || '~').localeCompare(b.grp || '~') || a.name.localeCompare(b.name));
   sheet('Connect to a host', (box, close) => { const list = el('div', { className: 'rows' });
     const draw = (q = '') => { list.replaceChildren(); const shown = all.filter((h) => !q || `${h.name} ${h.host} ${h.grp}`.toLowerCase().includes(q.toLowerCase())); let last = null;
       if (!all.length) list.append(el('p', { className: 'mut pad', textContent: 'No hosts saved yet. Add your first server and Linger will keep its sessions alive for you.' }));

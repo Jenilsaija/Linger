@@ -7,9 +7,9 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/admin/contacts", "destination": "/contacts" },
-    { "source": "/admin/setup", "destination": "/setup" },
-    { "source": "/s/:token", "destination": "/share" }
+    { "source": "/admin/contacts", "destination": "/contacts.html" },
+    { "source": "/admin/setup", "destination": "/setup.html" },
+    { "source": "/s/:token", "destination": "/share.html" }
   ],
   "headers": [
     {

@@ -1,4 +1,3 @@
-import { listSessions, closeSession, attachSession } from './ssh-stream.js';
 import { registerSetup } from './setup.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
@@ -7,6 +6,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { generateSecret, generateURI, verifySync } from 'otplib';
 import { openDb, makeVault, sha256 } from './db.js';
 import { PaneManager } from './pty-manager.js';
+import fastifyStatic from '@fastify/static';
 import { registerExtra } from './routes-extra.js';
 import { registerSsh } from './ssh.js';
 import { registerFeatures } from './features.js';
@@ -19,9 +19,8 @@ import argon2 from 'argon2';
 const now = () => Date.now();
 const SESSION_MS = 12 * 3600e3;
 
-export async function build({ dbPath, httpOnly = false, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, cookieDomain = '' }) {
+export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, cookieDomain = '' }) {
   // Hard switch: with allowLocalShell=false NOBODY (admins included) can open a shell on the Linger host; only SSH panes exist.
-  if (httpOnly) allowLocalShell = false;
   const canLocal = (a) => allowLocalShell && !!a.local_shell;
   const db = await openDb(dbPath), vault = makeVault(masterKey), panes = paneManager || new PaneManager();
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024, trustProxy: true });
@@ -61,7 +60,7 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
     return s && s.expires_at > now() && !s.disabled ? { ...s, th: sha256(t) } : null;
   }
 
-  await registerSetup(app, { httpOnly, db, vault, staticDir, setupToken, newSession, throttled, fail });
+  await registerSetup(app, { db, vault, staticDir, setupToken, newSession, throttled, fail });
   // --- invite-only signup: step 1 verify invite & get TOTP secret, step 2 confirm code
   app.post('/api/signup/start', async (req, rep) => {
     const { invite } = req.body || {}; const inv = typeof invite === 'string' && await db.prepare('SELECT * FROM invites WHERE token_hash=? AND used=0 AND expires_at>?').get(sha256(invite), now());
@@ -93,20 +92,19 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
   app.post('/api/logout', async (req, rep) => { const t = req.cookies?.kst; if (t) await db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha256(t)); rep.clearCookie('kst', { path: '/' }); return { ok: true }; });
   app.get('/api/me', async (req, rep) => { const a = await authed(req); return a ? { email: a.email, role: a.role, plan: a.plan, localShell: canLocal(a) } : rep.code(401).send({ error: 'unauthenticated' }); });
 
-  app.get('/api/panes', async (req, rep) => { const a = await authed(req); if (!a) return rep.code(401).send({}); return httpOnly ? listSessions(db, a) : panes.list(a.user_id); });
+  app.get('/api/panes', async (req, rep) => { const a = await authed(req); return a ? panes.list(a.user_id) : rep.code(401).send({}); });
   app.post('/api/panes', async (req, rep) => {
     const a = await authed(req); if (!a) return rep.code(401).send({});
     if (!canLocal(a)) { await audit(a.user_id, 'local_shell_denied'); return rep.code(403).send({ error: 'Local shells are disabled for your account. Connect to one of your SSH hosts instead.' }); }
     try { const p = panes.create({ kind: 'local', owner: a.user_id, label: String(req.body?.label || '').slice(0, 60), ...spawnFor(a) }); await audit(a.user_id, 'pane_open', p.id); return p.info(); }
     catch (e) { return rep.code(429).send({ error: e.message }); }
   });
-  app.delete('/api/panes/:id', async (req, rep) => { const a = await authed(req); if (!a) return rep.code(401).send({}); const ok = httpOnly ? await closeSession(db, a, req.params.id) : panes.close(req.params.id, a.user_id); if (ok) await audit(a.user_id, 'pane_close', req.params.id); return { ok }; });
+  app.delete('/api/panes/:id', async (req, rep) => { const a = await authed(req); if (!a) return rep.code(401).send({}); const ok = panes.close(req.params.id, a.user_id); if (ok) await audit(a.user_id, 'pane_close', req.params.id); return { ok }; });
 
   // --- WebSocket: attach to a pane (snapshot first, then live), input & resize.
   app.get('/ws/:id', { websocket: true }, async (socket, req) => {
     if (req.headers.origin !== origin) return socket.close(4403, 'bad origin');
     const a = await authed(req); if (!a) return socket.close(4401, 'unauthenticated');
-    if (httpOnly) return attachSession(socket, req.params.id, a, { db, vault, audit, resolve: app.resolveSshHost });
     const p = panes.get(req.params.id, a.user_id); if (!p) return socket.close(4404, 'no such pane');
     const client = { send: (m) => socket.readyState === 1 && socket.send(JSON.stringify(m)), size: null, at: 0 };
     client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited });
@@ -126,11 +124,10 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
   registerExtra(app, { db, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   const hub = makeHub();
   registerAgents(app, { db, authed, audit, throttled, fail, clearFail, hub, limitFor: (a) => (PLANS[a.plan] || PLANS.free).connectors });
-  if (httpOnly || ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh, serverless: httpOnly });
+  if (ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh });
   registerFeatures(app, { db, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   registerContact(app, { db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {
-    const { default: fastifyStatic } = await import('@fastify/static');
     // Caching: hashed build files and versioned icons never change (cache for a year); everything else, including the manifest, service worker and pages, must be re-checked
     // every time so that a new icon or name reaches installed apps instead of a stale cached copy.
     await app.register(fastifyStatic, { root: staticDir, index: false, cacheControl: false, setHeaders: (res, path) => {
@@ -153,39 +150,4 @@ export async function build({ dbPath, httpOnly = false, setupToken, masterKey, o
   app.decorate('db', db); app.decorate('panes', panes);
   app.decorate('createInvite', async (email, ttlMs = 48 * 3600e3) => { const tok = randomBytes(24).toString('base64url'); await db.prepare('INSERT INTO invites VALUES(?,?,?,0)').run(sha256(tok), email.toLowerCase(), now() + ttlMs); return tok; });
   return app;
-}
-
-// Vercel imports this module directly. Share startup across concurrent requests
-// in one instance and let the platform own the HTTP listener.
-let apiReady;
-async function startApi() {
-  const env = process.env;
-  if (!env.KESTREL_ORIGIN) throw new Error('KESTREL_ORIGIN required');
-  const localTest = env.VERCEL !== '1' && env.KESTREL_DB === ':memory:';
-  if (!localTest && !(env.KESTREL_DATABASE_URL || env.DATABASE_URL))
-    throw new Error('Set KESTREL_DATABASE_URL or DATABASE_URL for PostgreSQL on Vercel');
-  const api = await build({
-    httpOnly: true,
-    dbPath: env.KESTREL_DB,
-    origin: env.KESTREL_ORIGIN,
-    masterKey: env.KESTREL_MASTER_KEY,
-    cookieDomain: env.KESTREL_COOKIE_DOMAIN || '',
-    setupToken: env.KESTREL_SETUP_TOKEN,
-    contactWebhook: env.KESTREL_CONTACT_WEBHOOK || '',
-  });
-  await api.ready();
-  return api.server;
-}
-
-export function getApiServer() {
-  apiReady ??= startApi().catch(error => {
-    apiReady = undefined;
-    throw error;
-  });
-  return apiReady;
-}
-
-export default async function handler(req, res) {
-  const server = await getApiServer();
-  server.emit('request', req, res);
 }
