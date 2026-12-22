@@ -7,7 +7,7 @@ const KINDS = ['access', 'pro', 'team', 'enterprise', 'question'];
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
 const EMAIL = /^[^\s@<>()[\]\\,;:]+@[^\s@<>()[\]\\,;:]+\.[a-z]{2,}$/i;
 
-export function registerContact(app, { db, authed, audit, throttled, fail, webhook }) {
+export function registerContact(app, { mail, origin, db, authed, audit, throttled, fail, webhook }) {
   const now = () => Date.now();
   const adminOnly = async (req, rep) => { const a = await authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } if (a.role !== 'admin') { rep.code(403).send({ error: 'forbidden' }); return null; } return a; };
 
@@ -27,6 +27,7 @@ export function registerContact(app, { db, authed, audit, throttled, fail, webho
     await db.prepare('INSERT INTO inquiries(id,created_at,name,email,company,kind,seats,country,message,source,user_id,status,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, now(), name, email, company, kind, seats, country, message, a ? 'app' : 'web', a?.user_id ?? null, 'new', '');
     await audit(a?.user_id ?? null, 'inquiry', kind);
     if (webhook) { try { const text = `New Linger request (${kind}) from ${name} <${email}>${company ? ' at ' + company : ''}${seats ? ', ' + seats + ' seats' : ''}: ${message.slice(0, 300)}`; fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, content: text }), signal: AbortSignal.timeout(5000) }).catch(() => {}); } catch { /* webhook is best-effort */ } }
+    if (mail.support) mail.send(mail.support, `New Linger request (${kind}) from ${name}`, [`${name} <${email}>${company ? ', ' + company : ''}${seats ? ', ' + seats + ' seats' : ''}`, message, `Open it: ${origin}/admin/contacts`]);
     return { ok: true };
   });
 
@@ -66,5 +67,5 @@ export function registerContact(app, { db, authed, audit, throttled, fail, webho
   app.get('/api/account/usage', async (req, rep) => { const a = await authed(req); if (!a) return rep.code(401).send({ error: 'unauthenticated' });
     const p = PLANS[a.plan] || PLANS.free; const c = async (q) => (await db.prepare(q).get(a.user_id)).n;
     return { plan: a.plan, limits: { hosts: p.sshProfiles, sessions: p.panes, snippets: p.snippets, shares: p.shares, connectionsPerHour: p.sshPerHour },
-      used: { hosts: await c('SELECT count(*) n FROM ssh_profiles WHERE user_id=?'), snippets: await c('SELECT count(*) n FROM snippets WHERE user_id=?'), shares: (await db.prepare('SELECT count(*) n FROM shares WHERE user_id=? AND expires_at>?').get(a.user_id, now())).n } }; });
+      used: { hosts: await c('SELECT count(*) n FROM ssh_profiles WHERE user_id=? AND org_id IS NULL'), snippets: await c('SELECT count(*) n FROM snippets WHERE user_id=? AND org_id IS NULL'), shares: (await db.prepare('SELECT count(*) n FROM shares WHERE user_id=? AND expires_at>?').get(a.user_id, now())).n } }; });
 }

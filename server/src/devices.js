@@ -18,7 +18,7 @@ export const bearer = (req) => /^Bearer (lga_[A-Za-z0-9_-]{43})$/.exec(req.heade
 
 export function makeDevices({ db }) {
   const tickets = new Map(), sockets = new Map(), computers = new Map(); // ticket -> {row, exp} · device id -> Set<socket> · device id -> {ws, peers, next}
-  const SELECT = 'SELECT d.id device_id, d.name device_name, d.platform, d.sharing, d.last_seen, d.expires_at, d.token_hash th, u.id user_id, u.role, u.disabled, u.email, u.plan FROM app_devices d JOIN users u ON u.id=d.user_id WHERE ';
+  const SELECT = 'SELECT d.id device_id, d.name device_name, d.platform, d.sharing, d.last_seen, d.expires_at, d.token_hash th, u.id user_id, u.role, u.disabled, u.email, u.plan, u.plan_until FROM app_devices d JOIN users u ON u.id=d.user_id WHERE ';
   // Apps act as an ordinary user, even for admins: the admin area needs a browser session. They never get a shell on the Linger server either.
   const usable = (r) => (r && !r.disabled && r.expires_at > now() ? { ...r, role: 'user', local_shell: 0 } : null);
   return {

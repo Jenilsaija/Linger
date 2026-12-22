@@ -145,3 +145,44 @@ CREATE TABLE IF NOT EXISTS app_devices (
 );
 
 CREATE INDEX IF NOT EXISTS app_devices_user ON app_devices(user_id);
+
+CREATE TABLE IF NOT EXISTS recovery_codes (
+    code_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at BIGINT NOT NULL,
+    used_at BIGINT
+);
+
+CREATE INDEX IF NOT EXISTS recovery_codes_user ON recovery_codes(user_id);
+
+CREATE TABLE IF NOT EXISTS orgs (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    owner_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    require_passkey INTEGER NOT NULL DEFAULT 0,
+    created_at BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS org_members (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    joined_at BIGINT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS org_members_org ON org_members(org_id);
+
+CREATE TABLE IF NOT EXISTS org_invites (
+    token_hash TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
+    email TEXT NOT NULL,
+    role TEXT NOT NULL,
+    expires_at BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS push_tokens (
+    device_id TEXT PRIMARY KEY REFERENCES app_devices(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    token TEXT NOT NULL,
+    created_at BIGINT NOT NULL
+);

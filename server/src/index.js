@@ -18,6 +18,8 @@ const app = await build({
   allowLocalShell: process.env.KESTREL_ALLOW_LOCAL_SHELL === 'yes', // default OFF: no shell on this server for anyone
   localShellDefault: process.env.KESTREL_LOCAL_SHELL_DEFAULT === 'yes', // new accounts: SSH-only unless an admin grants a local shell
   contactWebhook: process.env.KESTREL_CONTACT_WEBHOOK || '', // optional https URL pinged when someone asks about a plan
+  mail: { url: process.env.KESTREL_SMTP_URL || '', from: process.env.KESTREL_MAIL_FROM || '', support: process.env.KESTREL_SUPPORT_EMAIL || '' }, // smtps://user:password@host:465
+  push: { fcmFile: process.env.KESTREL_FCM_FILE || '', apnsKeyFile: process.env.KESTREL_APNS_KEY_FILE || '', apnsKeyId: process.env.KESTREL_APNS_KEY_ID || '', apnsTeamId: process.env.KESTREL_APNS_TEAM_ID || '' },
   dbPath: process.env.KESTREL_DB || `${dataDir}/kestrel.db`, masterKey: process.env.KESTREL_MASTER_KEY, origin,
   staticDir: fileURLToPath(new URL('../../client/dist', import.meta.url)),
   ssh: { dataDir, bwrap, sandboxed: !unsafe, allowPrivate: process.env.KESTREL_SSH_ALLOW_PRIVATE === 'yes' },

@@ -5,6 +5,14 @@ import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:
 const postgresSchema = readFileSync(new URL('../init.sql', import.meta.url), 'utf8');
 const sqliteSchema = postgresSchema.replace('BIGSERIAL PRIMARY KEY', 'INTEGER PRIMARY KEY AUTOINCREMENT');
 
+// Columns added after the first release. CREATE TABLE IF NOT EXISTS does not change an existing table, so both databases get them here.
+const COLUMNS = [
+  ['users', 'plan_until BIGINT'], ['users', "plan_note TEXT NOT NULL DEFAULT ''"], ['users', 'plan_notice INTEGER NOT NULL DEFAULT 0'], ['users', 'seats INTEGER NOT NULL DEFAULT 0'],
+  ['ssh_profiles', 'org_id TEXT'], ['ssh_profiles', "proto TEXT NOT NULL DEFAULT 'ssh'"], ['ssh_profiles', "domain TEXT NOT NULL DEFAULT ''"], ['ssh_profiles', "cert_pin TEXT NOT NULL DEFAULT ''"],
+  ['snippets', 'org_id TEXT'], ['audit', 'org_id TEXT'],
+];
+const INDEXES = ['CREATE INDEX IF NOT EXISTS ssh_profiles_org ON ssh_profiles(org_id)', 'CREATE INDEX IF NOT EXISTS snippets_org ON snippets(org_id)', 'CREATE INDEX IF NOT EXISTS audit_org ON audit(org_id)', 'CREATE INDEX IF NOT EXISTS audit_user ON audit(user_id)'];
+
 export async function openDb(path, url = process.env.KESTREL_DATABASE_URL || process.env.DATABASE_URL) {
   if (url) return openPostgres(url);
   const db = new Database(path);
@@ -16,6 +24,9 @@ export async function openDb(path, url = process.env.KESTREL_DATABASE_URL || pro
   let addedLocal = false; try { db.exec('ALTER TABLE users ADD COLUMN local_shell INTEGER NOT NULL DEFAULT 0'); addedLocal = true; } catch {}
   if (addedLocal) db.exec("UPDATE users SET local_shell=1 WHERE role='admin'");
   for (const ddl of ["ALTER TABLE ssh_profiles ADD COLUMN grp TEXT NOT NULL DEFAULT ''", 'ALTER TABLE ssh_profiles ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0', "ALTER TABLE ssh_profiles ADD COLUMN theme TEXT NOT NULL DEFAULT ''", "ALTER TABLE ssh_profiles ADD COLUMN via TEXT NOT NULL DEFAULT ''"]) { try { db.exec(ddl); } catch {} }
+  const has = (t, c) => db.prepare(`SELECT 1 FROM pragma_table_info('${t}') WHERE name=?`).get(c);
+  for (const [t, c] of COLUMNS) if (!has(t, c.split(' ')[0])) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`);
+  for (const ddl of INDEXES) db.exec(ddl);
   db.batch = db.transaction(statements => {
     for (const [query, ...args] of statements) db.prepare(query).run(...args);
   });
@@ -38,6 +49,8 @@ async function openPostgres(url) {
   try {
     await sql.begin(async tx => {
       for (const ddl of postgresSchema.split(';')) if (ddl.trim()) await tx.unsafe(ddl);
+      for (const [t, c] of COLUMNS) await tx.unsafe(`ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS ${c}`);
+      for (const ddl of INDEXES) await tx.unsafe(ddl);
     });
   } catch (error) {
     await sql.end();

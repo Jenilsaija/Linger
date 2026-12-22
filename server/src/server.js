@@ -16,21 +16,32 @@ import { makeHub, registerAgents } from './agents.js';
 import { makeDevices, registerDevices, bearer, isAppOrigin } from './devices.js';
 import { PLANS } from './sandbox.js';
 import argon2 from 'argon2';
+import { makePlans } from './plans.js';
+import { makeMail } from './mail.js';
+import { makeRecovery } from './recovery.js';
+import { registerTeams } from './teams.js';
+import { startUpkeep } from './upkeep.js';
+import { registerRdp } from './rdp.js';
+import { makePush, registerPush } from './push.js';
+import { readFileSync } from 'node:fs';
 
 const now = () => Date.now();
 const SESSION_MS = 12 * 3600e3;
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager }) {
+export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, mail: mailOptions, push: pushOptions }) {
   // Hard switch: with allowLocalShell=false NOBODY (admins included) can open a shell on the Linger host; only SSH panes exist.
   const canLocal = (a) => allowLocalShell && !!a.local_shell;
   const db = await openDb(dbPath), vault = makeVault(masterKey), panes = paneManager || new PaneManager();
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024, trustProxy: true });
   await app.register(cookie); await app.register(websocket, { options: { maxPayload: 1 << 20 } });
-  const audit = async (user_id, event, detail = '') => await db.prepare('INSERT INTO audit(ts,user_id,event,detail) VALUES(?,?,?,?)').run(now(), user_id, event, detail);
+  const audit = async (user_id, event, detail = '', org_id = null) => await db.prepare('INSERT INTO audit(ts,user_id,event,detail,org_id) VALUES(?,?,?,?,?)').run(now(), user_id, event, detail, org_id);
+  const plans = makePlans({ db }), mail = makeMail(mailOptions), recovery = makeRecovery({ db });
+  const verifyTotp = (token, secret) => /^\d{6}$/.test(String(token)) && verifySync({ token: String(token), secret }).valid;
 
   app.addHook('onSend', async (req, rep) => {
     rep.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
-    rep.header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
+    rep.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
     rep.header('X-Content-Type-Options', 'nosniff'); rep.header('Referrer-Policy', 'no-referrer'); if (!rep.getHeader('Cache-Control')) rep.header('Cache-Control', 'no-store'); // API answers stay no-store; static files set their own policy
   });
   // The mobile app's pages come from its own fixed origin. It may call the API with its token; it is never allowed to send cookies.
@@ -58,10 +69,11 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     rep.setCookie('kst', tok, { httpOnly: true, secure: origin.startsWith('https'), sameSite: 'strict', path: '/', maxAge: SESSION_MS / 1000 });
   }
   const devices = makeDevices({ db });
-  async function authed(req) {
+  const authed = async (req) => plans.enrich(await identify(req));
+  async function identify(req) {
     if (req.headers.authorization) { const tok = bearer(req); return tok ? devices.byToken(tok) : null; } // a request with a token never falls back to the cookie
     const t = req.cookies?.kst; if (!t) return null;
-    const s = await db.prepare('SELECT s.user_id, s.expires_at, u.role, u.disabled, u.email, u.plan, u.local_shell FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?').get(sha256(t));
+    const s = await db.prepare('SELECT s.user_id, s.expires_at, u.role, u.disabled, u.email, u.plan, u.plan_until, u.local_shell FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?').get(sha256(t));
     return s && s.expires_at > now() && !s.disabled ? { ...s, th: sha256(t) } : null;
   }
 
@@ -76,28 +88,44 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   app.post('/api/signup/finish', async (req, rep) => {
     const { invite, secret, code } = req.body || {};
     const inv = typeof invite === 'string' && await db.prepare('SELECT * FROM invites WHERE token_hash=? AND used=0 AND expires_at>?').get(sha256(invite), now());
-    if (!inv || typeof secret !== 'string' || !verifySync({ token: String(code), secret }).valid) return rep.code(400).send({ error: 'invalid' });
+    if (!inv || typeof secret !== 'string' || !verifyTotp(code, secret)) return rep.code(400).send({ error: 'invalid' });
     const id = randomUUID();
+    if (await db.prepare('SELECT 1 FROM users WHERE email=?').get(inv.email)) return rep.code(409).send({ error: 'that email already has an account; sign in instead' });
     await db.batch([
       ['INSERT INTO users(id,email,totp_enc,role,created_at,local_shell) VALUES(?,?,?,?,?,?)', id, inv.email, vault.seal(secret), 'user', now(), localShellDefault ? 1 : 0],
       ['UPDATE invites SET used=1 WHERE token_hash=?', inv.token_hash],
     ]);
-    await audit(id, 'signup'); await newSession(id, req.headers['user-agent'], rep); return { ok: true };
+    await audit(id, 'signup'); const team = await teams.join({ id, email: inv.email }, invite); await newSession(id, req.headers['user-agent'], rep);
+    return { ok: true, team: team?.name || null, recoveryCodes: await recovery.create(id) }; // shown once
   });
   // Checks email + authenticator code (+ password when set). Answers the request itself when it fails.
   async function checkLogin(req, rep) {
     const { email, code, password } = req.body || {}; const key = `${req.ip}|${String(email).toLowerCase()}`;
     if (await throttled(key)) { rep.code(429).send({ error: 'too many attempts' }); return null; }
     const u = await db.prepare('SELECT * FROM users WHERE email=? AND disabled=0').get(String(email).toLowerCase());
-    const totpOk = u && verifySync({ token: String(code), secret: vault.open(u.totp_enc) }).valid;
-    const pwOk = !u?.password_hash || (typeof password === 'string' && password.length <= 200 && await argon2.verify(u.password_hash, password).catch(() => false));
-    const ok = totpOk && pwOk;
+        const pwOk = !u?.password_hash || (typeof password === 'string' && password.length <= 200 && await argon2.verify(u.password_hash, password).catch(() => false));
+    // The password comes first, so a wrong one never uses up a recovery code.
+    const ok = !!u && pwOk && (verifyTotp(code, vault.open(u.totp_enc)) || await usedRecovery(u, code));
     if (!ok) { await fail(key); await audit(u?.id ?? null, 'login_fail', req.ip); rep.code(401).send({ error: 'invalid credentials' }); return null; }
+    await clearFail(key); return u;
+  }
+  async function usedRecovery(u, code) {
+    if (!await recovery.use(u.id, code)) return false; const left = await recovery.left(u.id);
+    await audit(u.id, 'recovery_code_used', `${left} left`);
+    await mail.send(u.email, 'A recovery code was used on your Linger account', [`Someone used one of your recovery codes. ${left} ${left === 1 ? 'is' : 'are'} left.`, `If this was you, replace your authenticator and make new codes: ${origin}/account`, 'If it was not you, use another recovery code to sign in now, sign out all devices and replace your authenticator.']);
+    return true;
+  }
+  // Every sensitive change asks for the current authenticator code, or one recovery code.
+  async function reauth(a, code, rep) {
+    const key = 'acct|' + a.user_id;
+    if (await throttled(key)) { rep.code(429).send({ error: 'too many attempts, try later' }); return null; }
+    const u = await db.prepare('SELECT * FROM users WHERE id=?').get(a.user_id);
+    if (!u || !(verifyTotp(code, vault.open(u.totp_enc)) || await usedRecovery(u, code))) { await fail(key); await audit(a.user_id, 'reauth_fail'); rep.code(401).send({ error: 'authenticator code is incorrect' }); return null; }
     await clearFail(key); return u;
   }
   app.post('/api/login', async (req, rep) => { const u = await checkLogin(req, rep); if (!u) return; await audit(u.id, 'login', req.ip); await newSession(u.id, req.headers['user-agent'], rep); return { ok: true }; });
   app.post('/api/logout', async (req, rep) => { const t = req.cookies?.kst; if (t) await db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha256(t)); rep.clearCookie('kst', { path: '/' }); return { ok: true }; });
-  app.get('/api/me', async (req, rep) => { const a = await authed(req); return a ? { email: a.email, role: a.role, plan: a.plan, localShell: canLocal(a) } : rep.code(401).send({ error: 'unauthenticated' }); });
+  app.get('/api/me', async (req, rep) => { const a = await authed(req); return a ? { email: a.email, role: a.role, plan: a.plan, localShell: canLocal(a), team: a.org ? { name: a.org.name, role: a.org.role, active: a.org.active } : null } : rep.code(401).send({ error: 'unauthenticated' }); });
 
   app.get('/api/panes', async (req, rep) => { const a = await authed(req); return a ? panes.list(a.user_id) : rep.code(401).send({}); });
   app.post('/api/panes', async (req, rep) => {
@@ -129,13 +157,21 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     socket.on('close', () => { p.clients.delete(client); if (p.active === client) p.active = null; reconcileSize(p); });
   });
 
+  app.get('/api/version', async () => ({ version: VERSION, api: 1, features: { teams: true, rdp: !!ssh, email: mail.on, push: push.on } }));
+  // Things that must stop when someone loses access to a team's shared hosts.
+  const cutters = []; const cutAccess = async (userId, orgId) => { for (const f of cutters) await f(userId, orgId); };
+  cutters.push(async (userId, orgId) => { const shared = new Set((await db.prepare('SELECT id FROM ssh_profiles WHERE org_id=?').all(orgId)).map((r) => r.id)); for (const p of [...panes.panes.values()]) if (p.owner === userId && shared.has(p.profile)) panes.close(p.id, userId); });
+  const push = makePush(app, { db, authed, panes, ...pushOptions });
+  registerPush(app, { db, authed, push });
+  const teams = registerTeams(app, { db, authed, audit, reauth, mail, origin, plans, cutAccess });
+  startUpkeep(app, { db, mail, audit, origin });
   registerDevices(app, { db, authed, audit, throttled, fail, clearFail, checkLogin, devices });
-  registerExtra(app, { db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
+  registerExtra(app, { reauth, recovery, mail, db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp });
   const hub = makeHub();
   registerAgents(app, { db, authed, audit, throttled, fail, clearFail, hub, limitFor: (a) => (PLANS[a.plan] || PLANS.free).connectors });
-  if (ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh });
-  registerFeatures(app, { db, devices, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
-  registerContact(app, { db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
+  if (ssh) { const { target } = registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh }); registerRdp(app, { db, authed, audit, devices, origin, target, cutters }); }
+  registerFeatures(app, { db, devices, authed, audit, origin, panes, dataDir: ssh?.dataDir, reauth, teams });
+  registerContact(app, { mail, origin, db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {
     // Caching: hashed build files and versioned icons never change (cache for a year); everything else, including the manifest, service worker and pages, must be re-checked
     // every time so that a new icon or name reaches installed apps instead of a stale cached copy.
@@ -150,7 +186,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
       return rep.sendFile('contacts.html');
     });
     app.get('/app', (req, rep) => rep.sendFile('app.html'));
-    for (const [route, file] of [['/', 'index.html'], ['/pricing', 'pricing.html'], ['/install', 'install.html'], ['/docs', 'docs.html'], ['/security', 'security.html'], ['/privacy', 'privacy.html'], ['/admin', 'admin.html'], ['/account', 'account.html'], ['/ssh', 'ssh.html'], ['/snippets', 'snippets.html'], ['/contact', 'contact.html']]
+    for (const [route, file] of [['/', 'index.html'], ['/pricing', 'pricing.html'], ['/install', 'install.html'], ['/docs', 'docs.html'], ['/security', 'security.html'], ['/privacy', 'privacy.html'], ['/admin', 'admin.html'], ['/account', 'account.html'], ['/ssh', 'ssh.html'], ['/snippets', 'snippets.html'], ['/team', 'team.html'], ['/rdp', 'rdp.html'], ['/contact', 'contact.html']]
   ) app.get(route, (req, rep) => rep.sendFile(file));
     app.get('/s/:token', (req, rep) => rep.header('X-Robots-Tag', 'noindex, nofollow').sendFile('share.html'));
     app.get('/healthz', async () => ({ ok: true }));
