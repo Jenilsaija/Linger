@@ -18,7 +18,9 @@ explains the warnings. To host Linger yourself, see [`deploy/README.md`](deploy/
 
 - **Persistent sessions.** Shells live in a separate session host (`server/src/ptyd.js`), so deploying the web
   server never ends a session. Screen and scrollback are restored when you reattach.
-- **SSH only.** Users connect to servers they own. There is no shell on the Linger host for anyone, admins included.
+- **Your own servers.** Users connect over SSH or RDP to machines they own. There is no shell on the Linger host for anyone, admins included.
+- **Windows desktops (RDP)** in the browser and the apps. The Windows password is never stored.
+- **Teams:** shared servers without sharing keys, roles, instant removal, activity log.
 - **Hosts, groups, favourites, per-host themes**, import from `~/.ssh/config`, snippets, command palette.
 - **Phone layout** with a session switcher, bottom tabs, sheets and an Esc/Tab/Ctrl key row that keeps the keyboard open.
 - **Alerts** for the terminal bell, "looks finished" and "session ended"; **copy on select**; read-only share links.

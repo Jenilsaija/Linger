@@ -1,7 +1,7 @@
 {
   "name": "linger-desktop",
   "productName": "Linger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Linger for desktop: local shells and direct SSH to your own network, with the same terminal UI.",
   "main": "main.js",
   "license": "AGPL-3.0-only",

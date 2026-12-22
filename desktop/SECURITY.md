@@ -4,15 +4,16 @@ Goal: let you open local shells and SSH to machines on your own network from the
 
 ## What the app can do
 - Start local shells that it detected itself, and `ssh` sessions for hosts you saved.
+- Show Windows desktops (RDP) you saved, straight from this computer or through your Linger server.
 - Open your Linger website in a separate window.
 - If you sign in: use your cloud sessions, and terminals on your other computers that you shared.
 - **Only if you turn it on:** let devices you approve use the terminals on this computer ("Share this computer", below).
 
-It never opens a listening network port, has no telemetry and no auto-update channel that could be hijacked (updates are installed by you). It keeps running in the tray after you close the window while terminals are open or sharing is on; Quit ends it.
+It has no telemetry and opens no port to the network. While you use a Windows desktop it listens on this computer only (`127.0.0.1`), as described below. Once a day it asks GitHub for the list of releases (you can turn this off); an update is installed only after you agree. It keeps running in the tray after you close the window while terminals are open or sharing is on; Quit ends it.
 
 ## Layers
 1. **Two windows, two trust levels.**
-   - The *terminal window* shows UI that is bundled inside the app and served from a private `app://` scheme. Its network access is blocked outright (every non-`app:` request is cancelled), so even a bug in the UI code cannot send data out or load remote code.
+   - The *terminal window* shows UI that is bundled inside the app and served from a private `app://` scheme. Its network access is blocked (every non-`app:` request is cancelled, except the one local socket for Windows desktops), so even a bug in the UI code cannot send data out or load remote code.
    - The *cloud window* shows your Linger website. It has **no bridge to the computer** (no preload, no IPC), its own storage, permissions limited to clipboard write and notifications, and navigation locked to your site's origin. A compromised website therefore cannot start a local shell.
    - Signing in, cloud sessions and sharing run in the main process (`src/cloud.js`), over HTTPS and WSS to your Linger address only. The terminal window still has no network access: it only receives session ids and text.
 2. **No Node in the UI.** `sandbox`, `contextIsolation`, `nodeIntegration: false`, `webviewTag: false`, `webSecurity`, no devtools in packaged builds, and a strict CSP (`default-src 'none'`, scripts only from the app itself).
@@ -38,6 +39,16 @@ This gives another device the ability to run commands as you, on this computer. 
 **This protocol is our own combination of standard parts and has not been reviewed by an outside expert. Get that review before offering it to customers.**
 
 An approved phone is as powerful as your keyboard. If you lose it, remove it here or sign it out from your account page.
+
+## Windows desktops
+- The RDP client is WebAssembly inside the sandboxed window, so a hostile RDP server attacks a sandbox and not the main process.
+- Its only way out is a WebSocket to the app itself on `127.0.0.1`. That socket needs the app's own origin, a random path made at every start, and a ticket that works once and names a host you saved. Websites and other programs cannot use it.
+- You type the Windows password each time. With Network Level Authentication it is encrypted for that PC. Without it you are warned first.
+- The PC's certificate is remembered at the first connection and a different one is refused. The first connection itself is trusted without a check, so make it on a network you trust.
+- The clipboard is shared only after you turn it on for that connection.
+
+## Updates
+Downloads come from this project's GitHub releases over HTTPS and are checked against the checksum published there. Until the installers are code-signed, that means trusting the GitHub account: someone who took it over could publish a bad update.
 
 ## What this does not protect against
 - Malware already running as you: it can read your files and processes regardless of this app.

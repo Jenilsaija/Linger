@@ -37,4 +37,6 @@ Cloud sessions, the phone apps and **My computers** need a Linger server. To run
 ## Known limits
 
 - **My computers has not had an outside security review.** It is off by default.
-- No automatic updates, push notifications, RDP or team features yet.
+- **Windows desktops (RDP) are new.** Sound, file transfer and printing are not supported, and it has not been tried on real phones.
+- Phone notifications are off in these files: they need the publisher's Google and Apple accounts.
+- Only the Windows installer and the AppImage can update themselves. Others show a link.

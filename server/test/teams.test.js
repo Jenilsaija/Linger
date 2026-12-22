@@ -16,10 +16,13 @@ import { parseRequest, reply } from '../src/rdcleanpath.js';
 
 delete process.env.DATABASE_URL; delete process.env.KESTREL_DATABASE_URL;
 const origin = 'https://example.org', DAY = 86400e3;
+// With TEST_DATABASE_URL every test runs on PostgreSQL, in a schema of its own.
+const PG = process.env.TEST_DATABASE_URL;
+async function schema(t) { const { default: postgres } = await import('postgres'); const sql = postgres(PG), name = 't_' + randomBytes(6).toString('hex'); await sql.unsafe(`CREATE SCHEMA ${name}`); t.after(async () => { await sql.unsafe(`DROP SCHEMA ${name} CASCADE`); await sql.end(); }); process.env.KESTREL_DATABASE_URL = `${PG}${PG.includes('?') ? '&' : '?'}search_path=${name}`; }
 
 async function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), 'linger-')), sent = [], pushed = [];
-  const masterKey = randomBytes(32).toString('base64');
+  const masterKey = randomBytes(32).toString('base64'); if (PG) await schema(t);
   const app = await build({ dbPath: ':memory:', origin, masterKey, ssh: { dataDir: dir, bwrap: '', sandboxed: false, allowPrivate: true }, mail: { from: 'linger@example.org', transport: { sendMail: async (m) => { sent.push(m); } } }, push: { every: 50, senders: { fcm: async (token, n) => { pushed.push({ token, ...n }); } } } });
   t.after(async () => { await app.close(); rmSync(dir, { recursive: true, force: true }); });
   const vault = makeVault(masterKey);

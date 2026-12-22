@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 (preview)
+
+- **Windows desktops (RDP)** on the website, in the desktop app (also straight to your own network) and in the phone apps.
+- **Teams:** invitations, owner, admin and member roles, shared servers and snippets, activity log with CSV export, and an
+  option to require passkeys. Removing someone ends their sessions on shared servers at once.
+- **Recovery codes** for a lost authenticator.
+- **Plans have an end date**, email reminders, 7 days of grace, and a return to Free that deletes nothing.
+- **Email** for invitations, reminders and security changes (needs an SMTP service).
+- **Phone apps:** SSH straight from the phone, account deletion, and notifications (need Firebase and Apple accounts).
+- **Desktop app:** looks for updates. The Windows installer and the AppImage can install them.
+- Upgrading: run the installer again. The database is extended automatically.
+
 ## 0.2.0 (preview)
 
 - **Desktop app** for Windows, macOS and Linux: local terminals, direct SSH and cloud sessions in one window. Terminals

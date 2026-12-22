@@ -35,7 +35,8 @@ People pay for the hosted version because we run it, back it up, secure it and s
 **Good already:** persistent sessions, passkeys and authenticator sign-in, encrypted SSH keys, sandboxed SSH, host-key
 pinning, audit log, plan limits, data export, account deletion, contact form with admin inbox, published prices.
 
-**What stops us from charging money today:**
+**Gaps found at the start** (sections 4 and 8 show what has been fixed since):
+
 
 | Gap | Why it matters |
 |---|---|
@@ -62,10 +63,10 @@ Prices are the ones already on the pricing page.
 | Open sessions | 2 | 8 | 20 |
 | Connectors to private networks | 1 | 5 | 20 |
 | Support | Docs | Email | Priority email |
-| Shared hosts, roles, team audit log | No | No | **Phase 7** |
-| RDP desktops | Limits and price to be decided in phase 6 | | |
+| Shared hosts, roles, team activity log | No | No | Yes |
+| RDP desktops | Yes | Yes | Yes |
 
-- Until phase 7, tell Team customers plainly that shared features are not ready, or sell them Pro seats **(proposed)**.
+- RDP counts towards open sessions for now. Measure its traffic before deciding on separate limits or a price.
 - Self-hosted Linger has no paid feature locks; hosted customers pay for the service **(proposed)**.
 
 ### Selling without a payment provider
@@ -221,7 +222,8 @@ features. Check both projects' current state and licenses at that point.
 - [ ] Split `client/src/main.js` into core, session types and transports (section 7).
 - [x] Sign-in per device that can be revoked, with tokens in the system keystore.
 - [ ] Versioned API.
-- [ ] Protocol field on hosts; versioned session messages.
+- [x] Protocol field on hosts.
+- [ ] Versioned session messages.
 - [ ] Session list that can hold cloud sessions, local shells and shells on **My computers**.
 
 **Done when:** web and desktop use the same terminal code against the same API.
@@ -231,7 +233,8 @@ features. Check both projects' current state and licenses at that point.
       this changes its two-window design.
 - [x] Cloud sessions in the same window as local terminals; background mode with a tray icon.
 - [x] **My computers**, first version: approval by code, end-to-end encryption, log, off switch. Outside review still needed.
-- [ ] Local shells tested on each system: PowerShell, Command Prompt, WSL, Git Bash, zsh, bash.
+- [x] Local shells tested on each system by CI: PowerShell, Command Prompt, Git Bash, zsh, bash. WSL still needs a real PC.
+- [x] Update check; the Windows installer and AppImage update themselves.
 - [ ] Signed installers for Windows, macOS and Linux, built automatically, with signed updates.
 
 **Done when:** installers install without warnings and update themselves on all three systems, and one PC can open a
@@ -240,35 +243,39 @@ terminal on another through My computers.
 ### Phase 4: Mobile apps (L)
 - [ ] Android first, then iOS from the same code; phone and tablet layouts.
 - [x] Code written, needs testing on real phones: My computers, basic Android shell, key row, reconnect, biometric unlock.
-- [ ] Push alerts, account deletion inside the app.
+- [x] Direct SSH from the phone; account deletion inside the app.
+- [ ] Push alerts: code written, needs Firebase and Apple accounts.
 - [ ] Check store rules on mentioning paid plans, and AGPL terms for App Store distribution, before submitting.
 
 **Done when:** both store apps are approved, and a phone can start PowerShell on a Windows PC, disconnect and resume it.
 
 ### Phase 5: Paid launch (M), invite-only
 - [ ] Larger server, staging server, PostgreSQL, numbered migrations; load test and a set limit on accounts.
-- [ ] Email sending, recovery codes, error tracking, status page.
-- [ ] Plan end dates, invoice notes, reminders, grace period, automatic return to Free.
-- [ ] Turn a contact request into an invite with one click; first-run guide.
+- [x] Email sending (needs an SMTP service) and recovery codes.
+- [ ] Error tracking, status page.
+- [x] Plan end dates, invoice notes, reminders, grace period, automatic return to Free.
+- [x] Turn a contact request into an invite with one click.
+- [ ] First-run guide.
 - [ ] Terms, corrected privacy page, support and security addresses.
 
 **Done when:** 10 outside users are active weekly and at least 3 pay **(proposed)**.
 
 ### Phase 6: RDP (L)
-- [ ] Test option A on web, desktop and a mid-range Android phone; choose A or B.
-- [ ] Release on desktop and web first, then mobile.
-- [ ] Display scaling, clipboard, sound; file transfer later.
+- [x] Option A built for web, desktop and mobile (IronRDP). Still to try on a mid-range Android phone.
+- [x] Resizing and text clipboard.
+- [ ] Sound; file transfer later.
 - [ ] Measure traffic per session, then set plan limits and price.
 - [ ] Security review of the new connection path.
 
 **Done when:** a user can open a Windows PC on a private network from every Linger app.
 
 ### Phase 7: Real Team plan (L)
-- [ ] Organizations, member invites, and owner, admin and member roles.
-- [ ] Shared hosts (SSH and RDP) and snippets; members use a shared host without seeing its key or password where the
-      design allows it. RDP option A may not, because the app itself signs in.
-- [ ] Removing a member ends their sessions and access at once.
-- [ ] Team audit log with export; required passkeys; one invoice per team; single sign-on when asked for.
+- [x] Teams, member invites, and owner, admin and member roles.
+- [x] Shared hosts (SSH and RDP) and snippets. Members use a shared SSH host without seeing its key; for RDP each person
+      types a Windows password.
+- [x] Removing a member ends their sessions and access at once.
+- [x] Team activity log with export; required passkeys.
+- [ ] Single sign-on when asked for.
 
 **Done when:** 3 teams use it **(proposed)**, and an access-control test shows no data crossing between teams.
 

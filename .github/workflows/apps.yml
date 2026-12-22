@@ -31,6 +31,8 @@ jobs:
       - run: npm test
         working-directory: server
       - run: npm test
+        working-directory: client
+      - run: npm test
         working-directory: desktop
 
   server:
@@ -102,11 +104,35 @@ jobs:
         run: |
           npm install --no-save playwright-core
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a node test/smoke.mjs; else node test/smoke.mjs; fi
+      - name: Open a Windows desktop in the real app
+        if: runner.os == 'Windows'
+        working-directory: desktop
+        run: |
+          export RDP_USER=lingertest RDP_PASS="Aa1-$(openssl rand -hex 12)"; echo "::add-mask::$RDP_PASS"
+          powershell -Command '
+            $ErrorActionPreference = "Stop"
+            New-LocalUser -Name $env:RDP_USER -Password (ConvertTo-SecureString $env:RDP_PASS -AsPlainText -Force) | Out-Null
+            Add-LocalGroupMember -SID S-1-5-32-555 -Member $env:RDP_USER
+            Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" fDenyTSConnections 0
+            Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" UserAuthentication 1
+            Start-Service TermService
+            for ($i = 0; $i -lt 30; $i++) { if (Get-NetTCPConnection -LocalPort 3389 -State Listen -ErrorAction SilentlyContinue) { "Remote Desktop is on"; exit 0 }; Start-Sleep 1 }; "Remote Desktop did not start"; exit 1'
+          node test/rdp-smoke.mjs
+      - name: Open an xrdp desktop in the real app
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: |
+          sudo apt-get install -y -qq xrdp >/dev/null; sudo systemctl start xrdp || true; for i in $(seq 20); do ss -ltn | grep -q ':3389 ' && break; sleep 1; done; ss -ltn | grep 3389
+          RDP_USER=nobody RDP_PASS=nothing RDP_EXPECT_PLAIN=1 xvfb-run -a node test/rdp-smoke.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "screenshots-${{ matrix.name }}", path: desktop/smoke, if-no-files-found: ignore }
       - run: npx electron-builder --publish never
         working-directory: desktop
+      - name: Check the update information is there
+        if: runner.os != 'macOS'
+        working-directory: desktop/dist
+        run: ls -l latest*.yml; cat latest*.yml; grep -q sha512 latest*.yml
       - name: Check the packaged app opens a terminal
         working-directory: desktop/dist
         run: |
@@ -127,6 +153,9 @@ jobs:
             desktop/dist/Linger-*.deb
             desktop/dist/Linger-*.rpm
             desktop/dist/Linger-*.tar.gz
+            desktop/dist/Linger-*-setup.exe.blockmap
+            desktop/dist/latest.yml
+            desktop/dist/latest-linux*.yml
 
   android:
     needs: test
@@ -147,12 +176,14 @@ jobs:
         working-directory: mobile/android
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
           LINGER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           LINGER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/linger.jks"; export LINGER_KEYSTORE="$RUNNER_TEMP/linger.jks"
           else echo "::warning::No Android key is set, so this APK is signed with a temporary key."; fi
+          if [ -n "$GOOGLE_SERVICES" ]; then printf %s "$GOOGLE_SERVICES" > app/google-services.json; else echo "No Firebase settings: this APK has no notifications."; fi
           chmod +x gradlew; ./gradlew assembleRelease lintRelease --no-daemon
           V=$(node -p "require('../package.json').version")
           mkdir -p out; cp app/build/outputs/apk/release/app-release.apk "out/Linger-$V-android.apk"

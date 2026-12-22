@@ -47,3 +47,29 @@ as `kestrel.db` (owned by `linger`), and start `linger`.
 Settings are in `/etc/linger.env`; restart `linger` after a change. The `KESTREL_` names come from the project's first
 working title. Changing `KESTREL_ORIGIN` to a new address means everyone must add their passkeys again. Users join by admin
 invite only.
+
+### Email (recommended)
+
+Without these, Linger still works, and admins copy invitation links by hand. Any SMTP service will do.
+
+    KESTREL_SMTP_URL=smtps://user:password@smtp.example.com:465
+    KESTREL_MAIL_FROM=Linger <linger@example.com>
+    KESTREL_SUPPORT_EMAIL=you@example.com        # where contact requests go
+
+Linger emails invitations, security changes, and reminders 14 and 3 days before a plan ends.
+
+### Selling plans by hand
+
+On the admin page, set a person's plan, its last day and a note such as the invoice number. For a Team plan also set the
+seats (at least 3). After the last day the plan stays for 7 more days, then the account returns to Free. Nothing is deleted.
+
+### Phone notifications
+
+These need accounts with Google and Apple, and phone apps built with your settings.
+
+- **Android:** create a Firebase project with an app called `in.sparktac.linger`. Put its `google-services.json` in the GitHub
+  secret `GOOGLE_SERVICES_JSON`, and a service account key on the server: `KESTREL_FCM_FILE=/etc/linger-fcm.json`.
+- **iPhone:** sign the app with the Push Notifications capability, create an APNs key, and set `KESTREL_APNS_KEY_FILE`,
+  `KESTREL_APNS_KEY_ID` and `KESTREL_APNS_TEAM_ID`.
+
+The key files must be readable by the `linger` user only.
