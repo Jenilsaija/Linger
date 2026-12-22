@@ -49,6 +49,7 @@ export function makePush(app, { db, authed, panes, fcmFile = '', apnsKeyFile = '
 }
 
 export function registerPush(app, { db, authed, push }) {
+  app.get('/api/app/push', async (req, rep) => { const a = await authed(req); if (!a?.device_id) return rep.code(401).send({ error: 'only for apps' }); return { on: push.kinds.includes(a.platform === 'ios' ? 'apns' : 'fcm') }; });
   app.post('/api/app/push', async (req, rep) => { const a = await authed(req); if (!a?.device_id) return rep.code(401).send({ error: 'only for apps' }); const { token } = req.body || {}; const kind = a.platform === 'ios' ? 'apns' : 'fcm';
     if (token === null) { await db.prepare('DELETE FROM push_tokens WHERE device_id=?').run(a.device_id); return { ok: true }; }
     if (!push.kinds.includes(kind)) return rep.code(409).send({ error: 'this server does not send notifications' }); if (typeof token !== 'string' || !(kind === 'apns' ? /^[0-9a-f]{32,200}$/i : /^[\w:.-]{32,4096}$/).test(token)) return rep.code(400).send({ error: 'bad token' });

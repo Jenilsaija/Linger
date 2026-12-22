@@ -9,3 +9,6 @@
 /* the website hides these on phones because it has its own switcher; the app uses them */
 .m-term #tabs{display:flex!important}.m-term #conn:not([hidden]){display:flex!important;font-size:12px;padding:3px 9px}.m-term #tabs .tab-x{width:36px;height:36px}
 .m-term #keys{gap:5px;padding-inline:6px}.m-term #keys button{min-width:42px;padding:0 9px}
+
+.m-rdp{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);z-index:5}
+.m-two{display:flex;gap:8px;align-items:stretch}.m-two .m-row{flex:1}.m-two>.ghost{margin-bottom:8px}

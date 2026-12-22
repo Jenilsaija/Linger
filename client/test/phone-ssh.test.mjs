@@ -3,15 +3,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
+import { build } from 'vite';
+import { pathToFileURL } from 'node:url';
+import { browserSsh } from '../browser-ssh.mjs';
 globalThis.self = globalThis;
-const { openSsh, newKey } = await import('../src/phone-ssh.js');
 const SSHD = '/usr/sbin/sshd';
 
 test('phone SSH against OpenSSH', { skip: !existsSync(SSHD) || process.platform !== 'linux' }, async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'linger-sshd-')); const port = await new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+  const dir = mkdtempSync(join(tmpdir(), 'linger-sshd-'));
+  await build({ configFile: false, publicDir: false, logLevel: 'error', plugins: [browserSsh()], build: { outDir: join(dir, 'js'), minify: false, rollupOptions: { input: 'src/phone-ssh.js', preserveEntrySignatures: 'strict', output: { entryFileNames: 'ssh.mjs' } } } });
+  const code = readFileSync(join(dir, 'js/ssh.mjs'), 'utf8'); const proc = globalThis.process; delete globalThis.process; let mod; try { mod = await import(pathToFileURL(join(dir, 'js/ssh.mjs')).href); } finally { globalThis.process = proc; } const { openSsh, newKey } = mod; assert.ok(!/^import .* from ['"](node:|net|crypto)/m.test(code)); const port = await new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
   for (const k of ['ecdsa', 'rsa']) execFileSync('ssh-keygen', ['-q', '-t', k, '-N', '', '-f', join(dir, k)]); const key = await newKey(); assert.match(key.pub, /^ecdsa-sha2-nistp256 /); writeFileSync(join(dir, 'auth'), key.pub + '\n', { mode: 0o600 });
   writeFileSync(join(dir, 'conf'), `ListenAddress 127.0.0.1\nPort ${port}\nHostKey ${dir}/ecdsa\nHostKey ${dir}/rsa\nAuthorizedKeysFile ${dir}/auth\nStrictModes no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nUsePAM no\nPidFile none\n`);
   const d = spawn(SSHD, ['-D', '-e', '-f', join(dir, 'conf')], { stdio: ['ignore', 'ignore', 'pipe'] }); let log = ''; d.stderr.on('data', (x) => { log += x; }); t.after(() => { d.kill(); rmSync(dir, { recursive: true, force: true }); });

@@ -1,5 +1,6 @@
 // The phone app's connections: Linger account, cloud sessions, your computers (end-to-end encrypted) and, on Android, a basic local shell.
 import { registerPlugin, Capacitor } from '@capacitor/core';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import { connect } from '../../desktop/src/computers.mjs';
 import { createIdentity } from '../../desktop/src/e2e.mjs';
@@ -34,9 +35,45 @@ export async function signIn({ site, email, code, password, name }) {
 async function signOutLocal() { account = null; for (const c of computers.values()) c.then((x) => x.close(), () => {}); computers.clear(); await SecureStorage.remove('account').catch(() => {}); onSignedOut(); }
 export async function signOut() { try { await api('/app/logout', 'POST', {}); } catch { /* offline: at least forget it here */ } if (account) await signOutLocal(); }
 
+// ---------- Windows desktops: through your Linger server; the password is encrypted for the Windows computer
+export async function desktopTicket(id, allowPlain) { const t = await api('/rdp/connect', 'POST', { id, allowPlain }); return { ticket: t.ticket, destination: t.host, url: account.site.replace(/^http/, 'ws') + '/ws/rdp' }; }
+
+// ---------- notifications
+const LingerNet = registerPlugin('LingerNet');
+export async function pushOn(openPane, ask = false) {
+  if (platform === 'web' || !account) return 'off'; try { if (!(await LingerNet.canNotify()).ready) return 'build'; if (!(await api('/app/push')).on) return 'server';
+    let p = (await PushNotifications.checkPermissions()).receive; if (p !== 'granted' && ask) p = (await PushNotifications.requestPermissions()).receive; if (p !== 'granted') return 'denied';
+    if (!pushOn.wired) { pushOn.wired = true; await PushNotifications.addListener('registration', ({ value }) => { if (account) api('/app/push', 'POST', { token: value }).catch(() => {}); }); await PushNotifications.addListener('registrationError', () => {}); await PushNotifications.addListener('pushNotificationActionPerformed', (e) => { const id = e.notification?.data?.pane; if (typeof id === 'string') openPane(id); }); }
+    await PushNotifications.register(); return 'on'; } catch { return 'error'; }
+}
+export const pushOff = () => api('/app/push', 'POST', { token: null });
+export async function deleteAccount(code) { await api('/account/delete', 'POST', { confirm: 'DELETE', code: code.trim() }); await signOutLocal(); }
+
+// ---------- SSH straight from this phone. Hosts and the key stay in the phone's Keystore / Keychain.
+export const canSsh = platform !== 'web';
+export const phoneHosts = async () => { try { return JSON.parse((await SecureStorage.get('sshHosts')) || '[]'); } catch { return []; } };
+const saveHosts = (l) => SecureStorage.set('sshHosts', JSON.stringify(l));
+export async function savePhoneHost(f) {
+  const name = f.name.trim(), host = f.host.trim().toLowerCase(), port = Number(f.port), username = f.username.trim(); if (!name || name.length > 40) throw new Error('Enter a name.'); if (!/^[a-z0-9]([a-z0-9.:-]{0,251}[a-z0-9])?$/.test(host)) throw new Error('Enter a valid address.'); if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('The port must be 1 to 65535.'); if (!/^[a-z_][a-z0-9_.-]{0,31}$/i.test(username)) throw new Error('Enter a valid username.');
+  const l = await phoneHosts(); const old = l.find((x) => x.id === f.id); const n = { id: old?.id || crypto.randomUUID(), name, host, port, username, auth: f.auth === 'password' ? 'password' : 'key', keep: !!f.keep, pin: old && old.host === host && old.port === port ? old.pin : '' }; await saveHosts([...l.filter((x) => x.id !== n.id), n].sort((a, b) => a.name.localeCompare(b.name))); return n;
+}
+export const removePhoneHost = async (id) => saveHosts((await phoneHosts()).filter((x) => x.id !== id));
+export async function phoneKey() { let k = JSON.parse((await SecureStorage.get('sshKey').catch(() => null)) || 'null'); if (!k) { const { newKey } = await import('./phone-ssh.js'); k = await newKey(); await SecureStorage.set('sshKey', JSON.stringify(k)); } return k; }
+async function dial(host, port) {
+  const { id } = await LingerNet.connect({ host, port }); const c = { onData() {}, onClose() {} }; let over = false; const done = () => { if (over) return; over = true; subs.forEach((s) => s.remove()); };
+  const subs = await Promise.all([LingerNet.addListener('data', (e) => { if (e.id !== id || over) return; c.onData(Uint8Array.from(atob(e.data), (x) => x.charCodeAt(0))); LingerNet.ack({ id }).catch(() => {}); }), LingerNet.addListener('close', (e) => { if (e.id !== id || over) return; done(); c.onClose(); })]);
+  c.write = (b) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return LingerNet.write({ id, data: btoa(s) }); }; c.close = () => { if (over) return; done(); LingerNet.close({ id }).catch(() => {}); };
+  setTimeout(() => LingerNet.start({ id }).catch(() => { if (!over) { done(); c.onClose(); } }), 0); return c; // starts after the caller has set onData
+}
+export async function phoneSession(id, h, { password, trust }) {
+  const host = (await phoneHosts()).find((x) => x.id === id); if (!host) throw new Error('That host was removed.'); const { openSsh } = await import('./phone-ssh.js');
+  const s = await openSsh({ dial, host, secret: host.auth === 'password' ? { password } : { key: (await phoneKey()).priv }, trust: (fp, changed) => trust(host, fp, changed), h: { data: h.data, exit: h.exit } });
+  if (s.fingerprint !== host.pin) { const l = await phoneHosts(); const x = l.find((y) => y.id === id); if (x) { x.pin = s.fingerprint; await saveHosts(l); } } return s;
+}
+
 export async function list() {
   const [h, p, d] = await Promise.all([api('/ssh/profiles'), api('/panes'), api('/app/devices')]); const names = new Map(h.profiles.map((x) => [x.id, x.name]));
-  return { hosts: h.profiles.map((x) => ({ id: x.id, name: x.name, detail: `${x.username}@${x.host}` })), panes: p.filter((x) => !x.exited).map((x) => ({ id: x.id, name: x.label || names.get(x.profile) || 'Session' })), computers: d.devices.filter((x) => ['windows', 'macos', 'linux'].includes(x.platform)) };
+  return { hosts: h.profiles.map((x) => ({ id: x.id, name: x.name, rdp: x.proto === 'rdp', username: x.username, domain: x.domain, detail: `${x.proto === 'rdp' ? 'Windows desktop, ' : ''}${x.username ? x.username + '@' : ''}${x.host}${x.shared ? ', team' : ''}` })), panes: p.filter((x) => !x.exited).map((x) => ({ id: x.id, name: x.label || names.get(x.profile) || 'Session' })), computers: d.devices.filter((x) => ['windows', 'macos', 'linux'].includes(x.platform)) };
 }
 const open = async (path) => { const { ticket } = await api('/app/ticket', 'POST', {}); const ws = new WebSocket(`${account.site.replace(/^http/, 'ws')}${path}?ticket=${encodeURIComponent(ticket)}`); ws.binaryType = 'arraybuffer'; return ws; };
 
