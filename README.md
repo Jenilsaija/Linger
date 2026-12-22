@@ -99,3 +99,7 @@ To avoid logging a code or to run multiple server instances, set the same privat
 Add the displayed time-based key to your authenticator and submit a six-digit code within ten minutes. Linger signs you in at `/admin`. The account starts on the free plan with local shell access off.
 
 Setup closes permanently for this database after the first admin is created. Existing admins, including disabled accounts, also close setup. Use the server CLI for recovery. The static frontend checks availability with the API before displaying the form.
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
