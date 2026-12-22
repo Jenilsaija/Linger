@@ -7,13 +7,19 @@
   "license": "AGPL-3.0-only",
   "private": true,
   "homepage": "https://github.com/Jenilsaija/Linger",
-  "author": { "name": "Linger", "email": "noreply@linger.sparktac.in" },
-  "engines": { "node": ">=22.12" },
+  "author": {
+    "name": "Linger",
+    "email": "noreply@linger.sparktac.in"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "build:ui": "cd ../client && vite build -c vite.desktop.config.js",
     "start": "npm run build:ui && electron .",
     "test": "node --test \"test/*.test.js\"",
-    "dist": "npm run build:ui && electron-builder"
+    "dist": "npm run build:ui && electron-builder",
+    "postinstall": "node scripts/postinstall.cjs"
   },
   "dependencies": {
     "@xterm/addon-serialize": "^0.14.0",
@@ -29,14 +35,77 @@
   "build": {
     "appId": "in.sparktac.linger",
     "productName": "Linger",
-    "files": ["main.js", "preload.cjs", "src/**", "ui/**", "assets/**", "package.json"],
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "src/**",
+      "ui/**",
+      "assets/**",
+      "package.json"
+    ],
     "asar": true,
     "icon": "assets/icon.png",
     "afterPack": "scripts/fuses.cjs",
-    "npmRebuild": true,
-    "directories": { "output": "dist" },
-    "mac": { "category": "public.app-category.developer-tools", "hardenedRuntime": true, "gatekeeperAssess": false, "target": ["dmg", "zip"] },
-    "win": { "target": ["nsis"] },
-    "linux": { "target": ["AppImage", "deb"], "maintainer": "Linger <noreply@linger.sparktac.in>", "category": "Utility" }
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm",
+        "tar.gz"
+      ],
+      "maintainer": "Linger <noreply@linger.sparktac.in>",
+      "category": "Utility"
+    },
+    "artifactName": "Linger-${version}-${os}-${arch}.${ext}",
+    "nsis": {
+      "artifactName": "Linger-${version}-win-${arch}-setup.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "buildUniversalInstaller": false
+    }
   }
 }

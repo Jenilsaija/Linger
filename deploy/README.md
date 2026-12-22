@@ -1,37 +1,49 @@
-# Deploying Linger at linger.sparktac.in
+# Run your own Linger server
 
-Linger is a long-running Node server (WebSockets + terminals), so it needs a VPS or similar. It cannot run on
-serverless hosts.
+You need a server with Ubuntu 22.04+ or Debian 12+ (x64 or arm64), at least 1 GB of memory, and a domain name.
+Linger keeps terminals running, so it cannot run on serverless hosts.
 
-1. DNS: point `linger.sparktac.in` at this server's public IP (Cloudflare proxied is fine: SSL mode "Full (strict)", WebSockets on).
-2. TLS: a Cloudflare Origin CA cert + key at /etc/ssl/kestrel/origin.pem / origin.key (root-owned, key chmod 600), or use certbot for the host name.
-3. Build the client: `cd client && npm ci && npx vite build`.
-4. Run `./install.sh` (installs bubblewrap, secrets, two systemd units, nginx vhost).
-5. Set `KESTREL_ORIGIN=https://linger.sparktac.in` in /etc/kestrel.env (the origin must match exactly: it is checked on every request).
-6. Create the admin with the CLI, scan the secret in an authenticator app, sign in, then add a passkey.
-7. Restrict the origin to Cloudflare IPs only (firewall) so clients cannot spoof the forwarded address.
+## Install
 
-Two services run: `kestrel-ptyd` (owns the terminals) and `kestrel` (the web server). Deploying new code means
-restarting only `kestrel`; open sessions keep running. Restarting `kestrel-ptyd` or rebooting ends them.
-(The `kestrel*` unit, env var and file names are internal and kept so existing installs keep working.)
-Open signup stays off: users join only by admin invite.
+1. Point the domain's DNS record at the server. Allow ports 80 and 443.
+2. Download `linger-server-<version>.tar.gz` from the releases page and copy it to the server. Then:
 
-## Releases
+        tar -xzf linger-server-*.tar.gz && cd linger-server-*/
+        sudo ./deploy/install.sh terminal.example.com
 
-`deploy/release.sh <commit>` builds that commit in `~/linger-releases/<commit>`, switches the web service to it, and
-switches back by itself if it is not healthy. `deploy/release.sh --rollback` returns to the previous release. The code
-being edited is never the code being served. Open terminals keep running through both.
+3. Get the one-time code with `sudo journalctl -u linger -n 50 --no-pager`, and open
+   `https://terminal.example.com/admin/setup` to create the first admin.
+4. **Copy `KESTREL_MASTER_KEY` from `/etc/linger.env` into a password manager.** Without it, saved SSH keys and sign-in
+   secrets cannot be read, even from a backup.
+
+The installer sets up Node.js, the SSH sandbox, two services, daily backups, and HTTPS through Caddy. If another web server
+already uses ports 80 and 443, or you pass `--no-proxy`, it leaves HTTPS to you: proxy to `127.0.0.1:4100` with WebSockets
+on, and **overwrite** `X-Forwarded-For` with the visitor's address, because sign-in limits rely on it.
+
+From a git checkout, build the site first: `cd client && npm ci && npm run build`.
+
+## Upgrade and roll back
+
+Unpack the new release and run the same install command. It backs up the database, switches, and returns to the old version
+by itself if the new one is not healthy. To go back later: `sudo ./deploy/install.sh --rollback`.
+
+| Service | What it does | Restarting it |
+|---|---|---|
+| `linger` | Website, API and connections | Safe: open terminals keep running |
+| `linger-sessions` | Owns the terminals | **Ends every open terminal** |
+
+An upgrade restarts only `linger`. Changes to the session host apply after `sudo systemctl restart linger-sessions` or a reboot.
 
 ## Backups
 
-    sudo install -m 644 deploy/linger-backup.service deploy/linger-backup.timer /etc/systemd/system/
-    sudo systemctl daemon-reload && sudo systemctl enable --now linger-backup.timer
+The SQLite database is saved every night to `/var/lib/linger-backups`; each copy is checked and 14 are kept. They are on the
+same disk as the database, so also copy them, encrypted, to another machine.
 
-This saves the SQLite database daily to `/var/lib/linger-backups`, checks each copy and keeps 14. Two things it does not do:
+To restore: stop `linger`, move `kestrel.db`, `kestrel.db-wal` and `kestrel.db-shm` out of `/var/lib/linger`, copy a backup in
+as `kestrel.db` (owned by `linger`), and start `linger`.
 
-- **Off-site copies.** These files are on the same disk as the database, so also copy them, encrypted, to another machine.
-- **The master key.** Keep `KESTREL_MASTER_KEY` from `/etc/kestrel.env` in a password manager. Without it, saved SSH keys
-  and authenticator secrets in a backup cannot be read.
+## Settings
 
-To restore: stop `kestrel`, move `kestrel.db`, `kestrel.db-wal` and `kestrel.db-shm` out of the data folder, copy the
-backup in as `kestrel.db`, and start `kestrel`.
+Settings are in `/etc/linger.env`; restart `linger` after a change. The `KESTREL_` names come from the project's first
+working title. Changing `KESTREL_ORIGIN` to a new address means everyone must add their passkeys again. Users join by admin
+invite only.

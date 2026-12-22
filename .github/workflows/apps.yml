@@ -1,102 +1,229 @@
 name: Linger apps
-# Tests everything, then builds test versions of the apps. They are NOT signed: Windows and macOS will warn when you open them.
+# Tests everything and builds the apps and the server package. A tag such as v0.2.0 also publishes them as a GitHub release.
 on:
   push:
     branches: [main, apps]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: apps-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
+      - name: Every part has the same version, and it matches the tag
+        run: |
+          V=$(node -p "require('./desktop/package.json').version")
+          for p in mobile server; do [ "$(node -p "require('./$p/package.json').version")" = "$V" ] || { echo "$p has a different version"; exit 1; }; done
+          if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "tag $GITHUB_REF_NAME does not match $V"; exit 1; }; fi
       - run: npm ci --prefix server
       - run: npm ci --prefix client
       - run: npm ci --prefix desktop
         env: { ELECTRON_SKIP_BINARY_DOWNLOAD: "1" }
       - run: npm test
+        working-directory: server
+      - run: npm test
         working-directory: desktop
-      - run: npm run build
+
+  server:
+    needs: test
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && npm run build
         working-directory: client
+      - name: Package
+        run: |
+          V=$(node -p "require('./server/package.json').version"); D=linger-server-$V
+          mkdir -p "out/$D/client"
+          cp -r server deploy LICENSE README.md SECURITY.md "out/$D/"; cp -r client/dist "out/$D/client/"
+          rm -rf "out/$D/server/test" "out/$D/server/node_modules"
+          tar -C out -czf "out/$D.tar.gz" "$D"; echo "D=$D" >> "$GITHUB_ENV"
+      - name: Install it on this machine, upgrade it, back it up and roll back
+        run: |
+          set -x
+          mkdir /tmp/unpacked && tar -C /tmp/unpacked -xzf "out/$D.tar.gz" && cd "/tmp/unpacked/$D"
+          up() { [ "$(curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:4100/healthz)" = 200 ] && curl -s 127.0.0.1:4100/ | grep -qi linger; }
+          sudo ./deploy/install.sh linger.example.com --no-proxy; up
+          HOST1=$(systemctl show linger-sessions -p MainPID --value); FIRST=$(readlink /opt/linger/current)
+          sudo ./deploy/install.sh linger.example.com --no-proxy; up
+          [ "$(readlink /opt/linger/current)" != "$FIRST" ]
+          sudo ls -l /var/lib/linger-backups | grep '\.db$'
+          sudo ./deploy/install.sh --rollback; up
+          [ "$(readlink /opt/linger/current)" = "$FIRST" ]
+          [ "$(systemctl show linger-sessions -p MainPID --value)" = "$HOST1" ]
+          [ "$(sudo stat -c %a /etc/linger.env)" = 600 ]
+          if sudo ./deploy/install.sh other.example.com --no-proxy; then echo "a different address must be refused"; exit 1; fi
+      - if: failure()
+        run: sudo journalctl -u linger -u linger-sessions -n 60 --no-pager
+      - uses: actions/upload-artifact@v7
+        with: { name: linger-Server, path: out/*.tar.gz, if-no-files-found: error }
+
   desktop:
     needs: test
+    if: github.ref != 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        include:
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+          # The oldest supported Ubuntu, so the apps also run on older Linux systems.
+          - { name: Linux-x64, os: ubuntu-22.04 }
+          - { name: Linux-arm64, os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+    defaults:
+      run: { shell: bash }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm xvfb libarchive-tools >/dev/null
       - run: npm ci --prefix client
       - run: npm ci --prefix desktop
       - run: npm run build:ui
         working-directory: desktop
       - name: Open every shell in the real app
-        shell: bash
         working-directory: desktop
         run: |
           npm install --no-save playwright-core
-          npx electron-builder install-app-deps
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a node test/smoke.mjs; else node test/smoke.mjs; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: "screenshots-${{ runner.os }}", path: desktop/smoke, if-no-files-found: ignore }
+        with: { name: "screenshots-${{ matrix.name }}", path: desktop/smoke, if-no-files-found: ignore }
       - run: npx electron-builder --publish never
         working-directory: desktop
-      - uses: actions/upload-artifact@v4
+      - name: Check the packaged app opens a terminal
+        working-directory: desktop/dist
+        run: |
+          case "$RUNNER_OS" in
+            Windows) powershell -Command '$p = Start-Process -FilePath .\win-unpacked\Linger.exe -ArgumentList "--self-test" -PassThru; if (-not $p.WaitForExit(90000)) { $p.Kill(); "timed out"; exit 1 }; "exit code $($p.ExitCode)"; exit $p.ExitCode' ;;
+            macOS) codesign --verify --deep --strict mac-arm64/Linger.app; codesign --verify --deep --strict mac/Linger.app; mac-arm64/Linger.app/Contents/MacOS/Linger --self-test ;;
+            Linux) sudo apt-get install -y -qq ./*.deb >/dev/null; timeout 120 xvfb-run -a linger-desktop --self-test ;;
+          esac
+      - uses: actions/upload-artifact@v7
         with:
-          name: linger-${{ runner.os }}
+          name: linger-${{ matrix.name }}
+          if-no-files-found: error
           path: |
-            desktop/dist/*.exe
-            desktop/dist/*.dmg
-            desktop/dist/*.AppImage
-            desktop/dist/*.deb
+            desktop/dist/Linger-*.exe
+            desktop/dist/Linger-*.dmg
+            desktop/dist/Linger-*.zip
+            desktop/dist/Linger-*.AppImage
+            desktop/dist/Linger-*.deb
+            desktop/dist/Linger-*.rpm
+            desktop/dist/Linger-*.tar.gz
+
   android:
     needs: test
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci --prefix client
       - run: npm ci --prefix mobile
       - run: npm run sync -- android
         working-directory: mobile
-      - run: ./gradlew assembleDebug lintDebug --no-daemon
+      - name: Build
         working-directory: mobile/android
-      - uses: actions/upload-artifact@v4
-        with: { name: linger-Android, path: mobile/android/app/build/outputs/apk/debug/*.apk }
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          LINGER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          LINGER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/linger.jks"; export LINGER_KEYSTORE="$RUNNER_TEMP/linger.jks"
+          else echo "::warning::No Android key is set, so this APK is signed with a temporary key."; fi
+          chmod +x gradlew; ./gradlew assembleRelease lintRelease --no-daemon
+          V=$(node -p "require('../package.json').version")
+          mkdir -p out; cp app/build/outputs/apk/release/app-release.apk "out/Linger-$V-android.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "out/Linger-$V-android.apk"
+          unzip -l "out/Linger-$V-android.apk" | grep liblingerpty.so
+      - uses: actions/upload-artifact@v7
+        with: { name: linger-Android, path: mobile/android/out/*.apk, if-no-files-found: error }
+
   ios:
-    # Builds for the simulator. Installing on a real iPhone needs an Apple developer account.
+    # An unsigned app for real devices. It must be signed with an Apple ID (for example with AltStore or Sideloadly) before it installs.
     needs: test
+    if: github.ref != 'refs/heads/main'
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm ci --prefix client
       - run: npm ci --prefix mobile
       - run: npm run sync -- ios
         working-directory: mobile
-      - run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Build
         working-directory: mobile/ios/App
-      - run: ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/App.app Linger-simulator.zip
-        working-directory: mobile/ios/App
-      - uses: actions/upload-artifact@v4
-        with: { name: linger-iOS-simulator, path: mobile/ios/App/Linger-simulator.zip }
+        run: |
+          V=$(node -p "require('../../package.json').version")
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build MARKETING_VERSION="${V%%-*}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO -quiet build
+          mkdir -p Payload; cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          test -f Payload/App.app/public/index.html -o -f Payload/App.app/public/mobile.html
+          zip -qry "Linger-$V-ios-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v7
+        with: { name: linger-iOS, path: mobile/ios/App/*.ipa, if-no-files-found: error }
+
+  release:
+    # Runs only when every build above passed, so a release always has every platform.
+    needs: [server, desktop, android, ios]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: linger-*, path: files, merge-multiple: true }
+      - name: Publish
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd files; ls -l; sha256sum * > SHA256SUMS.txt; cd ..
+          # Everything below 1.0 is marked as a pre-release.
+          case "$GITHUB_REF_NAME" in v0.*|*-*) PRE=--prerelease ;; *) PRE= ;; esac
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Linger ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md $PRE
+
+  report:
+    # Temporary: saves the results where the maintainer's tools can read them with git alone.
+    needs: [test, server, desktop, android, ios, release]
+    if: always() && github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: files }
+        continue-on-error: true
+      - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+        run: |
+          mkdir out && cd out
+          gh api "repos/$R/actions/runs/$GITHUB_RUN_ID/jobs?per_page=50" > jobs.json
+          jq -r '.jobs[] | "\(.conclusion // .status)\t\(.name)\t\(.started_at) \(.completed_at)\t\([.steps[]? | select(.conclusion=="failure") | .name] | join(", "))"' jobs.json > summary.txt
+          jq -r '.jobs[] | select(.status=="completed" and .conclusion!="skipped") | "\(.id) \(.name)"' jobs.json | while read -r id name; do
+            gh api "repos/$R/actions/jobs/$id/logs" 2>/dev/null | cut -c1-600 | tail -1500 > "$(echo "$name" | tr -c 'A-Za-z0-9\n' _).log" || true; done
+          rm jobs.json; (cd ../files 2>/dev/null && find . -type f -printf '%s %p\n' | sort -k2) > files.txt || true
+          cp -r ../files/screenshots-* . 2>/dev/null || true
+          echo "$GITHUB_SHA $GITHUB_REF_NAME" > commit.txt
+          git init -q -b ci-results . && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Results for $GITHUB_REF_NAME"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$R.git" ci-results

@@ -16,3 +16,10 @@ Keep changes small, add a test for a bug you fix, and explain in the pull reques
 ## License
 
 Linger is licensed under AGPL-3.0-only, and contributions are accepted under the same license.
+
+## Make a release
+
+1. Set the same version in `desktop/package.json`, `mobile/package.json` and `server/package.json`, and update `CHANGELOG.md`.
+2. Tag that commit on `main` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+GitHub then tests and builds every platform, and publishes the release only if all of them pass.

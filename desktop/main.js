@@ -22,6 +22,9 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 app.enableSandbox();
+// `--self-test` checks an installed copy: the window loads and a real shell answers. It uses an empty profile and exits with 0 or 1.
+const SELF_TEST = process.argv.includes('--self-test');
+if (SELF_TEST) app.setPath('userData', fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'linger-test-')));
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null, cloudWin = null, host = null, store = null, cloud = null, tray = null, quitting = false;
@@ -149,6 +152,17 @@ app.on('web-contents-created', (_e, wc) => {
   wc.on('select-bluetooth-device', (e) => e.preventDefault());
 });
 
+async function selfTest() {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let out = '', ok = false;
+  try {
+    const sh = shells.find((x) => x.id === 'powershell') || shells[0]; const { id } = await host.openShell(sh.id, { cols: 80, rows: 24 }, { from: 'remote' });
+    await host.subscribe(id, { data: (d) => { out += d; }, exit() {} }, (p) => { out += p.d; });
+    await wait(3000); host.write(id, sh.id === 'powershell' ? '40000+2024\r' : 'echo $((40000+2024))\r');
+    for (let i = 0; i < 60 && !ok; i++) { await wait(500); ok = out.includes('42024') && await win.webContents.executeJavaScript("!!document.querySelector('.xterm-rows')"); }
+  } catch (e) { out += String(e?.stack || e); }
+  process.stdout.write(ok ? 'self-test passed\n' : 'self-test FAILED: ' + out.slice(-800) + '\n'); host?.killAll(); app.exit(ok ? 0 : 1);
+}
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate(process.platform === 'darwin' ? [{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }] : [{ role: 'editMenu' }, { role: 'windowMenu' }]));
   bins = shellsMod.sshBinary(); shells.push(...shellsMod.detect());
@@ -156,6 +170,7 @@ app.whenReady().then(() => {
   host = createHost({ shells, bins, store, safe: safeStorage, send: (ch, ...a) => { toUi(ch, ...a); if (ch === 'sessions:changed') updateTray(); }, dataDir: path.join(app.getPath('userData'), 'data') });
   cloud = createCloud({ dir: path.join(app.getPath('userData'), 'data'), safe: safeStorage, host, shells, ask: askUser, notify, version: app.getVersion(), send: (ch, ...a) => { toUi(ch, ...a); if (ch === 'cloud:changed') updateTray(); }, origin: () => { const u = store.settings().cloudUrl; return u ? new URL(u).origin : ''; } });
   wireIpc(); createMain(); cloud.start().catch(() => {});
+  if (SELF_TEST) selfTest();
   app.on('activate', showMain);
 });
 app.on('second-instance', showMain);

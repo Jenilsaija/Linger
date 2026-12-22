@@ -7,14 +7,19 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// The version lives in mobile/package.json. 1.2.3 becomes version code 10203.
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def (vMajor, vMinor, vPatch) = appVersion.tokenize('-')[0].tokenize('.')*.toInteger()
+def keystorePath = System.getenv('LINGER_KEYSTORE')
+
 android {
     namespace = "in.sparktac.linger"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "in.sparktac.linger"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "0.2.0"
+        versionCode vMajor * 10000 + vMinor * 100 + vPatch
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -23,10 +28,19 @@ android {
         }
     }
     externalNativeBuild { cmake { path = file('src/main/cpp/CMakeLists.txt') } }
+    signingConfigs {
+        if (keystorePath) release {
+            storeFile file(keystorePath)
+            storePassword System.getenv('LINGER_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('LINGER_KEY_ALIAS')
+            keyPassword System.getenv('LINGER_KEYSTORE_PASSWORD')
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Without the project's own key the APK gets this machine's debug key: it installs, but cannot update an APK signed elsewhere.
+            signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled false
         }
     }
 }

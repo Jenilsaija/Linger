@@ -21,7 +21,8 @@ People pay for the hosted version because we run it, back it up, secure it and s
 | License | AGPL-3.0-only |
 | Customers | Individuals and teams |
 | Payments | No payment provider for now; paid plans are requested through the contact form |
-| Hosting | Move to the VPS, off Vercel; one always-on server serves the site, API and terminals |
+| Hosting | A separate VPS, not the development server and not Vercel; one always-on server serves the site, API and terminals |
+| Distribution | Open source: every version is a GitHub release with apps for all platforms and a server package |
 | Downtime | Fine for now: nobody is using the service yet |
 | Local terminals | Desktop and mobile apps must open them, including PowerShell on the user's own PC |
 | Order | Apps for every platform come before the paid launch |
@@ -196,17 +197,17 @@ features. Check both projects' current state and licenses at that point.
 ## 8. Roadmap
 
 ### Phase 0: Move to the VPS (S), now
-- [x] Back up this server's database and master key. Leave any Vercel database untouched until the move is confirmed.
-- [x] Rebuild the client, install matching server packages, restart the web service. Live at `rex.jenilsaija.in`.
-- [ ] Enable the Linger site in nginx with a certificate.
-- [ ] Point `linger.sparktac.in` at the server; remove the `api.linger` record.
+- [x] Server package and one-command installer for any Ubuntu or Debian VPS, tested by CI.
+- [ ] Choose the new VPS and run the installer on it. Bring over the old database and master key only if the data is wanted.
+- [ ] Point `linger.sparktac.in` at the new server; remove the `api.linger` record. Leave any Vercel database untouched until then.
 - [ ] Test sign-in, a terminal, and resume from a phone. Then disconnect Vercel.
 
 **Done when:** everything works on the public address with no Vercel involved.
 
 ### Phase 1: Foundation (M)
 - [x] AGPL-3.0 license, pattern search of git history for secrets, Vercel code removed.
-- [ ] Tests and client build on every push; end-to-end test of sign-in, connect, detach and resume.
+- [x] Tests, client build and app builds on every push; a tag publishes a release.
+- [ ] More tests: end-to-end test of sign-in, connect, detach and resume.
 - [x] Daily checked backups on the server, and a practice restore.
 - [ ] Encrypted off-site copies; uptime and disk alerts.
 - [x] Release folders separate from the code being edited, with one-command rollback.
