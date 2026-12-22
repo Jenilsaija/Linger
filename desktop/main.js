@@ -157,7 +157,7 @@ async function selfTest() {
   try {
     const sh = shells.find((x) => x.id === 'powershell') || shells[0]; const { id } = await host.openShell(sh.id, { cols: 80, rows: 24 }, { from: 'remote' });
     await host.subscribe(id, { data: (d) => { out += d; }, exit() {} }, (p) => { out += p.d; });
-    await wait(3000); host.write(id, sh.id === 'powershell' ? '40000+2024\r' : 'echo $((40000+2024))\r');
+    await wait(3000); host.write(id, sh.id === 'powershell' ? '40000+2024\r' : 'expr 40000 + 2024\r');
     for (let i = 0; i < 60 && !ok; i++) { await wait(500); ok = out.includes('42024') && await win.webContents.executeJavaScript("!!document.querySelector('.xterm-rows')"); }
   } catch (e) { out += String(e?.stack || e); }
   process.stdout.write(ok ? 'self-test passed\n' : 'self-test FAILED: ' + out.slice(-800) + '\n'); host?.killAll(); app.exit(ok ? 0 : 1);
