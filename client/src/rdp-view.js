@@ -15,6 +15,7 @@ function explain(e) {
   if (typeof e?.kind !== 'function') return { text: e?.message || 'The connection failed.' };
   const d = e.rdcleanpathDetails?.(); const http = d?.httpStatusCode, wsa = d?.wsaErrorCode; if (http === 426) return { plain: true, text: '' }; if (d?.errorCode === 2) return { text: 'This computer offers only the old, unencrypted kind of Remote Desktop, which Linger does not use. Turn on TLS or Network Level Authentication on it.' };
   if (HTTP[http] || WSA[wsa]) return { text: HTTP[http] || WSA[wsa] };
+  console.error('Remote Desktop:', e.kind(), String(e.backtrace?.() || '').slice(0, 1500)); // for the person's own developer tools; it is not sent anywhere
   return { text: { 1: 'The username or password is wrong.', 2: 'Windows did not accept this sign-in. Check the username, password and domain.', 3: 'This account is not allowed to use Remote Desktop.', 5: 'Could not reach Linger. Check your internet connection.', 6: 'This computer does not accept a secure connection.' }[e.kind()] || 'The connection failed.' };
 }
 
