@@ -131,3 +131,17 @@ CREATE TABLE IF NOT EXISTS admin_setup (
 INSERT INTO admin_setup (id)
 SELECT 1 WHERE EXISTS (SELECT 1 FROM users WHERE role = 'admin')
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS app_devices (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    platform TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    sharing INTEGER NOT NULL DEFAULT 0,
+    created_at BIGINT NOT NULL,
+    last_seen BIGINT,
+    expires_at BIGINT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS app_devices_user ON app_devices(user_id);

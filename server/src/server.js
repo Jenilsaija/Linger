@@ -13,6 +13,7 @@ import { registerFeatures } from './features.js';
 import { registerContact } from './contact.js';
 import { reconcileSize, validSize } from './pty-manager.js';
 import { makeHub, registerAgents } from './agents.js';
+import { makeDevices, registerDevices, bearer, isAppOrigin } from './devices.js';
 import { PLANS } from './sandbox.js';
 import argon2 from 'argon2';
 
@@ -32,9 +33,18 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     rep.header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
     rep.header('X-Content-Type-Options', 'nosniff'); rep.header('Referrer-Policy', 'no-referrer'); if (!rep.getHeader('Cache-Control')) rep.header('Cache-Control', 'no-store'); // API answers stay no-store; static files set their own policy
   });
+  // The mobile app's pages come from its own fixed origin. It may call the API with its token; it is never allowed to send cookies.
+  app.addHook('onRequest', async (req, rep) => {
+    if (!isAppOrigin(req.headers.origin) || !req.url.startsWith('/api/')) return;
+    rep.headers({ 'Access-Control-Allow-Origin': req.headers.origin, Vary: 'Origin' });
+    if (req.method === 'OPTIONS') return rep.code(204).headers({ 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Max-Age': '600' }).send();
+  });
   // CSRF defence for state-changing calls: require same Origin + JSON content type.
+  // Apps prove themselves with a token in a header, which another website cannot make a browser send, and their requests ignore cookies.
   app.addHook('preHandler', async (req, rep) => {
     if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+      const fromApp = !req.headers.origin || isAppOrigin(req.headers.origin);
+      if (fromApp && (req.headers.authorization || req.url.split('?')[0] === '/api/app/login')) return;
       if (req.headers.origin !== origin) return rep.code(403).send({ error: 'bad origin' });
     }
   });
@@ -47,7 +57,9 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     await db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run(sha256(tok), user_id, now(), now() + SESSION_MS, (ua || '').slice(0, 200));
     rep.setCookie('kst', tok, { httpOnly: true, secure: origin.startsWith('https'), sameSite: 'strict', path: '/', maxAge: SESSION_MS / 1000 });
   }
+  const devices = makeDevices({ db });
   async function authed(req) {
+    if (req.headers.authorization) { const tok = bearer(req); return tok ? devices.byToken(tok) : null; } // a request with a token never falls back to the cookie
     const t = req.cookies?.kst; if (!t) return null;
     const s = await db.prepare('SELECT s.user_id, s.expires_at, u.role, u.disabled, u.email, u.plan, u.local_shell FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?').get(sha256(t));
     return s && s.expires_at > now() && !s.disabled ? { ...s, th: sha256(t) } : null;
@@ -72,16 +84,18 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     ]);
     await audit(id, 'signup'); await newSession(id, req.headers['user-agent'], rep); return { ok: true };
   });
-  app.post('/api/login', async (req, rep) => {
+  // Checks email + authenticator code (+ password when set). Answers the request itself when it fails.
+  async function checkLogin(req, rep) {
     const { email, code, password } = req.body || {}; const key = `${req.ip}|${String(email).toLowerCase()}`;
-    if (await throttled(key)) return rep.code(429).send({ error: 'too many attempts' });
+    if (await throttled(key)) { rep.code(429).send({ error: 'too many attempts' }); return null; }
     const u = await db.prepare('SELECT * FROM users WHERE email=? AND disabled=0').get(String(email).toLowerCase());
     const totpOk = u && verifySync({ token: String(code), secret: vault.open(u.totp_enc) }).valid;
     const pwOk = !u?.password_hash || (typeof password === 'string' && password.length <= 200 && await argon2.verify(u.password_hash, password).catch(() => false));
     const ok = totpOk && pwOk;
-    if (!ok) { await fail(key); await audit(u?.id ?? null, 'login_fail', req.ip); return rep.code(401).send({ error: 'invalid credentials' }); }
-    await clearFail(key); await audit(u.id, 'login', req.ip); await newSession(u.id, req.headers['user-agent'], rep); return { ok: true };
-  });
+    if (!ok) { await fail(key); await audit(u?.id ?? null, 'login_fail', req.ip); rep.code(401).send({ error: 'invalid credentials' }); return null; }
+    await clearFail(key); return u;
+  }
+  app.post('/api/login', async (req, rep) => { const u = await checkLogin(req, rep); if (!u) return; await audit(u.id, 'login', req.ip); await newSession(u.id, req.headers['user-agent'], rep); return { ok: true }; });
   app.post('/api/logout', async (req, rep) => { const t = req.cookies?.kst; if (t) await db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha256(t)); rep.clearCookie('kst', { path: '/' }); return { ok: true }; });
   app.get('/api/me', async (req, rep) => { const a = await authed(req); return a ? { email: a.email, role: a.role, plan: a.plan, localShell: canLocal(a) } : rep.code(401).send({ error: 'unauthenticated' }); });
 
@@ -96,8 +110,9 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
 
   // --- WebSocket: attach to a pane (snapshot first, then live), input & resize.
   app.get('/ws/:id', { websocket: true }, async (socket, req) => {
-    if (req.headers.origin !== origin) return socket.close(4403, 'bad origin');
-    const a = await authed(req); if (!a) return socket.close(4401, 'unauthenticated');
+    const viaApp = !!req.query?.ticket || !!bearer(req);
+    if (viaApp ? req.headers.origin && !isAppOrigin(req.headers.origin) : req.headers.origin !== origin) return socket.close(4403, 'bad origin');
+    const a = req.query?.ticket ? await devices.byTicket(req) : await authed(req); if (a?.device_id) devices.track(a.device_id, socket); if (!a) return socket.close(4401, 'unauthenticated');
     const p = panes.get(req.params.id, a.user_id); if (!p) return socket.close(4404, 'no such pane');
     const client = { send: (m) => socket.readyState === 1 && socket.send(JSON.stringify(m)), size: null, at: 0 };
     client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited });
@@ -114,11 +129,12 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     socket.on('close', () => { p.clients.delete(client); if (p.active === client) p.active = null; reconcileSize(p); });
   });
 
-  registerExtra(app, { db, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
+  registerDevices(app, { db, authed, audit, throttled, fail, clearFail, checkLogin, devices });
+  registerExtra(app, { db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   const hub = makeHub();
   registerAgents(app, { db, authed, audit, throttled, fail, clearFail, hub, limitFor: (a) => (PLANS[a.plan] || PLANS.free).connectors });
   if (ssh) registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh });
-  registerFeatures(app, { db, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
+  registerFeatures(app, { db, devices, authed, audit, origin, panes, dataDir: ssh?.dataDir, vault, throttled, fail, clearFail, verifyTotp: (token, secret) => verifySync({ token: String(token), secret }).valid });
   registerContact(app, { db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {
     // Caching: hashed build files and versioned icons never change (cache for a year); everything else, including the manifest, service worker and pages, must be re-checked

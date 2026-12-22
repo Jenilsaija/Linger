@@ -13,12 +13,21 @@ contextBridge.exposeInMainWorld('linger', Object.freeze({
   kill: (id) => ipcRenderer.send('session:kill', String(id)),
   onData: (cb) => on('pty:data', cb),
   onExit: (cb) => on('pty:exit', cb),
+  onSnapshot: (cb) => on('pty:snapshot', cb), // the whole screen again, after attaching or reconnecting
+  onSize: (cb) => on('pty:size', cb),
+  onLost: (cb) => on('pty:lost', cb), // the other computer went away; its session may still be running
+  onChanged: (cb) => { const a = on('sessions:changed', cb), b = on('cloud:changed', cb); return () => { a(); b(); }; },
+  sessions: () => call('session:list'),
+  adopt: (id) => call('session:adopt', String(id)),
+  account: Object.freeze({ status: () => call('account:status'), login: (f) => call('account:login', { email: String(f.email), code: String(f.code), password: String(f.password || ''), name: String(f.name || '') }), logout: () => call('account:logout') }),
+  share: Object.freeze({ set: (enable) => call('share:set', enable === true), forget: (ref) => call('share:forget', String(ref)), disconnect: () => call('share:disconnect') }),
+  computers: Object.freeze({ info: (id, name) => call('computer:info', String(id), String(name)), open: (id, what, ref, cols, rows) => call('computer:open', String(id), String(what), String(ref), { cols, rows }) }),
   hosts: Object.freeze({
     add: (profile, keyMode) => call('hosts:add', profile, String(keyMode)),
     update: (id, profile, keyMode) => call('hosts:update', String(id), profile, keyMode === undefined ? undefined : String(keyMode)),
     remove: (id) => call('hosts:remove', String(id)),
     forgetKey: (id) => call('hosts:forget', String(id)),
   }),
-  cloud: Object.freeze({ open: () => call('cloud:open'), setUrl: (url) => call('cloud:set', String(url)) }),
-  version: '0.1.0',
+  cloud: Object.freeze({ open: () => call('cloud:open'), setUrl: (url) => call('cloud:set', String(url)), list: () => call('cloud:list'), openHost: (id) => call('cloud:host', String(id)), openPane: (id) => call('cloud:pane', String(id)) }),
+  version: '0.2.0',
 }));

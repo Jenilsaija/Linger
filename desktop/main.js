@@ -3,8 +3,10 @@
 //  * The UI is bundled with the app and served from a private app:// scheme. It cannot reach the network at all (requests are blocked).
 //  * The UI has no Node access (sandbox + contextIsolation). It talks to this process through a small, validated IPC surface.
 //  * Every IPC message must come from the app's own main frame; payloads are validated; nothing is ever run through a shell.
-//  * Your Linger cloud account opens in a SEPARATE window with no bridge and its own storage, locked to your site's origin.
-const { app, BrowserWindow, ipcMain, protocol, net, session, shell, dialog, safeStorage, Menu } = require('electron');
+//  * The Linger website opens in a SEPARATE window with no bridge and its own storage, locked to your site's origin.
+//  * Cloud sessions and "My computers" are handled here (src/cloud.js); the UI only gets session ids and text. New devices are approved
+//    in a native dialog, never by the UI, and never by the server.
+const { app, BrowserWindow, ipcMain, protocol, net, session, shell, dialog, safeStorage, Menu, Tray, Notification, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -12,6 +14,7 @@ const v = require('./src/validate');
 const shellsMod = require('./src/shells');
 const { openStore } = require('./src/store');
 const { createHost } = require('./src/ptyhost');
+const { createCloud } = require('./src/cloud');
 
 const ORIGIN = 'app://linger';
 const UI_ROOT = path.join(__dirname, 'ui');
@@ -21,7 +24,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 app.enableSandbox();
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win = null, cloudWin = null, host = null, store = null;
+let win = null, cloudWin = null, host = null, store = null, cloud = null, tray = null, quitting = false;
 const shells = []; let bins = {};
 
 const reply = (fn) => async (...a) => { try { return { ok: true, ...(await fn(...a)) }; } catch (e) { return { ok: false, error: e instanceof v.Invalid ? e.message : 'something went wrong' }; } };
@@ -41,8 +44,24 @@ function wireIpc() {
   handle('app:info', async () => ({ platform: process.platform, version: app.getVersion(), shells: shells.map(({ id, label }) => ({ id, label })), hosts: store.list(), cloudUrl: store.settings().cloudUrl, sshFound: !!bins.ssh, keystore: safeStorage.isEncryptionAvailable() }));
   handle('session:shell', async (id, size) => { allowOpen(); return host.openShell(id, size || {}); });
   handle('session:host', async (id, size) => { allowOpen(); return host.openHost(id, size || {}); });
-  on('session:write', (id, d) => host.write(id, d)); on('session:resize', (id, c, r) => host.resize(id, c, r));
-  on('session:ack', (id, n) => host.ack(id, n)); on('session:kill', (id) => host.kill(id));
+  // A session lives either on this computer (host) or somewhere else (cloud); ids never overlap.
+  const far = (id) => cloud.session(v.id(id));
+  on('session:write', (id, d) => (far(id) ? far(id).write(v.input(d)) : host.write(id, d))); on('session:resize', (id, c, r) => { const z = v.size(c, r); if (far(id)) far(id).resize(z.cols, z.rows); else host.resize(id, c, r); });
+  on('session:ack', (id, n) => (far(id) ? far(id).ack(Math.max(0, Math.min(Number(n) || 0, 1 << 24))) : host.ack(id, n))); on('session:kill', (id) => (far(id) ? far(id).kill() : host.kill(id)));
+  handle('session:list', async () => ({ sessions: host.sessions() }));
+  handle('session:adopt', async (id) => host.adopt(id));
+
+  handle('account:status', async () => ({ account: cloud.status() }));
+  handle('account:login', async (f) => { await cloud.login(f || {}); return { account: cloud.status() }; });
+  handle('account:logout', async () => { await cloud.logout(); return {}; });
+  handle('share:set', async (enable) => { if (enable === true) { const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Turn on'], defaultId: 0, cancelId: 0, message: 'Let your other devices use the terminals on this computer?', detail: 'A device you approve can run any command as you, on this computer. You approve each device here by comparing a code. You can turn this off at any time.' }); if (r.response !== 1) return { account: cloud.status() }; } await cloud.setSharing(enable === true); updateTray(); return { account: cloud.status() }; });
+  handle('share:forget', async (ref) => { cloud.forget(String(ref)); return { account: cloud.status() }; });
+  handle('share:disconnect', async () => { cloud.disconnectAll(); return {}; });
+  handle('cloud:list', async () => cloud.list());
+  handle('cloud:host', async (id) => { allowOpen(); return cloud.openHost(id); });
+  handle('cloud:pane', async (id) => { allowOpen(); return cloud.openPane(id); });
+  handle('computer:info', async (id, name) => cloud.computer(id, name));
+  handle('computer:open', async (id, what, ref, size) => { allowOpen(); return cloud.openRemote(id, what === 'attach' ? 'attach' : 'open', String(ref), size || {}); });
 
   // Key handling happens here. The UI says "generate" or "choose a file"; it never sends key material or a path.
   async function keyFor(mode, name) {
@@ -92,10 +111,26 @@ function createMain() {
   });
   lockNavigation(win.webContents, ORIGIN);
   win.once('ready-to-show', () => win.show());
-  win.on('close', (e) => { if (host?.count() > 0 && !win.forceClose) { const n = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Keep open', 'Close and end sessions'], defaultId: 0, cancelId: 0, message: `${host.count()} terminal session${host.count() === 1 ? ' is' : 's are'} still running.`, detail: 'Closing Linger ends local shells and direct SSH sessions.' }); if (n === 0) e.preventDefault(); else win.forceClose = true; } });
-  win.on('closed', () => { host?.killAll(); win = null; cloudWin?.close(); });
+  // Closing the window keeps terminals running in the background (tray icon). Quit from the tray or menu to end them.
+  win.on('close', (e) => { if (quitting || (!host?.count() && !cloud?.status().sharing)) return; e.preventDefault(); win.hide(); updateTray(); if (!createMain.told) { createMain.told = true; notify('Linger is still running. Use its tray icon to come back or quit.'); } });
+  win.on('closed', () => { win = null; cloudWin?.close(); });
   win.loadURL(ORIGIN + '/');
 }
+
+const notify = (body) => { try { if (Notification.isSupported()) new Notification({ title: 'Linger', body, silent: true }).show(); } catch { /* no notification service */ } };
+function showMain() { if (!win) createMain(); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } }
+function updateTray() {
+  if (!cloud) return; const s = cloud.status(), n = host.count(); const want = n > 0 || s.sharing;
+  if (!want) { tray?.destroy(); tray = null; return; }
+  try { tray ||= (() => { const t = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')).resize({ width: 18, height: 18 })); t.on('click', showMain); return t; })(); } catch { return; } // some Linux desktops have no tray: starting Linger again shows the window
+  tray.setToolTip(s.connected.length ? `Linger: ${s.connected.map((c) => c.name).join(', ')} connected` : 'Linger');
+  tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Show Linger', click: showMain }, { type: 'separator' }, ...s.connected.map((c) => ({ label: `${c.name} is connected`, enabled: false })), ...(s.connected.length ? [{ label: 'Disconnect all devices', click: () => cloud.disconnectAll() }] : []), ...(s.sharing ? [{ label: 'Stop sharing this computer', click: () => cloud.setSharing(false).then(updateTray) }] : []), { type: 'separator' }, { label: n ? `Quit and end ${n} session${n === 1 ? '' : 's'}` : 'Quit', click: () => app.quit() }]));
+}
+// Native dialogs, so neither the page nor the server can answer for the person at the keyboard. "No" is always the default.
+const askUser = {
+  approve: async ({ name, platform, code }) => { showMain(); const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Refuse', 'Codes match: allow'], defaultId: 0, cancelId: 0, noLink: true, message: `Allow "${name}" (${platform}) to use the terminals on this computer?`, detail: `Code: ${code.slice(0, 3)} ${code.slice(3)}\n\nAllow it only if you are connecting right now and the other device shows this same code. It will be able to run any command as you.` }); return r.response === 1; },
+  confirm: async ({ name, code }) => { showMain(); const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Cancel', 'Codes match'], defaultId: 0, cancelId: 0, noLink: true, message: `Connecting to "${name}" for the first time`, detail: `Code: ${code.slice(0, 3)} ${code.slice(3)}\n\nCheck that the other computer shows the same code, and allow the connection there.` }); return r.response === 1; },
+};
 
 function openCloud(url) {
   if (cloudWin && !cloudWin.isDestroyed()) { cloudWin.focus(); return; }
@@ -118,10 +153,15 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate(process.platform === 'darwin' ? [{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }] : [{ role: 'editMenu' }, { role: 'windowMenu' }]));
   bins = shellsMod.sshBinary(); shells.push(...shellsMod.detect());
   store = openStore(path.join(app.getPath('userData'), 'data'), safeStorage);
-  host = createHost({ shells, bins, store, safe: safeStorage, send: toUi, dataDir: path.join(app.getPath('userData'), 'data') });
-  wireIpc(); createMain();
-  app.on('activate', () => { if (!win) createMain(); });
+  host = createHost({ shells, bins, store, safe: safeStorage, send: (ch, ...a) => { toUi(ch, ...a); if (ch === 'sessions:changed') updateTray(); }, dataDir: path.join(app.getPath('userData'), 'data') });
+  cloud = createCloud({ dir: path.join(app.getPath('userData'), 'data'), safe: safeStorage, host, shells, ask: askUser, notify, version: app.getVersion(), send: (ch, ...a) => { toUi(ch, ...a); if (ch === 'cloud:changed') updateTray(); }, origin: () => { const u = store.settings().cloudUrl; return u ? new URL(u).origin : ''; } });
+  wireIpc(); createMain(); cloud.start().catch(() => {});
+  app.on('activate', showMain);
 });
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.on('window-all-closed', () => { host?.killAll(); app.quit(); });
-app.on('before-quit', () => host?.killAll());
+app.on('second-instance', showMain);
+app.on('window-all-closed', () => { if (!host?.count() && !cloud?.status().sharing) app.quit(); });
+let agreed = false;
+app.on('before-quit', (e) => {
+  if (!agreed && host?.count() > 0) { const n = host.count(); const r = dialog.showMessageBoxSync({ type: 'question', buttons: ['Keep running', 'Quit and end sessions'], defaultId: 0, cancelId: 0, noLink: true, message: `${n} terminal session${n === 1 ? ' is' : 's are'} still running.`, detail: 'Quitting Linger ends the terminals on this computer. Cloud sessions keep running.' }); if (r === 0) { e.preventDefault(); return; } }
+  agreed = quitting = true; cloud?.stop(); cloud?.detachAll(); host?.killAll();
+});

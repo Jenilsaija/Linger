@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { PLANS } from './sandbox.js';
 import { sha256 } from './db.js';
 
-export function registerFeatures(app, { db, authed, audit, origin, panes, dataDir, vault, throttled, fail, clearFail, verifyTotp }) {
+export function registerFeatures(app, { db, devices, authed, audit, origin, panes, dataDir, vault, throttled, fail, clearFail, verifyTotp }) {
   const now = () => Date.now();
   const need = async (req, rep, admin = false) => { const a = await authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } if (admin && a.role !== 'admin') { rep.code(403).send({ error: 'forbidden' }); return null; } return a; };
   const plan = (a) => PLANS[a.plan] || PLANS.free;
@@ -54,13 +54,14 @@ export function registerFeatures(app, { db, authed, audit, origin, panes, dataDi
     rep.header('Content-Disposition', 'attachment; filename="linger-export.json"');
     return { exported_at: new Date().toISOString(), account: { email: u.email, role: u.role, plan: u.plan, created_at: u.created_at }, settings: JSON.parse(u.settings || '{}'),
       ssh_hosts: await db.prepare('SELECT name,host,port,username,remote,grp,favorite,theme,via,created_at FROM ssh_profiles WHERE user_id=?').all(a.user_id), // private keys are never exported
+      devices: await db.prepare('SELECT name,platform,created_at,last_seen FROM app_devices WHERE user_id=?').all(a.user_id),
       connectors: await db.prepare('SELECT id,name,created_at,last_seen FROM connectors WHERE user_id=?').all(a.user_id), // connector tokens are stored hashed and cannot be exported
       snippets: await db.prepare('SELECT name,command,grp,created_at FROM snippets WHERE user_id=?').all(a.user_id), activity: await db.prepare('SELECT ts,event,detail FROM audit WHERE user_id=? ORDER BY id DESC LIMIT 500').all(a.user_id),
       note: 'Private keys, the authenticator secret and password hashes are intentionally not included.' }; });
   app.post('/api/account/delete', async (req, rep) => { const a = await need(req, rep); if (!a) return; if (req.body?.confirm !== 'DELETE') return rep.code(400).send({ error: 'type DELETE to confirm' });
     if (a.role === 'admin' && (await db.prepare("SELECT count(*) n FROM users WHERE role='admin' AND disabled=0").get()).n <= 1) return rep.code(400).send({ error: 'you are the only admin; promote another admin first' });
     if (!await reauth(a, req.body?.code, rep)) return; await wipeUser(a.user_id); await audit(null, 'account_delete', a.user_id); rep.clearCookie('kst', { path: '/' }); return { ok: true }; });
-  async function wipeUser(id) { for (const p of [...panes.panes.values()]) if (p.owner === id) panes.close(p.id, id);
+  async function wipeUser(id) { await devices.revoke(id); for (const p of [...panes.panes.values()]) if (p.owner === id) panes.close(p.id, id);
     for (const sock of [...viewers.values()].flatMap((s) => [...s])) { /* viewers die with their panes */ void sock; }
     await db.prepare('DELETE FROM users WHERE id=?').run(id); // cascades: sessions, passkeys, ssh profiles, snippets, shares
     if (dataDir) for (const f of [join(dataDir, 'homes', id), join(dataDir, 'homes', id + '.passwd'), join(dataDir, 'ssh', id)]) rmSync(f, { recursive: true, force: true }); }

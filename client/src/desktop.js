@@ -10,7 +10,8 @@ import { LocalTransport } from './transport.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const panes = new Map(); let active = null, tp = null, meta = null, settings = cached();
+const panes = new Map(); const early = new Map(); // early: output that arrives before its tab exists
+let active = null, tp = null, meta = null, settings = cached();
 const toast = (msg) => { if (msg === 'Copied') document.querySelectorAll('.toast.cp').forEach((x) => x.remove()); const t = el('div', { className: 'toast' + (msg === 'Copied' ? ' cp' : ''), role: 'status', textContent: msg }); document.body.append(t); setTimeout(() => t.remove(), 3200); };
 applyChrome(themeById(settings.theme)); document.documentElement.classList.add('desktop');
 
@@ -35,25 +36,37 @@ const item = (text, onclick, close) => el('button', { type: 'button', textConten
 function sizeFor(host, term, fit) { host.hidden = false; const d = fit.proposeDimensions(); return d && d.cols > 1 && d.rows > 1 ? d : { cols: term.cols, rows: term.rows }; }
 async function openSession(kind, spec, fallbackName) {
   if (panes.size >= 24) return toast('You have 24 sessions open, close one first');
-  $('#empty')?.remove();
+  $('#empty')?.remove(); const before = active;
   const host = el('div', { className: 'pane', hidden: true }); $('#stage').append(host);
   const term = new Terminal({ cursorBlink: settings.cursorBlink, cursorStyle: settings.cursorStyle, fontFamily: FONTS[settings.fontFamily]?.css || FONTS.system.css, fontSize: settings.fontSize, lineHeight: settings.lineHeight, scrollback: 5000, allowProposedApi: false, theme: xtermTheme(themeById(settings.theme)) });
   const fit = new FitAddon(); term.loadAddon(fit); term.loadAddon(new WebLinksAddon()); term.open(host);
   for (const p of panes.values()) p.host.hidden = true;
   const size = sizeFor(host, term, fit); let info;
-  try { info = await tp.open(kind, spec, size); } catch (e) { term.dispose(); host.remove(); toast(e.message); if (!panes.size) emptyState(); return; }
+  try { info = await tp.open(kind, spec, size); } catch (e) { term.dispose(); host.remove(); toast(e.message); if (before) show(before); if (!panes.size) emptyState(); return; }
   const name = info.label || fallbackName;
   const label = el('button', { type: 'button', className: 'tab-l', textContent: name, title: name }); label.onclick = () => show(info.id);
   const x = el('button', { type: 'button', className: 'tab-x', title: 'Close session', textContent: '×' }); x.setAttribute('aria-label', 'Close ' + name); x.onclick = (e) => { e.stopPropagation(); closeTab(info.id); };
   const tab = el('div', { className: 'tab' }, label, x); tab.oncontextmenu = (e) => { e.preventDefault(); closeTab(info.id); }; $('#tabs').append(tab);
-  const p = { id: info.id, term, fit, host, tab, name, exited: false }; panes.set(info.id, p);
+  const p = { id: info.id, term, fit, host, tab, name, exited: false, quiet: false }; panes.set(info.id, p);
+  if (info.d) { sized(p, info.cols, info.rows); term.write(info.d); } for (const f of early.get(info.id) || []) f(p); early.delete(info.id);
   term.onData((d) => { if (!p.exited) tp.write(p.id, d); }); term.onBell(() => { if (!document.hasFocus() || active !== p.id) beep('bell'); });
   wireCopyPaste(p); show(info.id);
-  term.onResize(({ cols, rows }) => tp.resize(p.id, cols, rows));
+  term.onResize(({ cols, rows }) => { if (!p.quiet) tp.resize(p.id, cols, rows); });
+  requestAnimationFrame(() => { if (panes.has(p.id)) tp.resize(p.id, term.cols, term.rows); });
+  host.addEventListener('focusin', () => { if (p.away) { p.away = false; p.fit.fit(); } }); // using this screen again takes the size back from the other device
+}
+const sized = (p, cols, rows) => { p.quiet = true; try { p.term.resize(cols, rows); } finally { p.quiet = false; } };
+const withPane = (id, f) => { const p = panes.get(id); if (p) return f(p); if (early.size > 32) early.clear(); const q = early.get(id) || []; if (q.length < 500) q.push(f); early.set(id, q); };
+function wireOutput() {
+  tp.onData((id, d) => withPane(id, (p) => p.term.write(d)));
+  tp.onSnapshot((id, x) => withPane(id, (p) => { p.term.reset(); sized(p, x.cols, x.rows); p.term.write(x.d); if (active === id && document.hasFocus()) requestAnimationFrame(() => p.fit.fit()); }));
+  tp.onSize((id, cols, rows) => withPane(id, (p) => { if (cols === p.term.cols && rows === p.term.rows) return; sized(p, cols, rows); p.away = true; }));
+  tp.onExit((id, code) => withPane(id, () => ended(id, code)));
+  tp.onLost((id) => withPane(id, (p) => { ended(id, 0, 'connection to that computer was lost; its session may still be running'); }));
 }
 function show(id) { const p = panes.get(id); if (!p) return; active = id; for (const q of panes.values()) { q.host.hidden = q !== p; q.tab.classList.toggle('on', q === p); } requestAnimationFrame(() => { p.fit.fit(); p.term.focus(); }); }
 function closeTab(id) { const p = panes.get(id); if (!p) return; tp.kill(id); p.term.dispose(); p.host.remove(); p.tab.remove(); panes.delete(id); if (active === id) { active = null; const next = [...panes.keys()].pop(); if (next) show(next); } if (!panes.size) emptyState(); }
-function ended(id, code) { const p = panes.get(id); if (!p) return; p.exited = true; p.term.write(`\r\n[session ended${code ? ': ' + code : ''}] press any key to close this tab\r\n`); p.term.onKey(() => closeTab(id)); p.tab.classList.add('dead'); }
+function ended(id, code, why) { const p = panes.get(id); if (!p) return; p.exited = true; p.term.write(`\r\n[${why || 'session ended' + (code ? ': ' + code : '')}] press any key to close this tab\r\n`); p.term.onKey(() => closeTab(id)); p.tab.classList.add('dead'); }
 
 // ---------- copy and paste (selection copies; Ctrl/Cmd+C copies when something is selected; Ctrl+Shift+V pastes; right-click copies or pastes)
 function wireCopyPaste(p) {
@@ -114,6 +127,45 @@ function manageHosts() {
   });
 }
 
+// ---------- Linger account, cloud sessions and My computers
+function signIn(after) {
+  dialog('Sign in to Linger', (box, close) => {
+    const [ls, site] = field('Linger address', { value: meta.cloudUrl.replace(/\/app$/, ''), placeholder: 'https://linger.example.com', autocapitalize: 'off', spellcheck: false }); const [le, email] = field('Email', { type: 'email', autocomplete: 'username' });
+    const [lp, password] = field('Password (only if you set one)', { type: 'password', autocomplete: 'current-password' }); const [lc, code] = field('Authenticator code', { inputMode: 'numeric', maxLength: 7, autocomplete: 'one-time-code' });
+    const msg = el('div', { className: 'err', role: 'status' }), go = el('button', { type: 'submit', className: 'primary', textContent: 'Sign in' }); const f = el('form', {}, ls, site, le, email, lp, password, lc, code, go, msg);
+    f.onsubmit = async (e) => { e.preventDefault(); go.disabled = true; msg.textContent = ''; try { const r = await tp.cloud.setUrl(site.value); if (!r.ok) throw new Error(r.error); await tp.account.login({ email: email.value, code: code.value, password: password.value }); meta = await tp.meta(); close(); after?.(); } catch (x) { msg.textContent = x.message; go.disabled = false; } };
+    box.append(head('Sign in to Linger', close), f); (site.value ? email : site).focus(); });
+}
+const ago = (t) => new Date(t).toLocaleString();
+async function cloudSessions() {
+  const st = await tp.account.status(); if (!st.signedIn) return signIn(cloudSessions);
+  dialog('Cloud and computers', async (box, close) => {
+    const body = el('div', { className: 'share-list' }, el('p', { className: 'desc', textContent: 'Loading…' })); box.append(head('Cloud and computers', close), body); const row = (name, small, ...b) => el('div', { className: 'row' }, el('div', {}, el('b', { textContent: name }), el('small', { textContent: small })), el('div', { className: 'copyrow' }, ...b));
+    try { const l = await tp.cloud.list(); body.replaceChildren();
+      body.append(el('h3', { textContent: 'Running in the cloud' })); if (!l.panes.length) body.append(el('p', { className: 'desc', textContent: 'Nothing is running.' })); for (const x of l.panes) body.append(row(x.label, x.open ? 'open in this window' : 'running', btn(x.open ? 'Show' : 'Open', 'ghost sm', () => { close(); if (x.open) show(x.id); else openSession('cloudPane', x.id, x.label); })));
+      body.append(el('h3', { textContent: 'Cloud SSH hosts' })); if (!l.hosts.length) body.append(el('p', { className: 'desc', textContent: 'Add hosts on the Linger website.' })); for (const h of l.hosts) body.append(row(h.name, h.detail, btn('Connect', 'ghost sm', () => { close(); openSession('cloudHost', h.id, h.name); })));
+      body.append(el('h3', { textContent: 'My computers' })); if (!l.computers.length) body.append(el('p', { className: 'desc', textContent: 'No other computer is online. On the other computer, open Linger, sign in and turn on "Share this computer".' })); for (const c of l.computers) body.append(row(c.name, c.platform, btn('Open…', 'ghost sm', () => computer(c))));
+    } catch (e) { body.replaceChildren(el('p', { className: 'err', textContent: e.message })); } });
+}
+function computer(c) {
+  dialog(c.name, async (box, close) => { const body = el('div', { className: 'share-list' }, el('p', { className: 'desc', textContent: 'Connecting. The first time, approve this device on the other computer.' })); box.append(head(c.name, close), body);
+    try { const r = await tp.computers.info(c.id, c.name); body.replaceChildren(el('h3', { textContent: 'New terminal' })); for (const s of r.shells) body.append(btn(s.label, 'ghost sm', () => { close(); openSession('computer', { id: c.id, what: 'open', ref: s.id }, s.label); }));
+      if (r.sessions.length) body.append(el('h3', { textContent: 'Already running' })); for (const s of r.sessions) body.append(btn(s.label, 'ghost sm', () => { close(); openSession('computer', { id: c.id, what: 'attach', ref: s.id }, s.label); })); } catch (e) { body.replaceChildren(el('p', { className: 'err', textContent: e.message })); } });
+}
+async function shareComputer() {
+  const first = await tp.account.status(); if (!first.signedIn) return signIn(shareComputer);
+  dialog('Share this computer', (box, close) => {
+    const draw = (s) => { const says = { on: 'On. Your devices can reach this computer.', connecting: 'Connecting…', offline: 'Offline. Trying again…', elsewhere: 'Another copy of Linger took over. Turn sharing off and on to use this one.', off: 'Off.' };
+      const act = (label, f) => btn(label, 'ghost sm', async () => { try { await f(); draw(await tp.account.status()); } catch (e) { toast(e.message); } });
+      box.replaceChildren(head('Share this computer', close), el('p', { className: 'desc', textContent: 'Use the terminals on this computer (PowerShell, bash and others) from your phone or another computer. This computer must be on and awake. Traffic is encrypted between your devices, so the Linger server cannot read it.' }), el('p', {}, el('b', { textContent: says[s.state] || '' })), act(s.sharing ? 'Turn off' : 'Turn on', () => tp.share.set(!s.sharing)));
+      if (s.connected.length) box.append(el('h3', { textContent: 'Connected now' }), ...s.connected.map((c) => el('p', { textContent: `${c.name} (${c.platform})` })), act('Disconnect all', () => tp.share.disconnect()));
+      box.append(el('h3', { textContent: 'Approved devices' })); if (!s.approved.length) box.append(el('p', { className: 'desc', textContent: 'None yet. You will be asked here when a device first connects.' }));
+      for (const d of s.approved) box.append(el('div', { className: 'row' }, el('div', {}, el('b', { textContent: d.name }), el('small', { textContent: `${d.platform}, approved ${ago(d.at)}` })), act('Remove', () => tp.share.forget(d.ref))));
+      if (s.log.length) box.append(el('details', {}, el('summary', { textContent: 'Recent activity' }), ...s.log.map((l) => el('p', { className: 'desc', textContent: `${ago(l.at)}: ${l.who} ${l.what}` }))));
+      box.append(el('p', { className: 'desc', textContent: `Signed in as ${s.email} on ${s.site}` }), btn('Sign out', 'ghost sm', async () => { await tp.account.logout(); close(); })); };
+    draw(first); const off = tp.onChanged(async () => { if (!box.isConnected) return off(); try { draw(await tp.account.status()); } catch { /* window is closing */ } }); });
+}
+
 // ---------- cloud + appearance
 function cloud() {
   const open = async () => { const r = await tp.cloud.open(); if (!r.ok) toast(r.error); };
@@ -141,10 +193,11 @@ function emptyState() {
 }
 async function boot() {
   try { tp = new LocalTransport(); meta = await tp.meta(); } catch (e) { document.body.replaceChildren(el('p', { style: 'padding:24px', textContent: 'Linger desktop could not start: ' + e.message })); return; }
-  tp.onExit((id, code) => ended(id, code));
-  menu($('#new'), $('#newmenu'), (box, close) => { for (const s of meta.shells) box.append(item(s.label, () => openSession('shell', s.id, s.label), close)); if (!meta.shells.length) box.append(el('div', { className: 'sub', textContent: 'No local shell found' })); });
+  wireOutput();
+  menu($('#new'), $('#newmenu'), (box, close) => { for (const s of meta.shells) box.append(item(s.label, () => openSession('shell', s.id, s.label), close)); if (!meta.shells.length) box.append(el('div', { className: 'sub', textContent: 'No local shell found' }));
+    tp.sessions().then(({ sessions }) => { for (const s of sessions) if (!s.ui && !panes.has(s.id)) box.append(item(`Opened from another device: ${s.label}`, () => openSession('adopt', s.id, s.label), close)); }).catch(() => {}); });
   menu($('#hostsbtn'), $('#hostsmenu'), (box, close) => { for (const h of meta.hosts) box.append(item(`${h.name}  ·  ${h.username}@${h.host}`, () => openSession('host', h.id, h.name), close)); box.append(item('Manage hosts…', manageHosts, close)); });
-  menu($('#mbtn'), $('#menu'), (box, close) => { box.append(item('Linger Cloud…', cloud, close), item('Linger Cloud address…', setCloudUrl, close), item('Appearance', appearance, close)); });
+  menu($('#mbtn'), $('#menu'), (box, close) => { box.append(item('Cloud and computers…', cloudSessions, close), item('Share this computer…', shareComputer, close), item('Linger website…', cloud, close), item('Linger address…', setCloudUrl, close), item('Appearance', appearance, close)); });
   new ResizeObserver(() => { const p = panes.get(active); if (p) p.fit.fit(); }).observe($('#stage'));
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyT') { e.preventDefault(); newDefault(); } });
   emptyState(); if (meta.shells[0]) newDefault();

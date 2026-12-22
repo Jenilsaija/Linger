@@ -7,7 +7,7 @@ import { generateSecret, generateURI } from 'otplib';
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 const unb64u = (s) => new Uint8Array(Buffer.from(s, 'base64url'));
 
-export function registerExtra(app, { db, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp }) {
+export function registerExtra(app, { db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp }) {
   const rpID = new URL(origin).hostname, now = () => Date.now();
   const saveCh = async (key, challenge) => await db.prepare('INSERT INTO challenges VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET challenge=excluded.challenge, expires_at=excluded.expires_at').run(key, challenge, now() + 5 * 60e3);
   const takeCh = async (key) => { const r = await db.prepare('DELETE FROM challenges WHERE key=? RETURNING *').get(key); return r && r.expires_at > now() ? r.challenge : null; };
@@ -74,7 +74,7 @@ export function registerExtra(app, { db, authed, audit, newSession, origin, pane
     if (u.password_hash && !(typeof current === 'string' && await argon2.verify(u.password_hash, current).catch(() => false))) { await fail('acct|' + a.user_id); return rep.code(401).send({ error: 'current password is incorrect' }); }
     if (!okPassword(password, u.email)) return rep.code(400).send({ error: 'use at least 12 characters, and not your email' });
     await db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(await argon2.hash(password, { type: argon2.argon2id }), a.user_id);
-    await db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(a.user_id, a.th); await audit(a.user_id, u.password_hash ? 'password_change' : 'password_set'); return { ok: true }; });
+    await db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(a.user_id, a.th); await devices.revoke(a.user_id, { except: a.device_id }); await audit(a.user_id, u.password_hash ? 'password_change' : 'password_set'); return { ok: true }; });
   app.post('/api/account/password/remove', async (req, rep) => { const a = await need(req, rep); if (!a) return;
     const u = await reauth(a, req.body?.code, rep); if (!u) return;
     if (u.password_hash && !(typeof req.body?.current === 'string' && await argon2.verify(u.password_hash, req.body.current).catch(() => false))) return rep.code(401).send({ error: 'current password is incorrect' });
@@ -85,14 +85,14 @@ export function registerExtra(app, { db, authed, audit, newSession, origin, pane
     const u = await reauth(a, req.body?.code, rep); if (!u) return; const { secret, newCode } = req.body || {};
     if (typeof secret !== 'string' || secret.length > 64 || !verifyTotp(newCode, secret)) return rep.code(400).send({ error: 'the new authenticator code is incorrect' });
     await db.prepare('UPDATE users SET totp_enc=? WHERE id=?').run(vault.seal(secret), a.user_id);
-    await db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(a.user_id, a.th); await audit(a.user_id, 'authenticator_replace'); return { ok: true }; });
+    await db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(a.user_id, a.th); await devices.revoke(a.user_id, { except: a.device_id }); await audit(a.user_id, 'authenticator_replace'); return { ok: true }; });
   app.post('/api/account/passkeys/remove', async (req, rep) => { const a = await need(req, rep); if (!a) return;
     if (!await reauth(a, req.body?.code, rep)) return; const r = await db.prepare('DELETE FROM passkeys WHERE id=? AND user_id=?').run(String(req.body?.id), a.user_id);
     await audit(a.user_id, 'passkey_remove'); return { ok: r.changes > 0 }; });
   app.post('/api/account/sessions/revoke', async (req, rep) => { const a = await need(req, rep); if (!a) return;
     const ref = String(req.body?.ref || ''); if (!/^[A-Za-z0-9_-]{12}$/.test(ref) && !/^[0-9a-f]{12}$/.test(ref)) return rep.code(400).send({ error: 'bad ref' });
     const r = await db.prepare('DELETE FROM sessions WHERE user_id=? AND substr(token_hash,1,12)=? AND token_hash<>?').run(a.user_id, ref, a.th); await audit(a.user_id, 'session_revoke'); return { ok: r.changes > 0 }; });
-  app.post('/api/account/sessions/revoke-all', async (req, rep) => { const a = await need(req, rep); if (!a) return; await db.prepare('DELETE FROM sessions WHERE user_id=?').run(a.user_id); await audit(a.user_id, 'sessions_revoke_all'); rep.clearCookie('kst', { path: '/' }); return { ok: true }; });
+  app.post('/api/account/sessions/revoke-all', async (req, rep) => { const a = await need(req, rep); if (!a) return; await db.prepare('DELETE FROM sessions WHERE user_id=?').run(a.user_id); await devices.revoke(a.user_id); await audit(a.user_id, 'sessions_revoke_all'); rep.clearCookie('kst', { path: '/' }); return { ok: true }; });
 
   // ---- appearance settings (synced per account so the look follows you across devices)
   const DEFAULTS = { theme: 'kestrel', fontSize: 14, fontFamily: 'plex', lineHeight: 1.15, cursorStyle: 'block', cursorBlink: true };
@@ -121,7 +121,7 @@ export function registerExtra(app, { db, authed, audit, newSession, origin, pane
     if (localShell !== undefined) { await db.prepare('UPDATE users SET local_shell=? WHERE id=?').run(localShell ? 1 : 0, id);
       if (!localShell) for (const p of [...panes.panes.values()]) if (p.owner === id && p.kind === 'local') panes.close(p.id, id); // SSH sessions are left running
       await audit(a.user_id, localShell ? 'local_shell_grant' : 'local_shell_revoke', id); }
-    if (disabled !== undefined) { await db.prepare('UPDATE users SET disabled=? WHERE id=?').run(disabled ? 1 : 0, id); if (disabled) { await db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);
+    if (disabled !== undefined) { await db.prepare('UPDATE users SET disabled=? WHERE id=?').run(disabled ? 1 : 0, id); if (disabled) { await devices.revoke(id); await db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);
       for (const p of [...panes.panes.values()]) if (p.owner === id) panes.close(p.id, id); } await audit(a.user_id, disabled ? 'user_disable' : 'user_enable', id); }
     return { ok: true }; });
   app.get('/api/admin/audit', async (req, rep) => { if (!await need(req, rep, true)) return; return await db.prepare('SELECT ts,user_id,event,detail FROM audit ORDER BY id DESC LIMIT 200').all(); });
