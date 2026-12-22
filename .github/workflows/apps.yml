@@ -100,11 +100,13 @@ jobs:
       - run: npm run build:ui
         working-directory: desktop
       - name: Open every shell in the real app
+        timeout-minutes: 8
         working-directory: desktop
         run: |
           npm install --no-save playwright-core
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a node test/smoke.mjs; else node test/smoke.mjs; fi
       - name: Open a Windows desktop in the real app
+        timeout-minutes: 8
         if: runner.os == 'Windows'
         working-directory: desktop
         run: |
@@ -119,6 +121,7 @@ jobs:
             for ($i = 0; $i -lt 30; $i++) { if (Get-NetTCPConnection -LocalPort 3389 -State Listen -ErrorAction SilentlyContinue) { "Remote Desktop is on"; exit 0 }; Start-Sleep 1 }; "Remote Desktop did not start"; exit 1'
           node test/rdp-smoke.mjs
       - name: Open an xrdp desktop in the real app
+        timeout-minutes: 8
         if: runner.os == 'Linux'
         working-directory: desktop
         run: |
@@ -134,6 +137,7 @@ jobs:
         working-directory: desktop/dist
         run: ls -l latest*.yml; cat latest*.yml; grep -q sha512 latest*.yml
       - name: Check the packaged app opens a terminal
+        timeout-minutes: 5
         working-directory: desktop/dist
         run: |
           case "$RUNNER_OS" in

@@ -6,7 +6,7 @@
 //  * The Linger website opens in a SEPARATE window with no bridge and its own storage, locked to your site's origin.
 //  * Cloud sessions and "My computers" are handled here (src/cloud.js); the UI only gets session ids and text. New devices are approved
 //    in a native dialog, never by the UI, and never by the server.
-const { app, BrowserWindow, ipcMain, protocol, net, session, shell, dialog, safeStorage, Menu, Tray, Notification, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, session, shell, dialog, safeStorage: systemKeystore, Menu, Tray, Notification, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -26,6 +26,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 app.enableSandbox();
 // `--self-test` checks an installed copy: the window loads and a real shell answers. It uses an empty profile and exits with 0 or 1.
 const SELF_TEST = process.argv.includes('--self-test');
+// The self-test stores no keys and must run unattended: asking macOS for the keychain can open a permission window and wait for an answer.
+const safeStorage = SELF_TEST ? { isEncryptionAvailable: () => false } : systemKeystore;
+if (SELF_TEST) app.commandLine.appendSwitch('use-mock-keychain');
 if (SELF_TEST) app.setPath('userData', fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'linger-test-')));
 if (!app.requestSingleInstanceLock()) app.quit();
 

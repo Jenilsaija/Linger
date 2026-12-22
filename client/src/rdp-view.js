@@ -47,7 +47,7 @@ export function mountDesktop(root, { name, username = '', domain = '', start, on
     const b = new rdp.Backend.SessionBuilder().proxyAddress(to.url).authToken(to.ticket).destination(to.destination).username(creds.username).password('').desktopSize(new rdp.Backend.DesktopSize(width, height)).renderCanvas(canvas)
       .setCursorStyleCallbackContext(canvas).setCursorStyleCallback((kind, data, x, y) => { canvas.style.cursor = kind === 'none' ? 'none' : kind === 'url' && /^data:image\//.test(data) ? `url("${data}") ${x | 0} ${y | 0}, default` : 'default'; })
       .remoteClipboardChangedCallback((c) => { if (!clip) return; for (const i of c.items()) if (i.mimeType() === 'text/plain') navigator.clipboard?.writeText(String(i.value())).catch(() => {}); })
-      .extension(rdp.credentialsCallback(() => creds)).extension(rdp.displayControl(true)).extension(rdp.clientName('Linger'));
+      .canvasResizedCallback(() => layout()).extension(rdp.credentialsCallback(() => creds)).extension(rdp.displayControl(true)).extension(rdp.clientName('Linger'));
     session = await b.connect(); if (closed) return session.shutdown(); panel.hidden = true; stage.hidden = bar.hidden = false; panel.replaceChildren(); layout(); canvas.focus();
     session.run().then((r) => ended(r?.reason?.() || ''), (e) => ended(explain(e).text));
   }

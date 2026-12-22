@@ -14,6 +14,7 @@ try {
   for (const s of info.shells) {
     if (s.id === 'wsl') { console.log('skip', s.label, '(needs an installed distribution)'); continue; }
     await page.click('#new'); await page.click(`#newmenu button:text-is("${s.label}")`); await page.waitForTimeout(3000);
+    if (s.id.endsWith('screen')) { await page.keyboard.press('Enter'); await page.waitForTimeout(1500); } // GNU screen opens with a welcome page that takes the first key
     // The answer must differ from what was typed, so an echo of the input does not count.
     const type = s.id === 'cmd' ? 'set /a 40000+2024' : s.id === 'pwsh' || s.id === 'powershell' ? '40000+2024' : 'expr 40000 + 2024';
     await page.keyboard.type(type); await page.keyboard.press('Enter');
