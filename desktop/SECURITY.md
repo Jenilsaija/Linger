@@ -58,3 +58,10 @@ Downloads come from this project's GitHub releases over HTTPS and are checked ag
 
 ## Reporting
 Tell whoever runs your Linger instance privately and give them time to fix it.
+
+## Windows desktops: the connection helper
+
+A small separate program, `rdptls` (source in `rdptls/`, Go standard library only), opens the encrypted connection to PCs whose certificate Electron's TLS
+library refuses. It gets the PC's address and the encrypted traffic's plain side through its input and output, listens on nothing, stores nothing, and ends
+with the session. It does not judge the certificate: the app compares it with the one it remembers before anything but the greeting is sent. With Network
+Level Authentication the Windows password is encrypted for the PC once more inside this connection.

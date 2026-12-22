@@ -19,8 +19,9 @@
     "start": "npm run build:ui && electron .",
     "test": "node --test \"test/*.test.js\"",
     "test:electron": "node test/run-electron.mjs",
-    "dist": "npm run build:ui && electron-builder",
-    "postinstall": "node scripts/postinstall.cjs"
+    "dist": "npm run build:ui && npm run build:rdp && electron-builder",
+    "postinstall": "node scripts/postinstall.cjs",
+    "build:rdp": "node scripts/build-rdptls.mjs"
   },
   "dependencies": {
     "@xterm/addon-serialize": "^0.14.0",
@@ -113,6 +114,12 @@
       "provider": "github",
       "owner": "Jenilsaija",
       "repo": "Linger"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "bin/${os}-${arch}",
+        "to": "."
+      }
+    ]
   }
 }

@@ -178,6 +178,11 @@ jobs:
       - run: npm ci --prefix desktop
       - run: npm run build:ui
         working-directory: desktop
+      - uses: actions/setup-go@v6
+        with: { go-version: stable, cache: false }
+      - name: Build and check the RDP helper
+        working-directory: desktop
+        run: (cd rdptls && go vet .) && npm run build:rdp && ls -l bin/*
       - name: Reach a PC with a Windows-style certificate
         timeout-minutes: 3
         working-directory: desktop
@@ -202,7 +207,6 @@ jobs:
             Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" UserAuthentication 1
             Start-Service TermService
             for ($i = 0; $i -lt 30; $i++) { if (Get-NetTCPConnection -LocalPort 3389 -State Listen -ErrorAction SilentlyContinue) { "Remote Desktop is on"; exit 0 }; Start-Sleep 1 }; "Remote Desktop did not start"; exit 1'
-          node test/rdp-probe.mjs; ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron.exe test/rdp-probe.mjs | cat
           node test/rdp-smoke.mjs
       - name: Open an xrdp desktop in the real app
         timeout-minutes: 8
@@ -225,6 +229,7 @@ jobs:
         timeout-minutes: 5
         working-directory: desktop/dist
         run: |
+          find . -type f \( -name rdptls -o -name rdptls.exe \) | tee helpers; [ -s helpers ]; rm helpers
           case "$RUNNER_OS" in
             Windows) powershell -Command '$p = Start-Process -FilePath .\win-unpacked\Linger.exe -ArgumentList "--self-test" -PassThru; if (-not $p.WaitForExit(90000)) { $p.Kill(); "timed out"; exit 1 }; "exit code $($p.ExitCode)"; exit $p.ExitCode' ;;
             macOS) codesign --verify --deep --strict mac-arm64/Linger.app; codesign --verify --deep --strict mac/Linger.app; mac-arm64/Linger.app/Contents/MacOS/Linger --self-test ;;
