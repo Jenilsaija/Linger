@@ -27,6 +27,8 @@ export class LocalTransport {
   account = { status: () => this.ask(this.b.account.status()).then((r) => r.account), login: (f) => this.ask(this.b.account.login(f)), logout: () => this.ask(this.b.account.logout()) };
   share = { set: (enable) => this.ask(this.b.share.set(enable)).then((r) => r.account), forget: (ref) => this.ask(this.b.share.forget(ref)), disconnect: () => this.ask(this.b.share.disconnect()) };
   computers = { info: (id, name) => this.ask(this.b.computers.info(id, name)) };
+  rdp = (where, id, plain) => this.ask(this.b.rdp.connect(where, id, plain));
+  updates = { status: () => this.ask(this.b.updates.status()).then((r) => r.update), check: () => this.ask(this.b.updates.check()).then((r) => r.update), auto: (on) => this.ask(this.b.updates.auto(on)).then((r) => r.update), install: () => this.ask(this.b.updates.install()), page: () => this.b.updates.page(), onChanged: (cb) => this.b.updates.onChanged(cb) };
   // host management and cloud window
   hosts = { add: (p, k) => this.b.hosts.add(p, k), update: (id, p, k) => this.b.hosts.update(id, p, k), remove: (id) => this.b.hosts.remove(id), forgetKey: (id) => this.b.hosts.forgetKey(id) };
   cloud = { list: () => this.ask(this.b.cloud.list()), open: () => this.b.cloud.open(), setUrl: (u) => this.b.cloud.setUrl(u) };

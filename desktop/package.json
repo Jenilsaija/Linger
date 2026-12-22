@@ -24,6 +24,7 @@
   "dependencies": {
     "@xterm/addon-serialize": "^0.14.0",
     "@xterm/headless": "^6.0.0",
+    "electron-updater": "^6.8.11",
     "node-pty": "^1.1.0",
     "ws": "^8.23.4"
   },
@@ -106,6 +107,11 @@
       "oneClick": true,
       "perMachine": false,
       "buildUniversalInstaller": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Jenilsaija",
+      "repo": "Linger"
     }
   }
 }

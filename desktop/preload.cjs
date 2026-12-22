@@ -29,5 +29,6 @@ contextBridge.exposeInMainWorld('linger', Object.freeze({
     forgetKey: (id) => call('hosts:forget', String(id)),
   }),
   cloud: Object.freeze({ open: () => call('cloud:open'), setUrl: (url) => call('cloud:set', String(url)), list: () => call('cloud:list'), openHost: (id) => call('cloud:host', String(id)), openPane: (id) => call('cloud:pane', String(id)) }),
-  version: '0.2.0',
+  rdp: Object.freeze({ connect: (where, id, plain) => call('rdp:connect', String(where), String(id), plain === true) }),
+  updates: Object.freeze({ status: () => call('update:status'), check: () => call('update:check'), auto: (enable) => call('update:auto', enable === true), page: () => call('update:page'), install: () => call('update:install'), onChanged: (cb) => on('update:changed', cb) }),
 }));

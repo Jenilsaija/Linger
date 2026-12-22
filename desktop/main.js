@@ -15,10 +15,12 @@ const shellsMod = require('./src/shells');
 const { openStore } = require('./src/store');
 const { createHost } = require('./src/ptyhost');
 const { createCloud } = require('./src/cloud');
+const { createRdp } = require('./src/rdp');
+const { createUpdates } = require('./src/updates');
 
 const ORIGIN = 'app://linger';
 const UI_ROOT = path.join(__dirname, 'ui');
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' data: ws://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 app.enableSandbox();
@@ -27,7 +29,7 @@ const SELF_TEST = process.argv.includes('--self-test');
 if (SELF_TEST) app.setPath('userData', fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'linger-test-')));
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win = null, cloudWin = null, host = null, store = null, cloud = null, tray = null, quitting = false;
+let win = null, cloudWin = null, host = null, store = null, cloud = null, rdp = null, updates = null, tray = null, quitting = false;
 const shells = []; let bins = {};
 
 const reply = (fn) => async (...a) => { try { return { ok: true, ...(await fn(...a)) }; } catch (e) { return { ok: false, error: e instanceof v.Invalid ? e.message : 'something went wrong' }; } };
@@ -79,10 +81,16 @@ function wireIpc() {
     }
     return { mode: 'none' };
   }
-  handle('hosts:add', async (profile, keyMode) => { const o = v.hostProfile(profile || {}); const key = await keyFor(keyMode, o.name); return { host: store.add(o, key) }; });
-  handle('hosts:update', async (id, profile, keyMode) => { const o = v.hostProfile(profile || {}, { partial: true }); const key = keyMode && keyMode !== 'keep' ? await keyFor(keyMode, o.name || 'host') : null; return { host: store.update(v.id(id), o, key) }; });
+  handle('hosts:add', async (profile, keyMode) => { const o = v.hostProfile(profile || {}); const key = await keyFor(o.proto === 'rdp' ? 'none' : keyMode, o.name); return { host: store.add(o, key) }; });
+  handle('hosts:update', async (id, profile, keyMode) => { const old = store.get(v.id(id)); if (!old) throw new v.Invalid('host not found'); const o = v.hostProfile(profile || {}, { partial: true, proto: old.proto }); const key = old.proto !== 'rdp' && keyMode && keyMode !== 'keep' ? await keyFor(keyMode, o.name || 'host') : null; return { host: store.update(v.id(id), o, key) }; });
   handle('hosts:remove', async (id) => ({ removed: store.remove(v.id(id)) }));
-  handle('hosts:forget', async (id) => { const h = store.get(v.id(id)); if (!h) throw new v.Invalid('host not found'); return { removed: await host.forgetHostKey(h) }; });
+  handle('hosts:forget', async (id) => { const h = store.get(v.id(id)); if (!h) throw new v.Invalid('host not found'); if (h.proto === 'rdp') { store.setPin(h.id, ''); return { removed: true }; } return { removed: await host.forgetHostKey(h) }; });
+  handle('rdp:connect', async (where, id, plain) => { allowOpen(); return rdp.connect(where === 'cloud' ? 'cloud' : 'here', id, plain === true); });
+  handle('update:status', async () => ({ update: updates.status() }));
+  handle('update:check', async () => { try { await updates.check(); } catch (e) { throw new v.Invalid(e.message); } return { update: updates.status() }; });
+  handle('update:auto', async (enable) => { store.setUpdates(enable === true); return { update: updates.status() }; });
+  handle('update:page', async () => { externalHttps(updates.status().page); return {}; });
+  handle('update:install', async () => { try { await updates.install(async (ver) => (await dialog.showMessageBox(win, { type: 'question', buttons: ['Later', 'Restart now'], defaultId: 0, cancelId: 0, noLink: true, message: `Linger ${ver} is ready to install.`, detail: host.count() ? 'Linger has to restart. The terminals running on this computer will end; cloud sessions keep running.' : 'Linger has to restart.' })).response === 1 && (agreed = true)); } catch (e) { throw new v.Invalid(e.message); } return { update: updates.status() }; });
   handle('cloud:set', async (url) => ({ cloudUrl: store.setCloudUrl(url) }));
   handle('cloud:open', async () => { const url = store.settings().cloudUrl; if (!url) throw new v.Invalid('set your Linger address first'); openCloud(url); return {}; });
 }
@@ -99,7 +107,7 @@ function createMain() {
   const ses = session.fromPartition('linger-ui'); // in-memory, separate from everything else
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(['clipboard-sanitized-write', 'clipboard-read'].includes(perm) && wc === win?.webContents));
   ses.setPermissionCheckHandler((wc, perm) => ['clipboard-sanitized-write', 'clipboard-read'].includes(perm));
-  ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(app|devtools|data|blob):/i.test(d.url) })); // the UI process has no internet access
+  ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(app|devtools|data|blob):/i.test(d.url) && !rdp?.allows(d.url) })); // the UI process has no internet access; its only socket is our own on this computer (src/rdp.js)
   ses.protocol.handle('app', async (req) => {
     if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
     const u = new URL(req.url); let rel = decodeURIComponent(u.pathname); if (rel === '/' || rel === '') rel = '/desktop.html';
@@ -169,7 +177,8 @@ app.whenReady().then(() => {
   store = openStore(path.join(app.getPath('userData'), 'data'), safeStorage);
   host = createHost({ shells, bins, store, safe: safeStorage, send: (ch, ...a) => { toUi(ch, ...a); if (ch === 'sessions:changed') updateTray(); }, dataDir: path.join(app.getPath('userData'), 'data') });
   cloud = createCloud({ dir: path.join(app.getPath('userData'), 'data'), safe: safeStorage, host, shells, ask: askUser, notify, version: app.getVersion(), send: (ch, ...a) => { toUi(ch, ...a); if (ch === 'cloud:changed') updateTray(); }, origin: () => { const u = store.settings().cloudUrl; return u ? new URL(u).origin : ''; } });
-  wireIpc(); createMain(); cloud.start().catch(() => {});
+  rdp = createRdp({ store, cloud, uiOrigin: ORIGIN }); updates = createUpdates({ version: app.getVersion(), packaged: app.isPackaged, store, changed: () => toUi('update:changed') });
+  wireIpc(); createMain(); cloud.start().catch(() => {}); if (!SELF_TEST) updates.start();
   if (SELF_TEST) selfTest();
   app.on('activate', showMain);
 });
@@ -178,5 +187,5 @@ app.on('window-all-closed', () => { if (!host?.count() && !cloud?.status().shari
 let agreed = false;
 app.on('before-quit', (e) => {
   if (!agreed && host?.count() > 0) { const n = host.count(); const r = dialog.showMessageBoxSync({ type: 'question', buttons: ['Keep running', 'Quit and end sessions'], defaultId: 0, cancelId: 0, noLink: true, message: `${n} terminal session${n === 1 ? ' is' : 's are'} still running.`, detail: 'Quitting Linger ends the terminals on this computer. Cloud sessions keep running.' }); if (r === 0) { e.preventDefault(); return; } }
-  agreed = quitting = true; cloud?.stop(); cloud?.detachAll(); host?.killAll();
+  agreed = quitting = true; updates?.stop(); rdp?.stop(); cloud?.stop(); cloud?.detachAll(); host?.killAll();
 });

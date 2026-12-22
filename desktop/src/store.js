@@ -10,22 +10,24 @@ const v = require('./validate');
 
 function openStore(dir, safe) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const file = path.join(dir, 'hosts.json'); let data = { version: 1, hosts: [], settings: { cloudUrl: '' } };
+  const file = path.join(dir, 'hosts.json'); let data = { version: 1, hosts: [], settings: { cloudUrl: '', updates: true } };
   try {
     const j = JSON.parse(fs.readFileSync(file, 'utf8')); const hosts = [];
     for (const h of Array.isArray(j.hosts) ? j.hosts.slice(0, 500) : []) { // re-validate on load: a hand-edited or damaged file must not become command-line input
-      try { const p = v.hostProfile(h); hosts.push({ ...p, id: v.id(h.id), keyMode: v.keyMode(h.keyMode), keyPath: h.keyMode === 'file' && typeof h.keyPath === 'string' ? h.keyPath : '', keyEnc: h.keyMode === 'generated' && typeof h.keyEnc === 'string' ? h.keyEnc : '', pub: typeof h.pub === 'string' ? h.pub.slice(0, 600) : '', created: Number(h.created) || 0 }); } catch { /* drop invalid entry */ }
+      try { const p = v.hostProfile(h); hosts.push({ ...p, id: v.id(h.id), keyMode: v.keyMode(h.keyMode), keyPath: h.keyMode === 'file' && typeof h.keyPath === 'string' ? h.keyPath : '', keyEnc: h.keyMode === 'generated' && typeof h.keyEnc === 'string' ? h.keyEnc : '', pub: typeof h.pub === 'string' ? h.pub.slice(0, 600) : '', certPin: /^[0-9a-f]{64}$/.test(h.certPin) ? h.certPin : '', created: Number(h.created) || 0 }); } catch { /* drop invalid entry */ }
     }
-    data = { version: 1, hosts, settings: { cloudUrl: (() => { try { return v.cloudUrl(j.settings?.cloudUrl); } catch { return ''; } })() } };
+    data = { version: 1, hosts, settings: { updates: j.settings?.updates !== false, cloudUrl: (() => { try { return v.cloudUrl(j.settings?.cloudUrl); } catch { return ''; } })() } };
   } catch { /* first run or unreadable: start empty */ }
   const save = () => { const tmp = file + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 }); fs.renameSync(tmp, file); };
-  const view = (h) => ({ id: h.id, name: h.name, host: h.host, port: h.port, username: h.username, remote: h.remote, grp: h.grp || '', useAgent: !!h.useAgent, keyMode: h.keyMode, keyFile: h.keyMode === 'file' ? path.basename(h.keyPath) : '', pub: h.pub || '' });
+  const view = (h) => ({ id: h.id, proto: h.proto, domain: h.domain || '', name: h.name, host: h.host, port: h.port, username: h.username, remote: h.remote, grp: h.grp || '', useAgent: !!h.useAgent, keyMode: h.keyMode, keyFile: h.keyMode === 'file' ? path.basename(h.keyPath) : '', pub: h.pub || '' });
   return {
     dir, list: () => data.hosts.map(view), get: (id) => data.hosts.find((h) => h.id === id) || null, settings: () => data.settings,
     add(o, key) { if (data.hosts.length >= 500) throw new v.Invalid('too many saved hosts'); const h = { ...o, id: randomUUID(), keyMode: 'none', keyPath: '', keyEnc: '', pub: '', created: Date.now(), useAgent: !!o.useAgent, grp: o.grp || '' }; applyKey(h, key); data.hosts.push(h); save(); return view(h); },
-    update(id, o, key) { const h = data.hosts.find((x) => x.id === id); if (!h) throw new v.Invalid('host not found'); Object.assign(h, o); if (key) applyKey(h, key); save(); return view(h); },
+    update(id, o, key) { const h = data.hosts.find((x) => x.id === id); if (!h) throw new v.Invalid('host not found'); if ((o.host && o.host !== h.host) || (o.port && o.port !== h.port)) h.certPin = ''; Object.assign(h, o); if (key) applyKey(h, key); save(); return view(h); },
     remove(id) { const n = data.hosts.length; data.hosts = data.hosts.filter((h) => h.id !== id); if (data.hosts.length !== n) save(); return data.hosts.length !== n; },
     setCloudUrl(url) { data.settings.cloudUrl = v.cloudUrl(url); save(); return data.settings.cloudUrl; },
+    setPin(id, fp) { const h = data.hosts.find((x) => x.id === id); if (h) { h.certPin = fp; save(); } },
+    setUpdates(on) { data.settings.updates = on === true; save(); },
     openKey(h) { return h.keyEnc ? Buffer.from(safe.decryptString(Buffer.from(h.keyEnc, 'base64'))) : null; },
   };
   function applyKey(h, key) { // key: { mode:'none' } | { mode:'file', path } | { mode:'generated', priv, pub }

@@ -55,7 +55,7 @@ function createHost({ shells, bins, store, safe, send, dataDir, pty = require('n
       return start('shell', sh.label, sh.file, sh.args, shellEnv(), os.homedir(), v.size(size.cols, size.rows), null, from !== 'remote');
     },
     openHost(hostId, size) {
-      const h = store.get(v.id(hostId)); if (!h) throw new v.Invalid('host not found'); if (!bins.ssh) throw new v.Invalid('OpenSSH was not found on this computer. Install the OpenSSH client and try again.');
+      const h = store.get(v.id(hostId)); if (!h) throw new v.Invalid('host not found'); if (h.proto === 'rdp') throw new v.Invalid('this is a Windows desktop, not a terminal'); if (!bins.ssh) throw new v.Invalid('OpenSSH was not found on this computer. Install the OpenSSH client and try again.');
       const run = path.join(runRoot, randomBytes(12).toString('hex')); fs.mkdirSync(run, { recursive: true, mode: 0o700 });
       const cleanup = () => fs.rmSync(run, { recursive: true, force: true });
       try {
