@@ -194,7 +194,7 @@ jobs:
           npm install --no-save playwright-core
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a node test/smoke.mjs; else node test/smoke.mjs; fi
       - name: Open a Windows desktop in the real app
-        timeout-minutes: 8
+        timeout-minutes: 12
         if: runner.os == 'Windows'
         working-directory: desktop
         run: |
@@ -208,6 +208,9 @@ jobs:
             Start-Service TermService
             for ($i = 0; $i -lt 30; $i++) { if (Get-NetTCPConnection -LocalPort 3389 -State Listen -ErrorAction SilentlyContinue) { "Remote Desktop is on"; exit 0 }; Start-Sleep 1 }; "Remote Desktop did not start"; exit 1'
           node test/rdp-smoke.mjs
+          # The same PC through the website.
+          (cd ../server && npm ci --no-audit --no-fund) && (cd ../client && npm run build) && cd ../e2e && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund && node rdp-web.mjs
+          mkdir -p ../desktop/smoke && cp shots/*.png ../desktop/smoke/
       - name: Open an xrdp desktop in the real app
         timeout-minutes: 8
         if: runner.os == 'Linux'

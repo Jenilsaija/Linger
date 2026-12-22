@@ -52,8 +52,9 @@ export async function serveRdp(ws, authorize, { onOpen = () => {}, onFail = () =
     // RDP_NEG_RSP is type 2 with the chosen protocol; type 3 is a refusal. No answer, or protocol 0, means old RDP without TLS.
     const neg = x224.length >= 19 ? x224[11] : 0; if (neg !== 2 || x224.readUInt32LE(15) === 0) { sock.destroy(); return say({ code: 2, x224 }); }
     if (!to.allowPlain && !(x224.readUInt32LE(15) & 10)) { sock.destroy(); return say({ http: 426 }); } // no Network Level Authentication: the password would be readable on this server
-    // Windows PCs use self-signed certificates: checkCert pins them instead.
-    sec = tls.connect({ socket: sock, rejectUnauthorized: false, minVersion: 'TLSv1.2' }); let cert;
+    // Windows PCs use self-signed certificates: checkCert pins them instead. TLS 1.2 and not newer: with 1.3, current Windows drops the
+    // connection while the RDP library signs in (seen with Windows Server 2025; the tests against real Windows cover this).
+    sec = tls.connect({ socket: sock, rejectUnauthorized: false, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' }); let cert;
     try { await once(sec, 'secureConnect', timeout); cert = sec.getPeerX509Certificate()?.raw; } catch (e) {
       // The certificate Windows makes for itself allows only "key encipherment". Electron's TLS library refuses it for that reason, so the
       // desktop app passes openTls, which starts again with another library. The server never gets here: Node's TLS library accepts it.

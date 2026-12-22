@@ -72,7 +72,8 @@ func run(host, port string) error {
 		return err
 	}
 	// Windows PCs use certificates they made themselves, so there is no authority to ask: the parent pins the certificate instead.
-	t := tls.Client(c, &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12})
+	// Not TLS 1.3: current Windows then drops the connection during sign-in (see rdcleanpath.mjs).
+	t := tls.Client(c, &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12, MaxVersion: tls.VersionTLS12})
 	if err = t.Handshake(); err != nil {
 		return err
 	}
