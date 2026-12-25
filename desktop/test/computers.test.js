@@ -24,7 +24,7 @@ test('My computers, end to end', { timeout: 60000 }, async (t) => {
   const wireFor = async (token, id) => { const { ticket } = await post('/api/app/ticket', {}, auth(token)); const url = `${base.replace('http', 'ws')}/ws/relay/${id}?ticket=${ticket}`; const ws = new WebSocket(url, { origin: 'https://localhost' }); const w = { url, ws, onmessage: null, onclose: null, send: (d) => ws.send(d), close: () => ws.close() }; ws.on('message', (d) => w.onmessage?.(new Uint8Array(d))); ws.on('close', (c) => { w.code = c; w.onclose?.(); }); ws.on('error', () => {}); await new Promise((r) => { ws.once('open', r); ws.once('close', r); }); return w; };
 
   let answer = false, asked = []; const home = pc('home', { approve: async (q) => { asked.push(q); return answer; } });
-  await assert.rejects(home.cloud.login({ email: 'ann@example.org', code: '000000' }), /invalid credentials/);
+  await assert.rejects(home.cloud.login({ email: 'ann@example.org', code: '000000' }), /is not right/);
   await home.cloud.login({ email: 'ann@example.org', code: code('ann') }); assert.equal(home.cloud.status().signedIn, true); assert.equal(home.cloud.status().sharing, false);
   assert.ok(!fs.readFileSync(path.join(dir, 'home', 'account.json'), 'utf8').includes('lga_'), 'token is not stored in clear');
   const phone = await phoneLogin('ann', 'Pixel'); assert.match(phone, /^lga_/); const me = await createIdentity();

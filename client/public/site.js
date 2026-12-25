@@ -48,6 +48,9 @@
     };
   }
 
+  // ---- the install steps name the address this page is served from
+  $$('[data-host]').forEach((e) => { e.textContent = location.host; });
+
   // ---- install page: pick the tab for this device, and offer one-tap install where the browser supports it
   const tabs = $$('.dev-tabs [data-dev]');
   if (tabs.length) {

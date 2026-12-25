@@ -8,7 +8,8 @@ import { THEMES, FONTS, themeById, xtermTheme, applyChrome, cached, cache } from
 import { beep, copyText } from './alerts.js';
 import { LocalTransport } from './transport.js';
 import { mountDesktop } from './rdp-view.js';
-import { describe, keyOf, sessionList } from '../../desktop/src/session-list.mjs';
+import { onFontsLoaded } from './core/fonts.js';
+import { describe, keyOf, osName, sessionList } from '../../desktop/src/session-list.mjs';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -31,7 +32,8 @@ function menu(button, box, build) {
   const close = () => { box.hidden = true; button.setAttribute('aria-expanded', 'false'); };
   button.onclick = (e) => { e.stopPropagation(); const open = box.hidden; document.querySelectorAll('.menu').forEach((m) => { m.hidden = true; }); document.querySelectorAll('[aria-haspopup]').forEach((b) => b.setAttribute('aria-expanded', 'false')); if (!open) return; box.replaceChildren(); build(box, close); box.hidden = false; button.setAttribute('aria-expanded', 'true'); };
 }
-addEventListener('click', () => document.querySelectorAll('.menu').forEach((m) => { m.hidden = true; }));
+const closeMenus = () => { const open = [...document.querySelectorAll('.menu')].filter((m) => !m.hidden); for (const m of open) m.hidden = true; document.querySelectorAll('[aria-haspopup]').forEach((b) => b.setAttribute('aria-expanded', 'false')); return open.length > 0; };
+addEventListener('click', closeMenus); addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeMenus()) { e.stopPropagation(); e.preventDefault(); panes.get(active)?.term.focus(); } }, true);
 const item = (text, onclick, close) => el('button', { type: 'button', textContent: text, onclick: () => { close(); onclick(); } });
 
 // ---------- sessions
@@ -49,7 +51,7 @@ async function openSession(kind, spec, fallbackName) {
   const label = el('button', { type: 'button', className: 'tab-l', textContent: name, title: name }); label.onclick = () => show(info.id);
   const x = el('button', { type: 'button', className: 'tab-x', title: 'Close session', textContent: '×' }); x.setAttribute('aria-label', 'Close ' + name); x.onclick = (e) => { e.stopPropagation(); closeTab(info.id); };
   const tab = el('div', { className: 'tab' }, label, x); tab.oncontextmenu = (e) => { e.preventDefault(); closeTab(info.id); }; $('#tabs').append(tab);
-  const p = { id: info.id, term, fit, host, tab, name, exited: false, quiet: false }; panes.set(info.id, p);
+  const p = { id: info.id, term, fit, host, tab, name, exited: false, quiet: false, far: ['cloudPane', 'cloudHost', 'computer'].includes(kind) }; panes.set(info.id, p);
   if (info.d) { sized(p, info.cols, info.rows); term.write(info.d); } for (const f of early.get(info.id) || []) f(p); early.delete(info.id);
   term.onData((d) => { if (!p.exited) tp.write(p.id, d); }); term.onBell(() => { if (!document.hasFocus() || active !== p.id) beep('bell'); });
   wireCopyPaste(p); show(info.id);
@@ -76,7 +78,10 @@ function wireOutput() {
   tp.onLost((id) => withPane(id, (p) => { ended(id, 0, 'connection to that computer was lost; its session may still be running'); }));
 }
 function show(id) { const p = panes.get(id); if (!p) return; active = id; for (const q of panes.values()) { q.host.hidden = q !== p; q.tab.classList.toggle('on', q === p); } requestAnimationFrame(() => { p.fit.fit(); p.term.focus(); }); }
-function closeTab(id) { const p = panes.get(id); if (!p) return; tp.kill(id); p.term.dispose(); p.host.remove(); p.tab.remove(); panes.delete(id); if (active === id) { active = null; const next = [...panes.keys()].pop(); if (next) show(next); } if (!panes.size) emptyState(); }
+// A session that runs somewhere else may be in use on another device, so closing its tab asks first.
+function closeTab(id) { const p = panes.get(id); if (!p) return; if (!p.far || p.exited) return dropTab(id, true);
+  dialog(p.name, (box, close) => box.append(head(p.name, close), el('p', { className: 'desc', textContent: 'This session runs on another machine. It can keep running after you close the tab, and you can open it again from the list of sessions.' }), btn('Leave it running', 'primary', () => { close(); dropTab(id, false); }), btn('End the session', 'ghost', () => { close(); dropTab(id, true); }))); }
+function dropTab(id, end) { const p = panes.get(id); if (!p) return; if (end) tp.kill(id); else tp.leave(id); p.term.dispose(); p.host.remove(); p.tab.remove(); panes.delete(id); if (active === id) { active = null; const next = [...panes.keys()].pop(); if (next) show(next); } if (!panes.size) emptyState(); }
 function ended(id, code, why) { const p = panes.get(id); if (!p) return; p.exited = true; p.term.write(`\r\n[${why || 'session ended' + (code ? ': ' + code : '')}] press any key to close this tab\r\n`); p.term.onKey(() => closeTab(id)); p.tab.classList.add('dead'); }
 
 // ---------- copy and paste (selection copies; Ctrl/Cmd+C copies when something is selected; Ctrl+Shift+V pastes; right-click copies or pastes)
@@ -164,7 +169,7 @@ async function cloudSessions() {
     if (!st.signedIn) return body.append(el('p', { className: 'desc', textContent: 'Sign in to see your cloud sessions and your other computers here too.' }), btn('Sign in to Linger', 'primary', () => { close(); signIn(cloudSessions); }));
     if (problem) return body.append(el('p', { className: 'err', textContent: problem }));
     body.append(el('h3', { textContent: 'Cloud SSH hosts' })); if (!l.hosts.length) body.append(el('p', { className: 'desc', textContent: 'Add hosts on the Linger website.' })); for (const h of l.hosts) body.append(row(h.name, h.detail, btn('Connect', 'ghost sm', () => { close(); if (h.proto === 'rdp') openDesktop('cloud', h); else openSession('cloudHost', h.id, h.name); })));
-    body.append(el('h3', { textContent: 'My computers' })); if (!l.computers.length) body.append(el('p', { className: 'desc', textContent: 'No other computer is online. On the other computer, open Linger, sign in and turn on "Share this computer".' })); for (const c of l.computers) body.append(row(c.name, c.platform, btn('Open…', 'ghost sm', () => computer(c))));
+    body.append(el('h3', { textContent: 'My computers' })); if (!l.computers.length) body.append(el('p', { className: 'desc', textContent: 'No other computer is online. On the other computer, open Linger, sign in and turn on "Share this computer".' })); for (const c of l.computers) body.append(row(c.name, osName(c.platform), btn('Open…', 'ghost sm', () => computer(c))));
   });
 }
 function computer(c) {
@@ -178,9 +183,9 @@ async function shareComputer() {
     const draw = (s) => { const says = { on: 'On. Your devices can reach this computer.', connecting: 'Connecting…', offline: 'Offline. Trying again…', elsewhere: 'Another copy of Linger took over. Turn sharing off and on to use this one.', off: 'Off.' };
       const act = (label, f) => btn(label, 'ghost sm', async () => { try { await f(); draw(await tp.account.status()); } catch (e) { toast(e.message); } });
       box.replaceChildren(head('Share this computer', close), el('p', { className: 'desc', textContent: 'Use the terminals on this computer (PowerShell, bash and others) from your phone or another computer. This computer must be on and awake. Traffic is encrypted between your devices, so the Linger server cannot read it.' }), el('p', {}, el('b', { textContent: says[s.state] || '' })), act(s.sharing ? 'Turn off' : 'Turn on', () => tp.share.set(!s.sharing)));
-      if (s.connected.length) box.append(el('h3', { textContent: 'Connected now' }), ...s.connected.map((c) => el('p', { textContent: `${c.name} (${c.platform})` })), act('Disconnect all', () => tp.share.disconnect()));
-      box.append(el('h3', { textContent: 'Approved devices' })); if (!s.approved.length) box.append(el('p', { className: 'desc', textContent: 'None yet. You will be asked here when a device first connects.' }));
-      for (const d of s.approved) box.append(el('div', { className: 'row' }, el('div', {}, el('b', { textContent: d.name }), el('small', { textContent: `${d.platform}, approved ${ago(d.at)}` })), act('Remove', () => tp.share.forget(d.ref))));
+      if (s.connected.length) box.append(el('h3', { textContent: 'Connected now' }), ...s.connected.map((c) => el('p', { textContent: `${c.name} (${osName(c.platform)})` })), act('Disconnect all', () => tp.share.disconnect()));
+      box.append(el('h3', { textContent: 'Approved devices' })); const list = el('div', { className: 'share-list' }); box.append(list); if (!s.approved.length) list.append(el('p', { className: 'desc', textContent: 'None yet. You will be asked here when a device first connects.' }));
+      for (const d of s.approved) list.append(el('div', { className: 'row' }, el('div', {}, el('b', { textContent: d.name }), el('small', { textContent: `${osName(d.platform)}, approved ${ago(d.at)}` })), act('Remove', () => tp.share.forget(d.ref))));
       if (s.log.length) box.append(el('details', {}, el('summary', { textContent: 'Recent activity' }), ...s.log.map((l) => el('p', { className: 'desc', textContent: `${ago(l.at)}: ${l.who} ${l.what}` }))));
       box.append(el('p', { className: 'desc', textContent: `Signed in as ${s.email} on ${s.site}` }), btn('Sign out', 'ghost sm', async () => { await tp.account.logout(); close(); })); };
     draw(first); const off = tp.onChanged(async () => { if (!box.isConnected) return off(); try { draw(await tp.account.status()); } catch { /* window is closing */ } }); });
@@ -221,7 +226,7 @@ function emptyState() {
 }
 async function boot() {
   try { tp = new LocalTransport(); meta = await tp.meta(); } catch (e) { document.body.replaceChildren(el('p', { style: 'padding:24px', textContent: 'Linger desktop could not start: ' + e.message })); return; }
-  wireOutput();
+  wireOutput(); onFontsLoaded(() => [...panes.values()].filter((p) => p.term.element).map((p) => p.term), () => panes.get(active)?.fit.fit());
   menu($('#new'), $('#newmenu'), (box, close) => { for (const s of meta.shells) box.append(item(s.label, () => openSession('shell', s.id, s.label), close)); if (!meta.shells.length) box.append(el('div', { className: 'sub', textContent: 'No local shell found' }));
     tp.sessions().then(({ sessions }) => { for (const s of sessions) if (!s.ui && !panes.has(s.id)) box.append(item(`Opened from another device: ${s.label}`, () => openSession('adopt', s.id, s.label), close)); }).catch(() => {}); });
   menu($('#hostsbtn'), $('#hostsmenu'), (box, close) => { for (const h of meta.hosts) box.append(item(`${h.name}  ·  ${h.username ? h.username + '@' : ''}${h.host}`, () => connectSaved(h), close)); box.append(item('Manage hosts…', manageHosts, close)); });

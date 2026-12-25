@@ -55,7 +55,7 @@ function wireIpc() {
   // A session lives either on this computer (host) or somewhere else (cloud); ids never overlap.
   const far = (id) => cloud.session(v.id(id));
   on('session:write', (id, d) => (far(id) ? far(id).write(v.input(d)) : host.write(id, d))); on('session:resize', (id, c, r) => { const z = v.size(c, r); if (far(id)) far(id).resize(z.cols, z.rows); else host.resize(id, c, r); });
-  on('session:ack', (id, n) => (far(id) ? far(id).ack(Math.max(0, Math.min(Number(n) || 0, 1 << 24))) : host.ack(id, n))); on('session:kill', (id) => (far(id) ? far(id).kill() : host.kill(id)));
+  on('session:ack', (id, n) => (far(id) ? far(id).ack(Math.max(0, Math.min(Number(n) || 0, 1 << 24))) : host.ack(id, n))); on('session:kill', (id) => (far(id) ? far(id).kill() : host.kill(id))); on('session:leave', (id) => far(id)?.leave());
   handle('session:list', async () => ({ sessions: host.sessions() }));
   handle('session:adopt', async (id) => host.adopt(id));
 

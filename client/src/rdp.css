@@ -10,6 +10,6 @@
 .rdp-panel h1{font-size:24px;margin:0 0 6px;overflow-wrap:anywhere}
 .rdp-panel label{display:block;margin:14px 0 5px;font-weight:500}
 .rdp-panel input{width:100%;box-sizing:border-box;padding:10px 12px;font-size:16px;border:1px solid var(--line,#d8e3f3);border-radius:10px;background:var(--card,#fff);color:inherit}
-.rdp-panel .actions{display:flex;gap:10px;margin-top:18px}
+.rdp-panel .actions{display:flex;gap:10px;margin-top:18px}.rdp-panel .actions>button{flex:1;width:auto;min-height:46px;margin:0;padding:0 16px;border-radius:8px;font:600 15px var(--sans,system-ui);cursor:pointer}.rdp-panel .actions>.primary{border:0;background:var(--acc,#2563eb);color:var(--on-acc,#fff)}
 .rdp-err{color:var(--bad,#b91c1c);min-height:1.4em}
 .rdp-warn{border:1px solid #d97706;border-radius:10px;padding:10px 12px}

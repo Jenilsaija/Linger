@@ -35,13 +35,15 @@ export const xtermTheme = (t) => ({ background: t.bg, foreground: t.fg, cursor: 
 // Re-colour the whole interface (header, menus, cards, forms) from the terminal theme so everything feels like one product.
 export function applyChrome(t, root = document.documentElement) {
   const toward = t.dark ? '#ffffff' : '#000000'; const set = (k, v) => root.style.setProperty(k, v);
-  set('--bg', t.bg); set('--bg2', mix(t.bg, toward, 0.045)); set('--card', mix(t.bg, toward, 0.07)); set('--line', mix(t.bg, toward, 0.16)); set('--hov', mix(t.bg, toward, 0.11)); set('--chip', mix(t.bg, toward, 0.08));
+  set('--bg', t.bg);
+  if (t.dark) { set('--bg2', mix(t.bg, toward, 0.045)); set('--card', mix(t.bg, toward, 0.07)); set('--line', mix(t.bg, toward, 0.16)); set('--hov', mix(t.bg, toward, 0.11)); set('--chip', mix(t.bg, toward, 0.08)); }
+  else { const tint = (k) => mix(t.bg, t.accent, k); set('--bg2', tint(0.05)); set('--card', '#ffffff'); set('--line', mix(tint(0.1), toward, 0.05)); set('--hov', tint(0.12)); set('--chip', tint(0.07)); } // white cards with a tint of the theme's own colour
   set('--fg', t.fg); set('--mut', mix(t.fg, t.bg, 0.42)); set('--acc', t.accent); set('--acc2', t.ansi[5]); set('--ok', t.ansi[2]); set('--bad', t.ansi[1]);
   set('--on-acc', lum(t.accent) > 0.4 ? '#04121c' : '#ffffff'); root.style.colorScheme = t.dark ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.bg);
 }
 const KEY = 'kestrel.appearance';
-export const cached = () => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; } };
+export const cached = (base = {}) => { try { return { ...DEFAULTS, ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS, ...base }; } };
 export const cache = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage unavailable */ } };
 // Apply instantly from this device's cache (no flash), then reconcile with the account's saved settings.
 export async function bootAppearance(onChange) {

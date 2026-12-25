@@ -34,7 +34,9 @@ export async function signIn({ site, email, code, password, name }) {
   const s = siteOf(site); const r = await api('/app/login', 'POST', { email: email.trim(), code: code.replace(/\s/g, ''), password: password || undefined, name, platform: platform === 'ios' ? 'ios' : 'android' }, s, null);
   return remember(s, r, name);
 }
-async function remember(site, r, name) {
+// The address is filled in only when this phone has used it before.
+export const lastSite = () => { try { return localStorage.getItem('linger.site') || ''; } catch { return ''; } };
+async function remember(site, r, name) { try { localStorage.setItem('linger.site', site); } catch { /* storage blocked */ }
   const last = await SecureStorage.get('lastEmail').catch(() => null); if (last && last !== r.email) await pins.set({}); await SecureStorage.set('lastEmail', r.email);
   account = { site, token: r.token, email: r.email, name }; await SecureStorage.set('account', JSON.stringify(account)); return current();
 }

@@ -1,5 +1,6 @@
 // Which device sets the size of a terminal, and what the other devices show meanwhile.
 import { Terminal } from '@xterm/xterm';
+import { remeasure } from '../core/fonts.js';
 import { SerializeAddon } from '@xterm/addon-serialize';
 
 // One terminal has one size. The device you are using decides it; other devices show the real size and say so.
@@ -8,15 +9,17 @@ export const sendSize = (p) => { if (!p.link?.live) return; const s = ownSize(p)
 // A terminal has one size at a time. The device you are using owns it; any other device that shows the same session scales the whole
 // screen down to fit (no buttons, nothing to click), and takes over the size the moment you touch, scroll or type on it.
 const MIN_ZOOM = 0.75; // never shrink a full-screen app below this: smaller than that is unreadable on a phone
+// Letter widths measured at one zoom level are wrong at another: without this, letters stay squeezed after a session was open on a bigger screen.
+function zoomed(p) { const z = p.term.element.style.zoom; if (z === (p.zoom || '')) return; p.zoom = z; remeasure(p.term); }
 export function applyScale(p) {
   const t = p.term.element; if (!t) return; p.host.classList.toggle('lb', !!p.lb);
-  const clear = () => { t.style.transform = ''; t.style.transformOrigin = ''; t.style.zoom = ''; p.host.classList.remove('pan'); };
+  const clear = () => { t.style.transform = ''; t.style.transformOrigin = ''; t.style.zoom = ''; p.host.classList.remove('pan'); zoomed(p); };
   if (!p.lb || p.reflow) return clear();
   t.style.zoom = ''; const scr = t.querySelector('.xterm-screen'); const w = scr?.offsetWidth, h = scr?.offsetHeight; if (!w || !h) return;
   p.cell = { w: w / p.term.cols, h: h / p.term.rows };
   const cs = getComputedStyle(t); const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const fit = Math.min(1, (p.host.clientWidth - padX) / w, (p.host.clientHeight - padY) / h); const k = Math.min(1, Math.max(fit, MIN_ZOOM));
-  t.style.transform = ''; t.style.zoom = k < 1 ? String(k) : ''; p.host.classList.toggle('pan', k > fit + 0.01); // pan = the screen is bigger than the window: drag to look around
+  t.style.transform = ''; t.style.zoom = k < 1 ? String(k) : ''; zoomed(p); p.host.classList.toggle('pan', k > fit + 0.01); // pan = the screen is bigger than the window: drag to look around
   if (p.host.classList.contains('pan')) followCursor(p);
 }
 // While you are not panning by hand, keep the cursor (where the action is) in view.

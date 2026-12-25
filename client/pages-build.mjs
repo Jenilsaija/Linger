@@ -54,14 +54,14 @@ const CHANGE = {
   docs: (h) => { h = swap(h, /<h2>Limits<\/h2><table>[\s\S]*?<\/table>\s*/, '', 'the plan limits'); return swap(h, 'With the Team plan, open', 'Open', 'the team text'); },
   security: (h) => swap(h, /<h2>Report a problem<\/h2><p>[\s\S]*?<\/p>/, `<h2>Report a problem</h2><p>Please report security problems privately, not in a public issue. <a href="${REPO}/blob/main/SECURITY.md">How to do that</a>.</p>`, 'the security contact'),
 };
-const finish = (html) => html.replaceAll('https://linger.sparktac.in', home).replace(/\b(href|src)="(\/[^"]*)"/g, (_, k, u) => `${k}="${link(u)}"`)
+const finish = (html, path) => html.replace('<link rel="icon"', path === null ? '<meta name="robots" content="noindex"><link rel="icon"' : `<link rel="canonical" href="${home}/${path}"><link rel="icon"`).replace(/\b(href|src)="(\/[^"]*)"/g, (_, k, u) => `${k}="${link(u)}"`)
   .replace('</head>', '<style>.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:40px}</style></head>');
 const read = (name) => readFileSync(join(here, name + '.html'), 'utf8');
 
 for (const p of PAGES) {
-  const html = finish(CHANGE[p](common(read(p), p))); const bad = /href="[^"]*\/(app|contact|pricing)\b|\bsparktac\.in|request access|class="price"|>\s*sign in\s*</i.exec(html); if (bad) throw new Error(`${p}.html still has "${bad[0]}"`); writeFileSync(join(out, p + '.html'), html);
+  const html = finish(CHANGE[p](common(read(p), p)), p === 'index' ? '' : p); const bad = /href="[^"]*\/(app|contact|pricing)\b|sparktac|request access|class="price"|>\s*sign in\s*</i.exec(html); if (bad) throw new Error(`${p}.html still has "${bad[0]}"`); writeFileSync(join(out, p + '.html'), html);
 }
-writeFileSync(join(out, '404.html'), finish(swap(swap(swap(common(read('docs'), '404'), /<title>[^<]*/, '<title>Page not found | Linger', 'the title'), /<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">', 'the address'), /<main[\s\S]*<\/main>/, '<main class="wrap" style="padding:120px 20px;text-align:center"><h1>Page not found</h1><p><a class="btn" href="/">Go to the start page</a></p></main>', 'the text')));
+writeFileSync(join(out, '404.html'), finish(swap(swap(common(read('docs'), '404'), /<title>[^<]*/, '<title>Page not found | Linger', 'the title'), /<main[\s\S]*<\/main>/, '<main class="wrap" style="padding:120px 20px;text-align:center"><h1>Page not found</h1><p><a class="btn" href="/">Go to the start page</a></p></main>', 'the text'), null));
 const css = join(out, 'fonts.css'); writeFileSync(css, readFileSync(css, 'utf8').replace(/url\((\/[^)]*)\)/g, (_, u) => `url(${link(u)})`));
 writeFileSync(join(out, '.nojekyll'), ''); writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${PAGES.map((p) => `<url><loc>${home}/${p === 'index' ? '' : p}</loc></url>`).join('')}</urlset>\n`);
 const count = (d) => readdirSync(d).reduce((n, f) => n + (statSync(join(d, f)).isDirectory() ? count(join(d, f)) : 1), 0); console.log(`${count(out)} files in client/pages-dist for ${home}/`);

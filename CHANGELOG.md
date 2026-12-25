@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1 (preview)
+
+- **No built-in server address.** The phone app asks for your own Linger address and remembers it.
+- **Phone app:** forms are readable and easy to tap, the iPhone keyboard no longer covers the terminal or a form, swiping scrolls in programs
+  such as vim, less and tmux, a new Appearance screen (theme, font, text size), and a red button for deleting an account.
+- **Desktop app:** tabs and menus stay visible in a narrow window, Escape closes menus, forms are tidy, and closing the tab of a cloud session or
+  of another computer asks whether to leave it running. Before, it ended the session.
+- **Website:** theme previews are back in Appearance and Escape closes it, terminal letters are no longer squeezed on phones, the SSH menu stays on
+  the screen, and the numbers on the admin page are visible on a phone.
+- Light themes have white cards instead of grey ones, and a failed sign-in says what is wrong.
+
 ## 0.4.0 (preview)
 
 - **Admins need a passkey.** After this update an admin signs in as before, and the admin page asks for a passkey. If you have none yet, it

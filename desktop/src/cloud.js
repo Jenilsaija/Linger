@@ -84,7 +84,7 @@ function createCloud({ dir, safe, host, shells, send, origin, ask, notify = () =
       up: () => { if (size) link.send({ t: 'resize', ...size }); },
       end: (why) => { if (why === 'signed-out') return signedOut(); if (why === 'too-old') notify(l.UPDATE); over(0); },
       message: (m) => { if (m.t === 'snapshot') { send('pty:snapshot', id, { d: String(m.d), cols: m.cols, rows: m.rows }); if (m.exited) over(0); } else if (m.t === 'out') send('pty:data', id, String(m.d)); else if (m.t === 'size') send('pty:size', id, m.cols, m.rows); else if (m.t === 'exit') over(m.exitCode ?? 0); } } });
-    sessions.set(id, { write: (d) => link.write(d), resize: (cols, rows) => { size = { cols, rows }; link.send({ t: 'resize', cols, rows }); }, ack() {}, close: () => link.close(), kill: () => { api('/panes/' + id, 'DELETE').catch(() => {}); drop(id); } });
+    sessions.set(id, { write: (d) => link.write(d), resize: (cols, rows) => { size = { cols, rows }; link.send({ t: 'resize', cols, rows }); }, ack() {}, close: () => link.close(), leave: () => { link.close(); sessions.delete(id); }, kill: () => { api('/panes/' + id, 'DELETE').catch(() => {}); drop(id); } });
     return { id, label: clean(info.label, 60) || 'Cloud session' };
   }
 
@@ -104,7 +104,7 @@ function createCloud({ dir, safe, host, shells, send, origin, ask, notify = () =
   // Asks a connected computer what is running on it now.
   async function running(c) { const list = await new Promise((ok) => { const old = c.onmessage; const t = setTimeout(() => { c.onmessage = old; ok(c.info.sessions); }, 4000); c.onmessage = (m) => { if (m.t !== 'sessions') return old(m); clearTimeout(t); c.onmessage = old; ok(m.sessions); }; c.list(); }); c.info.sessions = list; return list.map((s) => ({ id: s.id, label: clean(s.label, 60), created: Number(s.created) || 0, tab: c.ids.get(s.id) || null })); }
   let asked = Promise.resolve(); const sessionsOf = (c) => (asked = asked.then(() => running(c), () => running(c))); // one question at a time
-  function wireRemote(c, theirs, label) { const mine = randomUUID(); c.ids.set(theirs, mine); sessions.set(mine, { write: (d) => c.write(theirs, d), resize: (cols, rows) => c.resize(theirs, cols, rows), ack: (n) => c.ack(theirs, n), kill: () => { c.kill(theirs); }, close: () => c.detach(theirs) }); return { id: mine, label }; }
+  function wireRemote(c, theirs, label) { const mine = randomUUID(); c.ids.set(theirs, mine); sessions.set(mine, { write: (d) => c.write(theirs, d), resize: (cols, rows) => c.resize(theirs, cols, rows), ack: (n) => c.ack(theirs, n), kill: () => { c.kill(theirs); }, close: () => c.detach(theirs), leave: () => { c.detach(theirs); c.ids.delete(theirs); sessions.delete(mine); } }); return { id: mine, label }; }
 
   return {
     async start() { if (st.account && st.sharing) { await me(); startSharing(); } }, stop: stopSharing,

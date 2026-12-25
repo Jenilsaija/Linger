@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { RemotePaneManager } from './remote-panes.js';
 import { existsSync } from 'node:fs';
 import { limitsFromEnv } from './rdp-usage.js';
-const origin = process.env.KESTREL_ORIGIN; // exact public origin, e.g. https://linger.sparktac.in
+const origin = process.env.KESTREL_ORIGIN; // exact public origin, e.g. https://linger.example.com
 if (!origin) throw new Error('KESTREL_ORIGIN required');
 const dataDir = process.env.KESTREL_DATA || './data';
 const bwrap = process.env.KESTREL_BWRAP || '/usr/bin/bwrap';

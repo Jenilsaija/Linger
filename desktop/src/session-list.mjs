@@ -21,3 +21,4 @@ export function sessionList({ here = [], cloud = [], device = [], computers = []
 }
 // The small line under a session's name.
 export const describe = (s) => ({ open: `open here · ${s.place}`, running: `running · ${s.place}`, ended: `ended · ${s.place}`, unknown: 'tap to connect and look' })[s.state] + (s.created && s.state === 'running' ? `, started ${new Date(s.created).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '');
+export const osName = (p) => ({ windows: 'Windows', macos: 'Mac', linux: 'Linux', android: 'Android', ios: 'iPhone or iPad' })[p] || p;

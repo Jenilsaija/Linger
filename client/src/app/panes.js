@@ -13,6 +13,8 @@ import { settings } from './appearance.js';
 import { noteOutput, alertUser, recount } from './alerts-panel.js';
 import { updateSw } from './phone.js';
 import { boot } from './boot.js';
+import { touchScroll } from '../core/touch.js';
+import { onFontsLoaded } from '../core/fonts.js';
 import { connectPane, paneUrl } from '../../../desktop/src/link.mjs';
 
 export const panes = new Map(); // id -> {term, fit, link, host, tab}
@@ -48,19 +50,7 @@ export function addPane(info) {
   $('#tabs').append(tab);
   const p = { id: info.id, term, fit, host, tab, profile: info.profile, kind: info.kind, override, name, base }; panes.set(info.id, p);
   term.onData((d) => { if (p.lb) claim(p, true); if (ctrl && d.length === 1) { d = String.fromCharCode(d.toUpperCase().charCodeAt(0) & 31); setCtrl(false); } send(p, d); });
-  // Touch scrolling: the terminal library only reacts to a mouse wheel, so a finger swipe is turned into wheel events (this keeps scrollback,
-  // full-screen apps like vim/less and tmux mouse mode working), with a little momentum after you lift your finger.
-  // touch-action:none makes the browser hand the gesture to us instead of trying to pan the page.
-  host.style.touchAction = 'none';
-  { let y0 = 0, last = 0, lastT = 0, vel = 0, moving = false, raf = 0, id = null;
-    const wheel = (dy, e) => { const root = term.element; if (!root) return; const t = root.querySelector('.xterm-screen') || root; const r = t.getBoundingClientRect(); t.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: 0, bubbles: true, cancelable: true, clientX: e?.clientX ?? r.left + r.width / 2, clientY: e?.clientY ?? r.top + r.height / 2 })); };
-    let lx = 0; host.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; cancelAnimationFrame(raf); if (id !== null) { id = null; return; } id = e.pointerId; lx = e.clientX; y0 = last = e.clientY; lastT = e.timeStamp; vel = 0; moving = false; });
-    host.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const y = e.clientY;
-      if (!moving) { if (Math.abs(y - y0) < 8 || term.hasSelection()) return; moving = true; last = y; try { host.setPointerCapture(id); } catch { /* gone */ } }
-      if (host.classList.contains('pan')) { host.scrollBy(lx - e.clientX, last - y); lx = e.clientX; last = y; p.panAt = Date.now(); e.preventDefault(); return; }
-      const dy = last - y; last = y; const dt = Math.max(1, e.timeStamp - lastT); lastT = e.timeStamp; vel = 0.8 * vel + 0.2 * (dy / dt); if (dy) wheel(dy * 1.4, e); e.preventDefault(); });
-    const end = (e) => { if (e.pointerId !== id) return; id = null; if (!moving) return; moving = false; let v = vel * 16 * 1.4; const step = () => { if (Math.abs(v) < 0.6) return; wheel(v); v *= 0.94; raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
-    host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end); }
+  touchScroll(host, term, { pan: (dx, dy) => { if (!host.classList.contains('pan')) return false; host.scrollBy(dx, dy); p.panAt = Date.now(); return true; } });
   // Copy on select: after a drag or a long-press selection finishes, or a keyboard selection settles.
   let copyTimer = 0, lastCopied = '';
   const copySel = () => {  if (!getPrefs().copyOnSelect || !term.hasSelection()) return; const t = term.getSelection(); if (!t.trim() || t === lastCopied) return; copyText(t, (ok) => { if (ok) { lastCopied = t; toast('Copied'); } else toast('Could not copy. Press Ctrl+C to copy the selection.'); }); };
@@ -95,6 +85,6 @@ export async function newPane() { if (!localShell) { $('#sshbtn').click(); retur
 // Coming back to this window (or tab, or phone) means this is the device in use: take the terminal size back.
 // The terminal is measured with the fallback font before the web font arrives; measure again once fonts are ready so the last row is not clipped.
 const refit = () => { const p = panes.get(active); if (!p) return; p.term.clearTextureAtlas?.(); if (p.lb) { sendSize(p); if (p.truth) scheduleRender(p); } else p.fit.fit(); };
-document.fonts?.ready.then(() => setTimeout(refit, 50)); document.fonts?.addEventListener?.('loadingdone', () => setTimeout(refit, 50));
+onFontsLoaded(() => [...panes.values()].map((p) => p.term), refit);
 const reclaim = () => { if (document.visibilityState === 'visible' && active) claim(panes.get(active), document.hasFocus()); };
 addEventListener('focus', reclaim); document.addEventListener('visibilitychange', reclaim);

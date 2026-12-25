@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Linger Connector: lets Linger reach machines on YOUR network (192.168.x.x, 10.x.x.x, a Raspberry Pi, a NAS...).
 //
-//   node linger-connector.mjs --server https://linger.sparktac.in --token lgr_xxxxxxxx
+//   node linger-connector.mjs --server https://linger.example.com --token lgr_xxxxxxxx
 //
 // It only makes an OUTBOUND connection to Linger; nothing on your network listens for inbound connections.
 // When you connect to a host "through" this connector, Linger asks it to open a TCP connection (normally to port 22)

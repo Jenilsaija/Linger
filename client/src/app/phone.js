@@ -2,6 +2,7 @@
 import { $, el, toast } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { icon } from '../icons.js';
+import { watchKeyboard } from '../core/touch.js';
 import { themeById } from '../themes.js';
 import { panes, active, profiles, loadProfiles, show, sendText, connectHost, closePane, newPane, localShell, isAdmin } from './panes.js';
 import { openAppearance } from './appearance.js';
@@ -49,4 +50,4 @@ $('#msearch').innerHTML = icon('search', 20); $('#msearch').onclick = () => open
 const tb = $('#tabbar'); tb.innerHTML = [['term', 'terminal', 'Terminal'], ['hosts', 'server', 'Hosts'], ['snips', 'bolt', 'Snippets'], ['more', 'more', 'More']].map(([k, i, t]) => `<button type="button" data-t="${k}">${icon(i, 23)}<span>${t}</span></button>`).join('');
 tb.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; document.querySelector('.dlg-ov')?.remove(); ({ term: () => (panes.size ? panes.get(active)?.term.focus() : openHosts()), hosts: openHosts, snips: openSnips, more: openMore })[b.dataset.t](); };
 // Keep the layout inside the visible area when the on-screen keyboard opens, and give the terminal the room the tab bar used.
-if (window.visualViewport) { const vv = visualViewport; const upd = () => { document.documentElement.style.setProperty('--vvh', vv.height + 'px'); const open = innerHeight - vv.height > 140; document.body.classList.toggle('kbd', open); if (open) scrollTo(0, 0); }; vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd(); }
+watchKeyboard();

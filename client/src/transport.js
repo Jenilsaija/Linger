@@ -16,6 +16,7 @@ export class LocalTransport {
   write(id, d) { this.b.write(id, d); }
   resize(id, cols, rows) { this.b.resize(id, cols, rows); }
   kill(id) { this.b.kill(id); }
+  leave(id) { this.b.leave(id); }
   onData(cb) { this.dataCbs.add(cb); return () => this.dataCbs.delete(cb); }
   onExit(cb) { this.exitCbs.add(cb); return () => this.exitCbs.delete(cb); }
   onSnapshot(cb) { return this.b.onSnapshot(cb); }

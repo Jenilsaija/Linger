@@ -44,14 +44,14 @@ export function registerExtra(app, { enroll, adminPasskey, markPasskey, reauth, 
     const { chId, response } = req.body || {}; const ch = typeof chId === 'string' && await takeCh('auth:' + chId);
     if (!ch || !response?.id) { rep.code(400).send({ error: 'invalid' }); return null; }
     const pk = await db.prepare('SELECT p.*, u.disabled, u.email FROM passkeys p JOIN users u ON u.id=p.user_id WHERE p.id=?').get(response.id);
-    if (!pk || pk.disabled) { rep.code(401).send({ error: 'invalid credentials' }); return null; }
+    if (!pk || pk.disabled) { rep.code(401).send({ error: 'That passkey was not accepted.' }); return null; }
     try {
       const v = await verifyAuthenticationResponse({ response, expectedChallenge: ch, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: true,
         credential: { id: pk.id, publicKey: unb64u(pk.pub), counter: pk.counter, transports: JSON.parse(pk.transports || '[]') } });
       if (!v.verified) throw new Error('no');
       await db.prepare('UPDATE passkeys SET counter=? WHERE id=?').run(v.authenticationInfo.newCounter, pk.id);
       return pk;
-    } catch { await audit(pk.user_id, 'login_fail_passkey', req.ip); rep.code(401).send({ error: 'invalid credentials' }); return null; }
+    } catch { await audit(pk.user_id, 'login_fail_passkey', req.ip); rep.code(401).send({ error: 'That passkey was not accepted.' }); return null; }
   }
   app.post('/api/passkey/login/verify', async (req, rep) => { const pk = await checkPasskey(req, rep); if (!pk) return; await audit(pk.user_id, 'login_passkey', req.ip); await newSession(pk.user_id, req.headers['user-agent'], rep, true); return { ok: true }; });
 
@@ -67,7 +67,7 @@ export function registerExtra(app, { enroll, adminPasskey, markPasskey, reauth, 
   app.post('/api/app/passkey/token', async (req, rep) => {
     const key = 'apppk|' + req.ip; if (await throttled(key)) return rep.code(429).send({ error: 'too many attempts' }); const { code, verifier } = req.body || {}; const k = sha256(String(code || '')), c = codes.get(k); codes.delete(k); // one try for each code, right or wrong
     if (!c || c.exp < now() || typeof verifier !== 'string' || !/^[A-Za-z0-9_-]{43,128}$/.test(verifier) || createHash('sha256').update(verifier).digest('base64url') !== c.challenge) { await fail(key); return rep.code(401).send({ error: 'this sign-in expired; try again' }); }
-    const u = await db.prepare('SELECT id,email FROM users WHERE id=? AND disabled=0').get(c.user); if (!u) return rep.code(401).send({ error: 'invalid credentials' }); await clearFail(key); await audit(u.id, 'login_passkey', req.ip); return enroll(u, c.name, c.platform, rep);
+    const u = await db.prepare('SELECT id,email FROM users WHERE id=? AND disabled=0').get(c.user); if (!u) return rep.code(401).send({ error: 'That passkey was not accepted.' }); await clearFail(key); await audit(u.id, 'login_passkey', req.ip); return enroll(u, c.name, c.platform, rep);
   });
 
   // ---- account settings

@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('linger', Object.freeze({
   resize: (id, cols, rows) => ipcRenderer.send('session:resize', String(id), cols, rows),
   ack: (id, n) => ipcRenderer.send('session:ack', String(id), n),
   kill: (id) => ipcRenderer.send('session:kill', String(id)),
+  leave: (id) => ipcRenderer.send('session:leave', String(id)), // close the tab; the session keeps running where it is
   onData: (cb) => on('pty:data', cb),
   onExit: (cb) => on('pty:exit', cb),
   onSnapshot: (cb) => on('pty:snapshot', cb), // the whole screen again, after attaching or reconnecting

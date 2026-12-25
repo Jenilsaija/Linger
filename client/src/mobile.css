@@ -12,3 +12,8 @@
 
 .m-rdp{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);z-index:5}
 .m-two{display:flex;gap:8px;align-items:stretch}.m-two .m-row{flex:1}.m-two>.ghost{margin-bottom:8px}
+/* the visible part of the screen: an open keyboard must not cover the terminal, a form or its button */
+.m-term{height:var(--vvh,100dvh)!important}.m-home,.m-lock{height:var(--vvh,100dvh);min-height:0}.m-rdp{bottom:auto;height:calc(var(--vvh,100dvh) - env(safe-area-inset-top))}
+body.kbd .m-term #keys{padding-bottom:6px}.m-term .bar{padding-block:max(6px,env(safe-area-inset-top)) 6px}
+.m-size{display:flex;align-items:center;gap:12px;margin:16px 0 8px}.m-size span{flex:1}.m-size .ghost{width:56px;margin:0}.m-size b{min-width:24px;text-align:center}
+.m-row{border-radius:12px;box-shadow:0 1px 2px rgba(15,27,51,.05)}.m-row:active{background:var(--hov)}.m-home .err:empty{display:none}

@@ -1,7 +1,7 @@
 {
   "name": "linger-desktop",
   "productName": "Linger",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Linger for desktop: local shells and direct SSH to your own network, with the same terminal UI.",
   "main": "main.js",
   "license": "AGPL-3.0-only",
@@ -9,7 +9,7 @@
   "homepage": "https://github.com/Jenilsaija/Linger",
   "author": {
     "name": "Linger",
-    "email": "noreply@linger.sparktac.in"
+    "email": "Jenilsaija@users.noreply.github.com"
   },
   "engines": {
     "node": ">=22.12"
@@ -100,7 +100,7 @@
         "rpm",
         "tar.gz"
       ],
-      "maintainer": "Linger <noreply@linger.sparktac.in>",
+      "maintainer": "Linger <Jenilsaija@users.noreply.github.com>",
       "category": "Utility"
     },
     "artifactName": "Linger-${version}-${os}-${arch}.${ext}",

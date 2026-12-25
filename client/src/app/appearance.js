@@ -15,9 +15,9 @@ let saveT;
 const saveSettings = () => { clearTimeout(saveT); saveT = setTimeout(() => api('/settings', 'POST', settings).catch(() => {}), 400); };
 export function openAppearance() {
   if ($('#appr-ov')) return; const ov = el('div', { id: 'appr-ov' }); const panel = el('aside', { id: 'appr', role: 'dialog' }); panel.setAttribute('aria-label', 'Appearance'); panel.setAttribute('aria-modal', 'true');
-  const close = () => { ov.remove(); document.removeEventListener('keydown', esc); }; const esc = (e) => e.key === 'Escape' && close();
-  const x = el('button', { className: 'ibtn', type: 'button', textContent: '×', title: 'Close' }); x.onclick = close; document.addEventListener('keydown', esc); ov.onclick = (e) => { if (e.target === ov) close(); };
-  const body = el('div', { className: 'body' }); panel.append(el('header', {}, el('h2', { textContent: 'Appearance' }), x), body); ov.append(panel); document.body.append(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', esc, true); panes.get(active)?.term.focus(); }; const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } }; // before the terminal sees the key
+  const x = el('button', { className: 'ibtn', type: 'button', textContent: '×', title: 'Close' }); x.onclick = close; document.addEventListener('keydown', esc, true); ov.onclick = (e) => { if (e.target === ov) close(); };
+  const body = el('div', { className: 'body' }); panel.append(el('header', {}, el('h2', { textContent: 'Appearance' }), x), body); ov.append(panel); document.body.append(ov); x.focus();
   const set = (patch) => { applySettings({ ...settings, ...patch }); saveSettings(); render(); };
   const render = () => {
     const cur = themeById(settings.theme); body.replaceChildren(); const grid = el('div', { className: 'themes', role: 'radiogroup' });

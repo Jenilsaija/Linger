@@ -121,7 +121,7 @@ export async function build({ dbPath, setupToken, masterKey, oldMasterKeys = '',
         const pwOk = !u?.password_hash || (typeof password === 'string' && password.length <= 200 && await argon2.verify(u.password_hash, password).catch(() => false));
     // The password comes first, so a wrong one never uses up a recovery code.
     const ok = !!u && pwOk && (verifyTotp(code, vault.open(u.totp_enc)) || await usedRecovery(u, code));
-    if (!ok) { await fail(key); await audit(u?.id ?? null, 'login_fail', req.ip); rep.code(401).send({ error: 'invalid credentials' }); return null; }
+    if (!ok) { await fail(key); await audit(u?.id ?? null, 'login_fail', req.ip); rep.code(401).send({ error: 'The email, password or code is not right.' }); return null; }
     await clearFail(key); return u;
   }
   async function usedRecovery(u, code) {
