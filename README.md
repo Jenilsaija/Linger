@@ -6,7 +6,7 @@ Linger is a browser terminal for your own servers. You save SSH hosts, open sess
 the Linger server when you close the tab, so you can continue from your phone, tablet or another computer.
 It installs as an app (PWA) and has a layout made for phones.
 
-Live: https://linger.sparktac.in (an invite-only SaaS; an independent project of Sparktac)
+Website: https://jenilsaija.github.io/Linger/
 
 ## Download
 
