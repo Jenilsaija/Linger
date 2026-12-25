@@ -1,7 +1,7 @@
 'use strict';
 // Looks for a new version once a day (can be turned off) by reading the public release list on GitHub. Nothing about you is sent.
 // The Windows installer, the AppImage and a signed Mac app can update themselves, after you agree. Other packages get a link to the page.
-// An app built with an update key (scripts/builder-config.cjs) installs only updates whose information is signed with that key, so someone
+// An app built with an update key (scripts/make-config.cjs) installs only updates whose information is signed with that key, so someone
 // who gets into the release page still cannot push a program to anyone.
 const path = require('node:path');
 const fs = require('node:fs');

@@ -17,7 +17,7 @@ Windows needs the OpenSSH Client (Settings → Optional features). macOS and Lin
 
 ## Signing
 Without certificates you get unsigned preview packages. Each certificate below is used as soon as its GitHub Actions secrets exist
-(`scripts/builder-config.cjs`, `.github/workflows/apps.yml`).
+(`scripts/make-config.cjs`, `.github/workflows/apps.yml`).
 
 | What | Secrets |
 |---|---|

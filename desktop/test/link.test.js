@@ -32,14 +32,14 @@ test('session list: one entry for each session, wherever it runs', async () => {
 });
 
 test('signing: certificates change the package settings only when present', () => {
-  const { make } = require('../scripts/builder-config.cjs'); const plain = make({ CSC_LINK: '', WIN_CSC_LINK: ' ' }); assert.equal(plain.mac.identity, '-'); assert.equal(plain.mac.hardenedRuntime, false); assert.deepEqual(plain.extraMetadata.linger, {});
+  const make = require('../scripts/make-config.cjs'); const plain = make({ CSC_LINK: '', WIN_CSC_LINK: ' ' }); assert.equal(plain.mac.identity, '-'); assert.equal(plain.mac.hardenedRuntime, false); assert.deepEqual(plain.extraMetadata.linger, {});
   assert.throws(() => make({ CSC_LINK: 'x' }), /notarized/); const mac = make({ CSC_LINK: 'x', APPLE_API_KEY: 'k', APPLE_API_KEY_ID: 'i', APPLE_API_ISSUER: 'u' }); assert.ok(!('identity' in mac.mac) && mac.mac.hardenedRuntime && mac.mac.notarize && mac.extraMetadata.linger.macSigned); assert.ok(fs.existsSync(path.join(__dirname, '..', mac.mac.entitlements)));
   assert.throws(() => make({ AZURE_SIGN_ENDPOINT: 'e' }), /Set all/); assert.equal(make({ AZURE_SIGN_ENDPOINT: 'e', AZURE_SIGN_ACCOUNT: 'a', AZURE_SIGN_PROFILE: 'p', AZURE_SIGN_PUBLISHER: 'Sparktac' }).win.azureSignOptions.publisherName, 'Sparktac'); assert.equal(make({ WIN_CSC_LINK: 'x' }).win.forceCodeSigning, true); assert.equal(make({}).mac.identity, '-', 'the settings in package.json are not changed');
   assert.equal(canInstall({ platform: 'darwin' }), false); assert.equal(canInstall({ platform: 'darwin', macSigned: true }), true); assert.equal(infoFile('linux', 'arm64'), 'latest-linux-arm64.yml');
 });
 
 test('updates: only what was signed with the project key is accepted', async () => {
-  const { privateKey } = generateKeyPairSync('ed25519'), pem = privateKey.export({ type: 'pkcs8', format: 'pem' }), key = require('../scripts/builder-config.cjs').make({ LINGER_UPDATE_KEY: pem }).extraMetadata.linger.updateKey;
+  const { privateKey } = generateKeyPairSync('ed25519'), pem = privateKey.export({ type: 'pkcs8', format: 'pem' }), key = require('../scripts/make-config.cjs')({ LINGER_UPDATE_KEY: pem }).extraMetadata.linger.updateKey;
   const yml = "version: 0.5.0\nfiles:\n  - url: Linger-0.5.0-linux-x86_64.AppImage\n    sha512: AAA==\n    size: 1\npath: Linger-0.5.0-linux-x86_64.AppImage\nsha512: AAA==\nreleaseDate: '2026-12-25T00:00:00.000Z'\n"; const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'linger-sig-')); fs.writeFileSync(path.join(dir, 'latest-linux.yml'), yml);
   execFileSync(process.execPath, [path.join(__dirname, '../scripts/sign-updates.cjs'), dir], { env: { ...process.env, LINGER_UPDATE_KEY: pem } }); const good = { 'latest-linux.yml': yml, 'latest-linux.yml.sig': fs.readFileSync(path.join(dir, 'latest-linux.yml.sig'), 'utf8') };
   const run = (files, info = { version: '0.5.0', files: [{ sha512: 'AAA==' }] }) => checkSigned({ key, info, file: 'latest-linux.yml', fetch: async (url) => { const f = url.split('/').at(-1); return { ok: f in files, text: async () => files[f] }; } }); await run(good);
