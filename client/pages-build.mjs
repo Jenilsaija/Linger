@@ -19,7 +19,7 @@ function link(url) { // url starts with "/"
 }
 function convert(html, name) {
   html = html.replace(/<link rel="manifest"[^>]*>/, '').replace(/<script src="\/legal\.js"[^>]*><\/script>/, '') // installing and the operator's name need the server
-    .replace(/<a href="\/status">Status<\/a>/g, `<a href="${REPO}">Source code</a>`).replaceAll('https://linger.sparktac.in', home).replaceAll('linger.sparktac.in', app.host)
+    .replace(/<a href="\/status">Status<\/a>/g, `<a href="${REPO}">Source code</a>`).replace(/<a href="\/status">([^<]*)<\/a>/g, '$1').replaceAll('https://linger.sparktac.in', home).replaceAll('linger.sparktac.in', app.host)
     .replace(/\b(href|src)="(\/[^"]*)"/g, (_, k, u) => `${k}="${link(u)}"`);
   if (name === 'privacy') { const at = html.indexOf('</p>', html.indexOf('class="lead"')) + 4; html = html.slice(0, at) + '<p>This website is hosted by GitHub Pages, so GitHub receives the address (IP) of visitors. The rest of this page is about Linger itself, which runs on our own server.</p>' + html.slice(at); }
   return html;
