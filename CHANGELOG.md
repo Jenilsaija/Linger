@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.4.1 (preview)
+## 0.4.2 (preview)
+
+The same as 0.4.1, which was never published as a download because one of our own tests was wrong.
+
+## 0.4.1
 
 - **No built-in server address.** The phone app asks for your own Linger address and remembers it.
 - **Phone app:** forms are readable and easy to tap, the iPhone keyboard no longer covers the terminal or a form, swiping scrolls in programs

@@ -1,7 +1,7 @@
 **Preview release.** Linger keeps your terminals running so you can pick them up on another device.
 Please try it and report problems. Do not rely on it for important work yet.
 
-## New in 0.4.1
+## New in 0.4.2
 
 - Many fixes in the phone app, the desktop app and on the website: tidy forms, keyboard, scrolling, narrow windows, themes. The full list is in `CHANGELOG.md`.
 - The phone app no longer fills in a server address. Enter the address of your own Linger server.

@@ -1,6 +1,6 @@
 {
   "name": "linger-server",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Linger server: accounts, saved hosts, persistent terminal sessions and the relay for My computers.",
   "main": "index.js",
   "scripts": {
