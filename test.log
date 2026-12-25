@@ -1,0 +1,400 @@
+﻿2026-12-25T06:42:42.0676951Z Current runner version: '2.338.2'
+2026-12-25T06:42:42.0693733Z ##[group]Runner Image Provisioner
+2026-12-25T06:42:42.0694378Z Hosted Compute Agent
+2026-12-25T06:42:42.0694903Z Version: 20261207.648
+2026-12-25T06:42:42.0695358Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-25T06:42:42.0695901Z Build Date: 2026-12-07T12:11:09Z
+2026-12-25T06:42:42.0696403Z Worker ID: {02254e87-c956-484b-957f-ac730a4d9c35}
+2026-12-25T06:42:42.0696911Z Region: us-west-2
+2026-12-25T06:42:42.0697289Z Cloud: AWS
+2026-12-25T06:42:42.0697683Z ##[endgroup]
+2026-12-25T06:42:42.0698573Z ##[group]Operating System
+2026-12-25T06:42:42.0699002Z Ubuntu
+2026-12-25T06:42:42.0699372Z 26.04.1
+2026-12-25T06:42:42.0699752Z LTS
+2026-12-25T06:42:42.0700309Z ##[endgroup]
+2026-12-25T06:42:42.0700746Z ##[group]Runner Image
+2026-12-25T06:42:42.0701403Z Image: ubuntu-26.04
+2026-12-25T06:42:42.0701879Z Version: 20261214.36.1
+2026-12-25T06:42:42.0702828Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-25T06:42:42.0703981Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-25T06:42:42.0704667Z ##[endgroup]
+2026-12-25T06:42:42.0705525Z ##[group]GITHUB_TOKEN Permissions
+2026-12-25T06:42:42.0707091Z Contents: read
+2026-12-25T06:42:42.0707508Z Metadata: read
+2026-12-25T06:42:42.0707911Z ##[endgroup]
+2026-12-25T06:42:42.0709625Z Secret source: Actions
+2026-12-25T06:42:42.0710272Z Cache mode: write
+2026-12-25T06:42:42.0710760Z Prepare workflow directory
+2026-12-25T06:42:42.0936863Z Prepare all required actions
+2026-12-25T06:42:42.0987406Z Getting action download info
+2026-12-25T06:42:42.4727733Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-25T06:42:43.4442303Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-25T06:42:43.9531336Z Complete job name: test
+2026-12-25T06:42:44.0275955Z ##[group]Run actions/checkout@v7
+2026-12-25T06:42:44.0277080Z with:
+2026-12-25T06:42:44.0277895Z   repository: Jenilsaija/Linger
+2026-12-25T06:42:44.0284652Z   token: ***
+2026-12-25T06:42:44.0285451Z   ssh-strict: true
+2026-12-25T06:42:44.0286244Z   ssh-user: git
+2026-12-25T06:42:44.0287014Z   persist-credentials: true
+2026-12-25T06:42:44.0288072Z   clean: true
+2026-12-25T06:42:44.0288862Z   sparse-checkout-cone-mode: true
+2026-12-25T06:42:44.0289742Z   fetch-depth: 1
+2026-12-25T06:42:44.0290539Z   fetch-tags: false
+2026-12-25T06:42:44.0291524Z   show-progress: true
+2026-12-25T06:42:44.0292345Z   lfs: false
+2026-12-25T06:42:44.0293073Z   submodules: false
+2026-12-25T06:42:44.0293856Z   set-safe-directory: true
+2026-12-25T06:42:44.0294768Z   allow-unsafe-pr-checkout: false
+2026-12-25T06:42:44.0295958Z ##[endgroup]
+2026-12-25T06:42:44.1118305Z Syncing repository: Jenilsaija/Linger
+2026-12-25T06:42:44.1120602Z ##[group]Getting Git version info
+2026-12-25T06:42:44.1122162Z Working directory is '/home/runner/work/Linger/Linger'
+2026-12-25T06:42:44.1124110Z [command]/usr/bin/git version
+2026-12-25T06:42:44.1141760Z git version 2.56.1
+2026-12-25T06:42:44.1157065Z ##[endgroup]
+2026-12-25T06:42:44.1167703Z Temporarily overriding HOME='/home/runner/work/_temp/fe33dd28-54c6-4fa4-bbe5-6eeb7759b286' before making global git config changes
+2026-12-25T06:42:44.1171417Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T06:42:44.1174370Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Linger/Linger
+2026-12-25T06:42:44.1614014Z Deleting the contents of '/home/runner/work/Linger/Linger'
+2026-12-25T06:42:44.1618583Z ##[group]Determining repository object format
+2026-12-25T06:42:44.1621521Z ##[endgroup]
+2026-12-25T06:42:44.1623662Z ##[group]Initializing the repository
+2026-12-25T06:42:44.1624900Z [command]/usr/bin/git init /home/runner/work/Linger/Linger
+2026-12-25T06:42:44.2075049Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-25T06:42:44.2076811Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-25T06:42:44.2078693Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-25T06:42:44.2079925Z hint: call:
+2026-12-25T06:42:44.2080637Z hint:
+2026-12-25T06:42:44.2081662Z hint: 	git config --global init.defaultBranch <name>
+2026-12-25T06:42:44.2082698Z hint:
+2026-12-25T06:42:44.2083679Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-25T06:42:44.2085139Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-25T06:42:44.2086351Z hint:
+2026-12-25T06:42:44.2087382Z hint: 	git branch -m <name>
+2026-12-25T06:42:44.2088293Z hint:
+2026-12-25T06:42:44.2089395Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-25T06:42:44.2098062Z Initialized empty Git repository in /home/runner/work/Linger/Linger/.git/
+2026-12-25T06:42:44.2105021Z [command]/usr/bin/git remote add origin https://github.com/Jenilsaija/Linger
+2026-12-25T06:42:44.2160707Z ##[endgroup]
+2026-12-25T06:42:44.2162462Z ##[group]Disabling automatic garbage collection
+2026-12-25T06:42:44.2163599Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-25T06:42:44.2184136Z ##[endgroup]
+2026-12-25T06:42:44.2185464Z ##[group]Setting up auth
+2026-12-25T06:42:44.2186372Z Removing SSH command configuration
+2026-12-25T06:42:44.2187699Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T06:42:44.2209117Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T06:42:44.5089798Z Removing HTTP extra header
+2026-12-25T06:42:44.5095077Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T06:42:44.5117607Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T06:42:44.5298181Z Removing includeIf entries pointing to credentials config files
+2026-12-25T06:42:44.5302742Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T06:42:44.5330081Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T06:42:44.5505528Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-25T06:42:44.5530130Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Linger/Linger/.git.path /home/runner/work/_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config
+2026-12-25T06:42:44.5549604Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config
+2026-12-25T06:42:44.5572430Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config
+2026-12-25T06:42:44.5592537Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config
+2026-12-25T06:42:44.5609937Z ##[endgroup]
+2026-12-25T06:42:44.5611426Z ##[group]Fetching the repository
+2026-12-25T06:42:44.5614206Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/tags/v0.4.2:refs/tags/v0.4.2
+2026-12-25T06:42:45.1657225Z From https://github.com/Jenilsaija/Linger
+2026-12-25T06:42:45.1658186Z  * [new tag]         v0.4.2     -> v0.4.2
+2026-12-25T06:42:45.1665035Z [command]/usr/bin/git tag --list v0.4.2
+2026-12-25T06:42:45.1691472Z v0.4.2
+2026-12-25T06:42:45.1697337Z [command]/usr/bin/git rev-parse refs/tags/v0.4.2^{commit}
+2026-12-25T06:42:45.1715866Z 2cec76137aab8824e1d955ae2b94c94f5866c806
+2026-12-25T06:42:45.1717610Z ##[endgroup]
+2026-12-25T06:42:45.1718229Z ##[group]Determining the checkout info
+2026-12-25T06:42:45.1722513Z ##[endgroup]
+2026-12-25T06:42:45.1725726Z [command]/usr/bin/git sparse-checkout disable
+2026-12-25T06:42:45.1765032Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-25T06:42:45.1786924Z ##[group]Checking out the ref
+2026-12-25T06:42:45.1789821Z [command]/usr/bin/git checkout --progress --force refs/tags/v0.4.2
+2026-12-25T06:42:45.1988143Z Note: switching to 'refs/tags/v0.4.2'.
+2026-12-25T06:42:45.1988469Z 
+2026-12-25T06:42:45.1988744Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-25T06:42:45.1989313Z changes and commit them, and you can discard any commits you make in this
+2026-12-25T06:42:45.1989834Z state without impacting any branches by switching back to a branch.
+2026-12-25T06:42:45.1990072Z 
+2026-12-25T06:42:45.1990319Z If you want to create a new branch to retain commits you create, you may
+2026-12-25T06:42:45.1990779Z do so (now or later) by using -c with the switch command. Example:
+2026-12-25T06:42:45.1991030Z 
+2026-12-25T06:42:45.1991151Z   git switch -c <new-branch-name>
+2026-12-25T06:42:45.1991522Z 
+2026-12-25T06:42:45.1991685Z Or undo this operation with:
+2026-12-25T06:42:45.1991846Z 
+2026-12-25T06:42:45.1991979Z   git switch -
+2026-12-25T06:42:45.1992110Z 
+2026-12-25T06:42:45.1992329Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-25T06:42:45.1992614Z 
+2026-12-25T06:42:45.1999730Z HEAD is now at 2cec761 0.4.2: correct the app screens test that kept 0.4.1 from being published
+2026-12-25T06:42:45.2036358Z ##[endgroup]
+2026-12-25T06:42:45.2038519Z [command]/usr/bin/git log -1 --format=%H
+2026-12-25T06:42:45.2055593Z 2cec76137aab8824e1d955ae2b94c94f5866c806
+2026-12-25T06:42:45.2258210Z ##[group]Run actions/setup-node@v7
+2026-12-25T06:42:45.2258745Z with:
+2026-12-25T06:42:45.2259006Z   node-version: 24
+2026-12-25T06:42:45.2259295Z   check-latest: false
+2026-12-25T06:42:45.2259566Z   allow-alpha: false
+2026-12-25T06:42:45.2261847Z   token: ***
+2026-12-25T06:42:45.2262146Z   package-manager-cache: true
+2026-12-25T06:42:45.2262460Z ##[endgroup]
+2026-12-25T06:42:45.4268119Z Found in cache @ /opt/hostedtoolcache/node/24.24.0/x64
+2026-12-25T06:42:46.8339863Z ##[group]Environment details
+2026-12-25T06:42:49.0509481Z node: v24.24.0
+2026-12-25T06:42:49.0510114Z npm: 11.21.3
+2026-12-25T06:42:49.0510394Z yarn: 1.22.22
+2026-12-25T06:42:49.0511521Z ##[endgroup]
+2026-12-25T06:42:49.0601529Z ##[group]Run V=$(node -p "require('./desktop/package.json').version")
+2026-12-25T06:42:49.0602052Z [36;1mV=$(node -p "require('./desktop/package.json').version")[0m
+2026-12-25T06:42:49.0602733Z [36;1mfor p in mobile server; do [ "$(node -p "require('./$p/package.json').version")" = "$V" ] || { echo "$p has a different version"; exit 1; }; done[0m
+2026-12-25T06:42:49.0603388Z [36;1mif [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "tag $GITHUB_REF_NAME does not match $V"; exit 1; }; fi[0m
+2026-12-25T06:42:49.3760684Z shell: /usr/bin/bash -e {0}
+2026-12-25T06:42:49.3761034Z ##[endgroup]
+2026-12-25T06:42:49.4550734Z ##[group]Run npm ci --prefix server
+2026-12-25T06:42:49.4551086Z [36;1mnpm ci --prefix server[0m
+2026-12-25T06:42:49.4577709Z shell: /usr/bin/bash -e {0}
+2026-12-25T06:42:49.4578016Z ##[endgroup]
+2026-12-25T06:42:58.3844385Z 
+2026-12-25T06:42:58.3849477Z added 135 packages, and audited 136 packages in 9s
+2026-12-25T06:42:58.3850056Z 
+2026-12-25T06:42:58.3850390Z 33 packages are looking for funding
+2026-12-25T06:42:58.3850928Z   run `npm fund` for details
+2026-12-25T06:42:58.3851977Z 
+2026-12-25T06:42:58.3852136Z found 0 vulnerabilities
+2026-12-25T06:42:58.3860204Z npm warn install-scripts 3 packages have install scripts not yet covered by allowScripts:
+2026-12-25T06:42:58.3861067Z npm warn install-scripts   argon2@0.45.3 (install: cross-env ZERO_AR_DATE=1 node-gyp-build)
+2026-12-25T06:42:58.3862014Z npm warn install-scripts   better-sqlite3@13.2.0 (install: node-gyp rebuild)
+2026-12-25T06:42:58.3862873Z npm warn install-scripts   node-pty@1.1.0 (install: node scripts/prebuild.js || node-gyp rebuild; postinstall: node scripts/post-install.js)
+2026-12-25T06:42:58.3863404Z npm warn install-scripts
+2026-12-25T06:42:58.3863910Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+2026-12-25T06:42:58.4109960Z ##[group]Run npm ci --prefix client
+2026-12-25T06:42:58.4110344Z [36;1mnpm ci --prefix client[0m
+2026-12-25T06:42:58.4140367Z shell: /usr/bin/bash -e {0}
+2026-12-25T06:42:58.4140777Z ##[endgroup]
+2026-12-25T06:42:59.3701910Z 
+2026-12-25T06:42:59.3703065Z added 38 packages, and audited 39 packages in 909ms
+2026-12-25T06:42:59.3703614Z 
+2026-12-25T06:42:59.3703830Z 13 packages are looking for funding
+2026-12-25T06:42:59.3704418Z   run `npm fund` for details
+2026-12-25T06:42:59.3721981Z 
+2026-12-25T06:42:59.3722573Z found 0 vulnerabilities
+2026-12-25T06:42:59.3854327Z ##[group]Run npm ci --prefix desktop
+2026-12-25T06:42:59.3854650Z [36;1mnpm ci --prefix desktop[0m
+2026-12-25T06:42:59.3881057Z shell: /usr/bin/bash -e {0}
+2026-12-25T06:42:59.3881514Z env:
+2026-12-25T06:42:59.3881757Z   ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+2026-12-25T06:42:59.3882023Z ##[endgroup]
+2026-12-25T06:43:00.3014124Z npm warn deprecated rimraf@2.6.3: Rimraf versions prior to v4 are no longer supported
+2026-12-25T06:43:00.3878202Z npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+2026-12-25T06:43:00.4113524Z npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+2026-12-25T06:43:00.4518019Z npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-25T06:43:00.7231052Z npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+2026-12-25T06:43:03.3160364Z 
+2026-12-25T06:43:03.3161710Z > linger-desktop@0.4.2 postinstall
+2026-12-25T06:43:03.3162227Z > node scripts/postinstall.cjs
+2026-12-25T06:43:03.3162541Z 
+2026-12-25T06:43:03.3531997Z 
+2026-12-25T06:43:03.3533087Z added 299 packages, and audited 300 packages in 4s
+2026-12-25T06:43:03.3533507Z 
+2026-12-25T06:43:03.3533758Z 48 packages are looking for funding
+2026-12-25T06:43:03.3541950Z   run `npm fund` for details
+2026-12-25T06:43:03.3811450Z 
+2026-12-25T06:43:03.3812651Z 9 vulnerabilities (8 moderate, 1 high)
+2026-12-25T06:43:03.3813095Z 
+2026-12-25T06:43:03.3813469Z To address issues that do not require attention, run:
+2026-12-25T06:43:03.3813998Z   npm audit fix
+2026-12-25T06:43:03.3814193Z 
+2026-12-25T06:43:03.3814494Z To address all issues (including breaking changes), run:
+2026-12-25T06:43:03.3814924Z   npm audit fix --force
+2026-12-25T06:43:03.3815110Z 
+2026-12-25T06:43:03.3815285Z Run `npm audit` for details.
+2026-12-25T06:43:03.3822398Z npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-25T06:43:03.3823274Z npm warn install-scripts   electron-winstaller@5.4.0 (install: node ./script/select-7z-arch.js)
+2026-12-25T06:43:03.3825707Z npm warn install-scripts   node-pty@1.1.0 (install: node scripts/prebuild.js || node-gyp rebuild; postinstall: node scripts/post-install.js)
+2026-12-25T06:43:03.3826751Z npm warn install-scripts
+2026-12-25T06:43:03.3827617Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+2026-12-25T06:43:03.4028958Z ##[group]Run npm test
+2026-12-25T06:43:03.4029325Z [36;1mnpm test[0m
+2026-12-25T06:43:03.4070102Z shell: /usr/bin/bash -e {0}
+2026-12-25T06:43:03.4070581Z ##[endgroup]
+2026-12-25T06:43:03.4833629Z 
+2026-12-25T06:43:03.4834237Z > linger-server@0.4.2 test
+2026-12-25T06:43:03.4834575Z > node --test
+2026-12-25T06:43:03.4834752Z 
+2026-12-25T06:43:04.0372971Z Linger /admin/setup one-time setup code: OV4lRB5q9SvOXxhkujKi_Iz38Mpo2nTF
+2026-12-25T06:43:04.0933094Z ✔ API version: with and without the number, and a clear answer for an unknown one (113.891938ms)
+2026-12-25T06:43:04.0953164Z ✔ messages: both versions carry the same text, and the copies are identical (1.122243ms)
+2026-12-25T06:43:04.0960563Z Linger /admin/setup one-time setup code: WRV7PFyhvSl8jCcFwMygjQq5mIZI2uKp
+2026-12-25T06:43:04.2526859Z ✔ a terminal works for old apps (text) and new ones (binary) at the same time (162.539394ms)
+2026-12-25T06:43:04.2537794Z Linger /admin/setup one-time setup code: Cl7Ybr5STl2hjQYXrJ43AlKxVr1OFH32
+2026-12-25T06:43:04.2896323Z Linger /admin/setup one-time setup code: a9o0a-ede3oPoqvMlI8tndEecSfgQlH7
+2026-12-25T06:43:04.3014584Z ✔ admin area: needs a passkey, and an authenticator code alone cannot add or remove one (49.421555ms)
+2026-12-25T06:43:04.3021515Z Linger /admin/setup one-time setup code: jogppGWNAJPVF689P7wBiMBCUMlwmpy6
+2026-12-25T06:43:04.3294815Z ✔ phone: passkey sign-in in the browser gives the app a token once, only to the app that asked (28.097596ms)
+2026-12-25T06:43:04.3316106Z Linger /admin/setup one-time setup code: PbBQLy9zvfyhKqMSImtDGWtwQaW_ZIiB
+2026-12-25T06:43:04.3397863Z ✔ master key: old secrets stay readable during the change, then everything uses the new key (10.530728ms)
+2026-12-25T06:43:04.3401050Z Linger /admin/setup one-time setup code: cnHs_tft9aBDBvONUlSZUqduOsfMunTz
+2026-12-25T06:43:04.3479124Z ✔ usage: weeks, coming back, second device and paying accounts (7.768202ms)
+2026-12-25T06:43:04.3482534Z Linger /admin/setup one-time setup code: 2vtL7C3syVqVgRMmAxAuQwVvSGoe9yA2
+2026-12-25T06:43:04.3526134Z ✔ RDP traffic: added up by day, limits only when set (7.876282ms)
+2026-12-25T06:43:19.1713938Z ✔ request signing gives the result in the Amazon S3 documentation (1.095693ms)
+2026-12-25T06:43:19.1716205Z ✔ backup: encrypted copy leaves the server, comes back whole, and tampering is refused (15516.499886ms)
+2026-12-25T06:43:19.1768782Z ✔ only admins can browse and search the full submission history (132.314247ms)
+2026-12-25T06:43:19.1769442Z Linger /admin/setup one-time setup code: b7_8asf3r_j36LUZPG0CPo0p3qAHeY7n
+2026-12-25T06:43:19.1770144Z ✔ SQLite signup, sessions and rollback (72.372776ms)
+2026-12-25T06:43:19.1770705Z ﹣ PostgreSQL signup, sessions and rollback (0.178743ms) # SKIP
+2026-12-25T06:43:19.1771449Z note: this database was used by a newer version of Linger
+2026-12-25T06:43:19.1771935Z Linger /admin/setup one-time setup code: YC2jUtnvoeaL1Lwacc0sHE1rxxO0YVjI
+2026-12-25T06:43:19.1772676Z ✔ database steps: applied once, all or nothing, and safe when two start together (11.42416ms)
+2026-12-25T06:43:19.1773486Z GET /boom no row for jane@example.com token abcdefghijklmnopqrstuvwxyz0123456789 at 10.1.2.3
+2026-12-25T06:43:19.1774211Z GET /boom no row for jane@example.com token abcdefghijklmnopqrstuvwxyz0123456789 at 10.1.2.3
+2026-12-25T06:43:19.1774940Z GET /boom no row for jane@example.com token abcdefghijklmnopqrstuvwxyz0123456789 at 10.1.2.3
+2026-12-25T06:43:19.1775840Z ✔ errors: grouped, cleaned of personal details, hidden from visitors, emailed once (101.824155ms)
+2026-12-25T06:43:19.1776569Z Linger /admin/setup one-time setup code: N4r807h4HLCqFkA9SrDMTssQmCT4TkjY
+2026-12-25T06:43:19.1777221Z ALERT The session host is not running, so terminals cannot be opened.
+2026-12-25T06:43:19.1777700Z alert over: terminals
+2026-12-25T06:43:19.1778139Z ALERT The last backup is from 2026-03-01.
+2026-12-25T06:43:19.1778905Z ✔ status: uptime counts lost minutes, alerts come once and end, incidents are public (30.328258ms)
+2026-12-25T06:43:19.1780001Z Linger /admin/setup one-time setup code: TwBgbjsHU81cUvZKY4R655BxvSK-wd4F
+2026-12-25T06:43:19.1781065Z ✔ limits: a full server refuses new accounts and sessions, politely (12.236387ms)
+2026-12-25T06:43:19.1782279Z ✔ only one admin can complete setup, even across restarts (101.768973ms)
+2026-12-25T06:43:19.1782882Z ✔ existing disabled admin blocks setup (11.774098ms)
+2026-12-25T06:43:20.4512241Z Linger /admin/setup one-time setup code: bmwQrq_svrJKICiJAKHnBNcz6DvuenD9
+2026-12-25T06:43:20.4513543Z ✔ recovery codes: work once, only for their owner, and unlock sensitive changes (78.571564ms)
+2026-12-25T06:43:20.4514223Z Linger /admin/setup one-time setup code: qzMqfe7yhth3yAPT9jZvcmF7-QNAnwUW
+2026-12-25T06:43:20.4514861Z ✔ a wrong password does not use up a recovery code (166.170424ms)
+2026-12-25T06:43:20.4515527Z Linger /admin/setup one-time setup code: QHPnhXPjQQsUakMWlf_lHkC690Nd23Sl
+2026-12-25T06:43:20.4516290Z ✔ plans: reminders once each, 7 days of grace, then Free with nothing deleted (24.005398ms)
+2026-12-25T06:43:20.4516989Z Linger /admin/setup one-time setup code: 4JmlNQ4-bfXh_wTRRYMEvQ5CEYPoRYXR
+2026-12-25T06:43:20.4518730Z ✔ teams: roles, seats, shared hosts, and nothing crosses between teams (58.578199ms)
+2026-12-25T06:43:20.4519356Z Linger /admin/setup one-time setup code: vu2hNUOnEY6tIr3Ie2CMhR0wqGwvwtnN
+2026-12-25T06:43:20.4520032Z ✔ teams: a new person signs up with the team link, admins are limited, and shared hosts outlive their creator (22.040711ms)
+2026-12-25T06:43:20.4520587Z Linger /admin/setup one-time setup code: X-N1yKTIspsQqc_kv8a5FHgT-FBBX_wj
+2026-12-25T06:43:20.4521492Z ✔ RDP: a ticket works once, the certificate is pinned, bytes pass both ways, and access ends with the team (165.500251ms)
+2026-12-25T06:43:20.4522133Z ✔ RDP: broken first messages are rejected (0.406513ms)
+2026-12-25T06:43:20.4522567Z Linger /admin/setup one-time setup code: gUy1ozoQ1chy_fYRQLSOi_Awg80daVLo
+2026-12-25T06:43:20.4523074Z ✔ push: only when nobody is watching, without terminal contents (1614.235692ms)
+2026-12-25T06:43:20.4614898Z ℹ tests 27
+2026-12-25T06:43:20.4615251Z ℹ suites 0
+2026-12-25T06:43:20.4615535Z ℹ pass 26
+2026-12-25T06:43:20.4615872Z ℹ fail 0
+2026-12-25T06:43:20.4616128Z ℹ cancelled 0
+2026-12-25T06:43:20.4616361Z ℹ skipped 1
+2026-12-25T06:43:20.4616611Z ℹ todo 0
+2026-12-25T06:43:20.4616858Z ℹ duration_ms 16949.358451
+2026-12-25T06:43:20.4722839Z ##[group]Run npm test
+2026-12-25T06:43:20.4723112Z [36;1mnpm test[0m
+2026-12-25T06:43:20.4750717Z shell: /usr/bin/bash -e {0}
+2026-12-25T06:43:20.4751082Z ##[endgroup]
+2026-12-25T06:43:20.5517626Z 
+2026-12-25T06:43:20.5518305Z > linger-client@1.0.0 test
+2026-12-25T06:43:20.5518805Z > node --test "test/*.test.mjs"
+2026-12-25T06:43:20.5519014Z 
+2026-12-25T06:43:21.7528709Z ✔ phone SSH against OpenSSH (1052.509502ms)
+2026-12-25T06:43:21.7637134Z ✔ samples: two channels, negative values, and data that starts in the middle of a buffer (0.9355ms)
+2026-12-25T06:43:21.7638222Z ✔ playing: blocks follow each other, never fall far behind, and stop on mute and close (3.217145ms)
+2026-12-25T06:43:21.7638881Z ℹ tests 3
+2026-12-25T06:43:21.7640105Z ℹ suites 0
+2026-12-25T06:43:21.7640370Z ℹ pass 3
+2026-12-25T06:43:21.7640698Z ℹ fail 0
+2026-12-25T06:43:21.7640951Z ℹ cancelled 0
+2026-12-25T06:43:21.7642036Z ℹ skipped 0
+2026-12-25T06:43:21.7642278Z ℹ todo 0
+2026-12-25T06:43:21.7642661Z ℹ duration_ms 1186.254758
+2026-12-25T06:43:21.7757752Z ##[group]Run npm test
+2026-12-25T06:43:21.7758145Z [36;1mnpm test[0m
+2026-12-25T06:43:21.7798691Z shell: /usr/bin/bash -e {0}
+2026-12-25T06:43:21.7799112Z ##[endgroup]
+2026-12-25T06:43:21.8516709Z 
+2026-12-25T06:43:21.8517258Z > linger-desktop@0.4.2 test
+2026-12-25T06:43:21.8517771Z > node --test "test/*.test.js"
+2026-12-25T06:43:21.8518137Z 
+2026-12-25T06:43:22.2128553Z Linger /admin/setup one-time setup code: G0P2_6q0feuwnlhcQVWwVPRt5pWl2YmD
+2026-12-25T06:43:22.3124919Z ▶ My computers, end to end
+2026-12-25T06:43:22.3125884Z   ✔ sharing is off by default (35.956823ms)
+2026-12-25T06:43:22.3587505Z   ✔ a device refused on the computer gets nothing (17.200449ms)
+2026-12-25T06:43:22.3891840Z   ✔ another account cannot reach the computer, even with its id (30.418492ms)
+2026-12-25T06:43:22.3940305Z   ✔ a ticket works once (3.80133ms)
+2026-12-25T06:43:22.4639568Z   ✔ the phone runs a command in a shell on the computer (25.252349ms)
+2026-12-25T06:43:22.5203510Z   ✔ it can resume after losing the connection, without a new prompt (56.508444ms)
+2026-12-25T06:43:25.0481298Z   ✔ heavy output: a reader that stops acknowledging is paused, then catches up (2526.617487ms)
+2026-12-25T06:43:25.0853162Z   ✔ the computer can show a session the phone opened (36.735164ms)
+2026-12-25T06:43:25.1288426Z   ✔ a second computer uses it too (44.279593ms)
+2026-12-25T06:43:25.1331658Z   ✔ app tokens cannot use the admin area, and other origins cannot use the API (3.999219ms)
+2026-12-25T06:43:25.1345961Z   ✔ removing the approval on the computer cuts the phone off (1.528922ms)
+2026-12-25T06:43:25.1666610Z   ✔ signing a device out closes its connections at once (29.82265ms)
+2026-12-25T06:43:25.1672580Z ✔ My computers, end to end (3223.768987ms)
+2026-12-25T06:43:42.4036708Z ✔ both ends agree on the code and can talk; identities survive export (66.654318ms)
+2026-12-25T06:43:42.4037644Z ✔ a relay that swaps itself in shows different codes on each side (14.75237ms)
+2026-12-25T06:43:42.4038364Z ✔ a pinned computer whose identity changed is refused (1.503471ms)
+2026-12-25T06:43:42.4038922Z ✔ claiming someone else's identity fails (3.872153ms)
+2026-12-25T06:43:42.4039329Z ✔ a changed frame closes the channel (3.00952ms)
+2026-12-25T06:43:42.4039758Z ✔ a dropped frame closes the channel (2.32684ms)
+2026-12-25T06:43:42.4040250Z ✔ API address: numbered for new servers, plain for old ones, and a clear refusal (2.664035ms)
+2026-12-25T06:43:42.4040915Z ✔ connection: speaks the version the server chose, comes back after a drop, and stops when it should (63.26818ms)
+2026-12-25T06:43:42.4041948Z ✔ session list: one entry for each session, wherever it runs (9.180601ms)
+2026-12-25T06:43:42.4042658Z ✔ signing: certificates change the package settings only when present (1.326268ms)
+2026-12-25T06:43:42.4043338Z ✔ updates: only what was signed with the project key is accepted (43.512869ms)
+2026-12-25T06:43:42.4043981Z ✔ the RDP gateway is the same file as on the server (0.775928ms)
+2026-12-25T06:43:42.4044523Z ✔ Windows desktop hosts are validated, saved and pinned (5.087432ms)
+2026-12-25T06:43:42.4044900Z remote desktop: ECONNRESET closed
+2026-12-25T06:43:42.4045380Z ✔ the local RDP socket refuses other origins, other paths and used tickets (31.325297ms)
+2026-12-25T06:43:42.4045874Z ✔ updates: only newer, finished versions are offered (1.149959ms)
+2026-12-25T06:43:42.4046388Z ✔ hosts: LAN addresses and names are accepted (3.91649ms)
+2026-12-25T06:43:42.4046812Z ✔ hosts: option injection and junk are rejected (0.389892ms)
+2026-12-25T06:43:42.4047286Z ✔ usernames: cannot start with a dash or carry shell/ssh syntax (0.319823ms)
+2026-12-25T06:43:42.4047719Z ✔ ports and sizes are bounded (0.572143ms)
+2026-12-25T06:43:42.4048045Z ✔ input is capped (0.102678ms)
+2026-12-25T06:43:42.4048422Z ✔ cloud url must be https with a real host and no login (0.246266ms)
+2026-12-25T06:43:42.4048980Z ✔ ssh args: hardened, destination after "--", no config, no forwarding (0.199452ms)
+2026-12-25T06:43:42.4049937Z ✔ ssh args: a hostile host name cannot become an option (0.149624ms)
+2026-12-25T06:43:42.4050444Z ✔ ssh args: relative paths are refused (0.145493ms)
+2026-12-25T06:43:42.4050861Z ✔ ssh env: tiny, no inherited secrets (0.280205ms)
+2026-12-25T06:43:42.4051446Z ✔ shell env drops Electron/Node loader variables (0.239075ms)
+2026-12-25T06:43:42.4052018Z ✔ store: keys encrypted at rest, damaged entries dropped, no key without a keystore (2.660293ms)
+2026-12-25T06:43:42.4052533Z ✔ the window's own pages are recognised, and nothing else is (0.25657ms)
+2026-12-25T06:43:42.4052916Z ℹ tests 41
+2026-12-25T06:43:42.4053147Z ℹ suites 0
+2026-12-25T06:43:42.4053358Z ℹ pass 41
+2026-12-25T06:43:42.4053607Z ℹ fail 0
+2026-12-25T06:43:42.4053838Z ℹ cancelled 0
+2026-12-25T06:43:42.4054055Z ℹ skipped 0
+2026-12-25T06:43:42.4054290Z ℹ todo 0
+2026-12-25T06:43:42.4054576Z ℹ duration_ms 20527.188264
+2026-12-25T06:43:42.4218049Z Post job cleanup.
+2026-12-25T06:43:42.5306577Z Post job cleanup.
+2026-12-25T06:43:42.6026976Z [command]/usr/bin/git version
+2026-12-25T06:43:42.6059781Z git version 2.56.1
+2026-12-25T06:43:42.6083327Z Temporarily overriding HOME='/home/runner/work/_temp/a6ed3082-c670-4bc8-9e81-7a5c0838455e' before making global git config changes
+2026-12-25T06:43:42.6084478Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T06:43:42.6085492Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Linger/Linger
+2026-12-25T06:43:42.6112526Z Removing SSH command configuration
+2026-12-25T06:43:42.6117349Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T06:43:42.6143422Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T06:43:42.6338836Z Removing HTTP extra header
+2026-12-25T06:43:42.6342934Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T06:43:42.6371556Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T06:43:42.6560724Z Removing includeIf entries pointing to credentials config files
+2026-12-25T06:43:42.6565924Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T06:43:42.6580645Z includeif.gitdir:/home/runner/work/Linger/Linger/.git.path
+2026-12-25T06:43:42.6582605Z includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path
+2026-12-25T06:43:42.6583666Z includeif.gitdir:/github/workspace/.git.path
+2026-12-25T06:43:42.6584542Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-25T06:43:42.6588751Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Linger/Linger/.git.path
+2026-12-25T06:43:42.6601428Z /home/runner/work/_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config
+2026-12-25T06:43:42.6609246Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Linger/Linger/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-84659355\-9134\-4dff\-92de\-07ca0d925f63\.config
+2026-12-25T06:43:42.6631612Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path
+2026-12-25T06:43:42.6650105Z /home/runner/work/_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config
+2026-12-25T06:43:42.6654868Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-84659355\-9134\-4dff\-92de\-07ca0d925f63\.config
+2026-12-25T06:43:42.6684921Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-25T06:43:42.6706768Z /github/runner_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config
+2026-12-25T06:43:42.6708876Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-84659355\-9134\-4dff\-92de\-07ca0d925f63\.config
+2026-12-25T06:43:42.6731773Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-25T06:43:42.6746906Z /github/runner_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config
+2026-12-25T06:43:42.6752918Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-84659355\-9134\-4dff\-92de\-07ca0d925f63\.config
+2026-12-25T06:43:42.6782736Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T06:43:42.6963481Z Removing credentials config '/home/runner/work/_temp/git-credentials-84659355-9134-4dff-92de-07ca0d925f63.config'
+2026-12-25T06:43:42.7089815Z Cleaning up orphan processes

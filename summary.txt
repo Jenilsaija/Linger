@@ -1,0 +1,13 @@
+success	postgres	2026-12-25T06:42:25Z 2026-12-25T06:43:11Z	
+success	test	2026-12-25T06:42:41Z 2026-12-25T06:43:45Z	
+success	server	2026-12-25T06:43:48Z 2026-12-25T06:44:53Z	
+success	journey	2026-12-25T06:43:48Z 2026-12-25T06:45:10Z	
+success	desktop (macOS, macos-latest)	2026-12-25T06:43:49Z 2026-12-25T06:48:50Z	
+success	docker	2026-12-25T06:43:48Z 2026-12-25T06:44:33Z	
+cancelled	ios	2026-12-25T06:43:45Z 2026-12-25T06:58:47Z	
+success	desktop (Windows, windows-latest)	2026-12-25T06:43:48Z 2026-12-25T06:50:14Z	
+success	desktop (Linux-arm64, ubuntu-22.04-arm)	2026-12-25T06:43:51Z 2026-12-25T06:50:09Z	
+success	desktop (Linux-x64, ubuntu-22.04)	2026-12-25T06:43:53Z 2026-12-25T06:51:56Z	
+success	android	2026-12-25T06:43:52Z 2026-12-25T06:46:45Z	
+in_progress	report	2026-12-25T06:58:53Z null	
+skipped	release	2026-12-25T06:58:47Z 2026-12-25T06:58:47Z	

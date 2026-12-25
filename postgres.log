@@ -1,0 +1,1500 @@
+2026-12-25T06:42:49.7457584Z #     'drop cascades to table a_826590eb4a67.recovery_codes\\n' +
+2026-12-25T06:42:49.7458064Z #     'drop cascades to table a_826590eb4a67.orgs\\n' +
+2026-12-25T06:42:49.7458535Z #     'drop cascades to table a_826590eb4a67.org_members\\n' +
+2026-12-25T06:42:49.7459039Z #     'drop cascades to table a_826590eb4a67.org_invites\\n' +
+2026-12-25T06:42:49.7459548Z #     'drop cascades to table a_826590eb4a67.push_tokens\\n' +
+2026-12-25T06:42:49.7460052Z #     'drop cascades to table a_826590eb4a67.schema_steps\\n' +
+2026-12-25T06:42:49.7460559Z #     'drop cascades to table a_826590eb4a67.app_errors\\n' +
+2026-12-25T06:42:49.7461059Z #     'drop cascades to table a_826590eb4a67.status_days\\n' +
+2026-12-25T06:42:49.7461830Z #     'drop cascades to table a_826590eb4a67.incidents\\n' +
+2026-12-25T06:42:49.7462370Z #     'drop cascades to table a_826590eb4a67.passkey_sessions\\n' +
+2026-12-25T06:42:49.7462895Z #     'drop cascades to table a_826590eb4a67.usage_days\\n' +
+2026-12-25T06:42:49.7463386Z #     'drop cascades to table a_826590eb4a67.rdp_days',
+2026-12-25T06:42:49.7463794Z #   file: 'dependency.c',
+2026-12-25T06:42:49.7464125Z #   line: '1221',
+2026-12-25T06:42:49.7464483Z #   routine: 'reportDependentObjects'
+2026-12-25T06:42:49.7464829Z # }
+2026-12-25T06:42:49.8056090Z # Subtest: phone: passkey sign-in in the browser gives the app a token once, only to the app that asked
+2026-12-25T06:42:49.8056738Z ok 5 - phone: passkey sign-in in the browser gives the app a token once, only to the app that asked
+2026-12-25T06:42:49.8056978Z   ---
+2026-12-25T06:42:49.8057105Z   duration_ms: 217.99454
+2026-12-25T06:42:49.8057237Z   type: 'test'
+2026-12-25T06:42:49.8057343Z   ...
+2026-12-25T06:42:49.9947313Z # Linger /admin/setup one-time setup code: _aT-LAuQbUTFH1sGEg0uehLfc15-upGK
+2026-12-25T06:42:50.0156767Z # {
+2026-12-25T06:42:50.0157524Z #   severity_local: 'NOTICE',
+2026-12-25T06:42:50.0157956Z #   severity: 'NOTICE',
+2026-12-25T06:42:50.0158637Z #   code: '00000',
+2026-12-25T06:42:50.0159033Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:42:50.0159907Z #   detail: 'drop cascades to table a_bb8b3cf23d1f.users\\n' +
+2026-12-25T06:42:50.0160638Z #     'drop cascades to table a_bb8b3cf23d1f.invites\\n' +
+2026-12-25T06:42:50.0161180Z #     'drop cascades to table a_bb8b3cf23d1f.sessions\\n' +
+2026-12-25T06:42:50.0161953Z #     'drop cascades to table a_bb8b3cf23d1f.audit\\n' +
+2026-12-25T06:42:50.0162538Z #     'drop cascades to table a_bb8b3cf23d1f.login_fail\\n' +
+2026-12-25T06:42:50.0163191Z #     'drop cascades to table a_bb8b3cf23d1f.ssh_profiles\\n' +
+2026-12-25T06:42:50.0164024Z #     'drop cascades to table a_bb8b3cf23d1f.connectors\\n' +
+2026-12-25T06:42:50.0164683Z #     'drop cascades to table a_bb8b3cf23d1f.passkeys\\n' +
+2026-12-25T06:42:50.0165207Z #     'drop cascades to table a_bb8b3cf23d1f.challenges\\n' +
+2026-12-25T06:42:50.0165709Z #     'drop cascades to table a_bb8b3cf23d1f.snippets\\n' +
+2026-12-25T06:42:50.0166652Z #     'drop cascades to table a_bb8b3cf23d1f.inquiries\\n' +
+2026-12-25T06:42:50.0167345Z #     'drop cascades to table a_bb8b3cf23d1f.shares\\n' +
+2026-12-25T06:42:50.0167861Z #     'drop cascades to table a_bb8b3cf23d1f.admin_setup\\n' +
+2026-12-25T06:42:50.0168636Z #     'drop cascades to table a_bb8b3cf23d1f.app_devices\\n' +
+2026-12-25T06:42:50.0169156Z #     'drop cascades to table a_bb8b3cf23d1f.recovery_codes\\n' +
+2026-12-25T06:42:50.0169592Z #     'drop cascades to table a_bb8b3cf23d1f.orgs\\n' +
+2026-12-25T06:42:50.0169926Z #     'drop cascades to table a_bb8b3cf23d1f.org_members\\n' +
+2026-12-25T06:42:50.0170314Z #     'drop cascades to table a_bb8b3cf23d1f.org_invites\\n' +
+2026-12-25T06:42:50.0171134Z #     'drop cascades to table a_bb8b3cf23d1f.push_tokens\\n' +
+2026-12-25T06:42:50.0171769Z #     'drop cascades to table a_bb8b3cf23d1f.schema_steps\\n' +
+2026-12-25T06:42:50.0172296Z #     'drop cascades to table a_bb8b3cf23d1f.app_errors\\n' +
+2026-12-25T06:42:50.0172811Z #     'drop cascades to table a_bb8b3cf23d1f.status_days\\n' +
+2026-12-25T06:42:50.0173326Z #     'drop cascades to table a_bb8b3cf23d1f.incidents\\n' +
+2026-12-25T06:42:50.0173854Z #     'drop cascades to table a_bb8b3cf23d1f.passkey_sessions\\n' +
+2026-12-25T06:42:50.0174384Z #     'drop cascades to table a_bb8b3cf23d1f.usage_days\\n' +
+2026-12-25T06:42:50.0174880Z #     'drop cascades to table a_bb8b3cf23d1f.rdp_days',
+2026-12-25T06:42:50.0175276Z #   file: 'dependency.c',
+2026-12-25T06:42:50.0175615Z #   line: '1221',
+2026-12-25T06:42:50.0176120Z #   routine: 'reportDependentObjects'
+2026-12-25T06:42:50.0176479Z # }
+2026-12-25T06:42:50.0396829Z # Subtest: master key: old secrets stay readable during the change, then everything uses the new key
+2026-12-25T06:42:50.0397976Z ok 6 - master key: old secrets stay readable during the change, then everything uses the new key
+2026-12-25T06:42:50.0398342Z   ---
+2026-12-25T06:42:50.0398491Z   duration_ms: 234.330569
+2026-12-25T06:42:50.0398623Z   type: 'test'
+2026-12-25T06:42:50.0398742Z   ...
+2026-12-25T06:42:50.1397177Z # Linger /admin/setup one-time setup code: 5wrqzjMM2DSQruJr9V0g1MyXCyDm7V1G
+2026-12-25T06:42:50.1648220Z # {
+2026-12-25T06:42:50.1650857Z #   severity_local: 'NOTICE',
+2026-12-25T06:42:50.1651364Z #   severity: 'NOTICE',
+2026-12-25T06:42:50.1660762Z #   code: '00000',
+2026-12-25T06:42:50.1661270Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:42:50.1661956Z #   detail: 'drop cascades to table a_6df6cf9f9ab8.users\\n' +
+2026-12-25T06:42:50.1662487Z #     'drop cascades to table a_6df6cf9f9ab8.invites\\n' +
+2026-12-25T06:42:50.1663001Z #     'drop cascades to table a_6df6cf9f9ab8.sessions\\n' +
+2026-12-25T06:42:50.1663510Z #     'drop cascades to table a_6df6cf9f9ab8.audit\\n' +
+2026-12-25T06:42:50.1664026Z #     'drop cascades to table a_6df6cf9f9ab8.login_fail\\n' +
+2026-12-25T06:42:50.1664631Z #     'drop cascades to table a_6df6cf9f9ab8.ssh_profiles\\n' +
+2026-12-25T06:42:50.1665165Z #     'drop cascades to table a_6df6cf9f9ab8.connectors\\n' +
+2026-12-25T06:42:50.1666278Z #     'drop cascades to table a_6df6cf9f9ab8.passkeys\\n' +
+2026-12-25T06:42:50.1667180Z #     'drop cascades to table a_6df6cf9f9ab8.challenges\\n' +
+2026-12-25T06:42:50.1667771Z #     'drop cascades to table a_6df6cf9f9ab8.snippets\\n' +
+2026-12-25T06:42:50.1669675Z #     'drop cascades to table a_6df6cf9f9ab8.inquiries\\n' +
+2026-12-25T06:42:50.1670351Z #     'drop cascades to table a_6df6cf9f9ab8.shares\\n' +
+2026-12-25T06:42:50.1670874Z #     'drop cascades to table a_6df6cf9f9ab8.admin_setup\\n' +
+2026-12-25T06:42:50.1671482Z #     'drop cascades to table a_6df6cf9f9ab8.app_devices\\n' +
+2026-12-25T06:42:50.1672026Z #     'drop cascades to table a_6df6cf9f9ab8.recovery_codes\\n' +
+2026-12-25T06:42:50.1672539Z #     'drop cascades to table a_6df6cf9f9ab8.orgs\\n' +
+2026-12-25T06:42:50.1673058Z #     'drop cascades to table a_6df6cf9f9ab8.org_members\\n' +
+2026-12-25T06:42:50.1673584Z #     'drop cascades to table a_6df6cf9f9ab8.org_invites\\n' +
+2026-12-25T06:42:50.1674143Z #     'drop cascades to table a_6df6cf9f9ab8.push_tokens\\n' +
+2026-12-25T06:42:50.1674674Z #     'drop cascades to table a_6df6cf9f9ab8.schema_steps\\n' +
+2026-12-25T06:42:50.1675197Z #     'drop cascades to table a_6df6cf9f9ab8.app_errors\\n' +
+2026-12-25T06:42:50.1675715Z #     'drop cascades to table a_6df6cf9f9ab8.status_days\\n' +
+2026-12-25T06:42:50.1676332Z #     'drop cascades to table a_6df6cf9f9ab8.incidents\\n' +
+2026-12-25T06:42:50.1676879Z #     'drop cascades to table a_6df6cf9f9ab8.passkey_sessions\\n' +
+2026-12-25T06:42:50.1677422Z #     'drop cascades to table a_6df6cf9f9ab8.usage_days\\n' +
+2026-12-25T06:42:50.1677925Z #     'drop cascades to table a_6df6cf9f9ab8.rdp_days',
+2026-12-25T06:42:50.1678351Z #   file: 'dependency.c',
+2026-12-25T06:42:50.1678691Z #   line: '1221',
+2026-12-25T06:42:50.1679066Z #   routine: 'reportDependentObjects'
+2026-12-25T06:42:50.1679434Z # }
+2026-12-25T06:42:50.2016029Z # Subtest: usage: weeks, coming back, second device and paying accounts
+2026-12-25T06:42:50.2016985Z ok 7 - usage: weeks, coming back, second device and paying accounts
+2026-12-25T06:42:50.2017427Z   ---
+2026-12-25T06:42:50.2017695Z   duration_ms: 161.25429
+2026-12-25T06:42:50.2017932Z   type: 'test'
+2026-12-25T06:42:50.2018147Z   ...
+2026-12-25T06:42:50.7778937Z # Linger /admin/setup one-time setup code: m2dQvsy9GbA52nfLZxx9Qu3zeAQQYY5n
+2026-12-25T06:42:50.8386267Z # {
+2026-12-25T06:42:50.8386574Z #   severity_local: 'NOTICE',
+2026-12-25T06:42:50.8387094Z #   severity: 'NOTICE',
+2026-12-25T06:42:50.8387474Z #   code: '00000',
+2026-12-25T06:42:50.8387953Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:42:50.8388453Z #   detail: 'drop cascades to table a_319900b1c650.users\\n' +
+2026-12-25T06:42:50.8388958Z #     'drop cascades to table a_319900b1c650.invites\\n' +
+2026-12-25T06:42:50.8389923Z #     'drop cascades to table a_319900b1c650.sessions\\n' +
+2026-12-25T06:42:50.8390427Z #     'drop cascades to table a_319900b1c650.audit\\n' +
+2026-12-25T06:42:50.8390881Z #     'drop cascades to table a_319900b1c650.login_fail\\n' +
+2026-12-25T06:42:50.8391404Z #     'drop cascades to table a_319900b1c650.ssh_profiles\\n' +
+2026-12-25T06:42:50.8391870Z #     'drop cascades to table a_319900b1c650.connectors\\n' +
+2026-12-25T06:42:50.8392364Z #     'drop cascades to table a_319900b1c650.passkeys\\n' +
+2026-12-25T06:42:50.8392819Z #     'drop cascades to table a_319900b1c650.challenges\\n' +
+2026-12-25T06:42:50.8393312Z #     'drop cascades to table a_319900b1c650.snippets\\n' +
+2026-12-25T06:42:50.8393868Z #     'drop cascades to table a_319900b1c650.inquiries\\n' +
+2026-12-25T06:42:50.8394240Z #     'drop cascades to table a_319900b1c650.shares\\n' +
+2026-12-25T06:42:50.8394596Z #     'drop cascades to table a_319900b1c650.admin_setup\\n' +
+2026-12-25T06:42:50.8394946Z #     'drop cascades to table a_319900b1c650.app_devices\\n' +
+2026-12-25T06:42:50.8395329Z #     'drop cascades to table a_319900b1c650.recovery_codes\\n' +
+2026-12-25T06:42:50.8395662Z #     'drop cascades to table a_319900b1c650.orgs\\n' +
+2026-12-25T06:42:50.8396395Z #     'drop cascades to table a_319900b1c650.org_members\\n' +
+2026-12-25T06:42:50.8396744Z #     'drop cascades to table a_319900b1c650.org_invites\\n' +
+2026-12-25T06:42:50.8397098Z #     'drop cascades to table a_319900b1c650.push_tokens\\n' +
+2026-12-25T06:42:50.8397454Z #     'drop cascades to table a_319900b1c650.schema_steps\\n' +
+2026-12-25T06:42:50.8397812Z #     'drop cascades to table a_319900b1c650.app_errors\\n' +
+2026-12-25T06:42:50.8398156Z #     'drop cascades to table a_319900b1c650.status_days\\n' +
+2026-12-25T06:42:50.8398508Z #     'drop cascades to table a_319900b1c650.incidents\\n' +
+2026-12-25T06:42:50.8398872Z #     'drop cascades to table a_319900b1c650.passkey_sessions\\n' +
+2026-12-25T06:42:50.8399237Z #     'drop cascades to table a_319900b1c650.usage_days\\n' +
+2026-12-25T06:42:50.8399571Z #     'drop cascades to table a_319900b1c650.rdp_days',
+2026-12-25T06:42:50.8399834Z #   file: 'dependency.c',
+2026-12-25T06:42:50.8400037Z #   line: '1221',
+2026-12-25T06:42:50.8400274Z #   routine: 'reportDependentObjects'
+2026-12-25T06:42:50.8400496Z # }
+2026-12-25T06:42:50.8748679Z # Subtest: RDP traffic: added up by day, limits only when set
+2026-12-25T06:42:50.8749198Z ok 8 - RDP traffic: added up by day, limits only when set
+2026-12-25T06:42:50.8749467Z   ---
+2026-12-25T06:42:50.8749658Z   duration_ms: 673.939153
+2026-12-25T06:42:50.8749857Z   type: 'test'
+2026-12-25T06:42:50.8750022Z   ...
+2026-12-25T06:43:03.8069215Z # Subtest: request signing gives the result in the Amazon S3 documentation
+2026-12-25T06:43:03.8069767Z ok 9 - request signing gives the result in the Amazon S3 documentation
+2026-12-25T06:43:03.8070052Z   ---
+2026-12-25T06:43:03.8070219Z   duration_ms: 1.260637
+2026-12-25T06:43:03.8070410Z   type: 'test'
+2026-12-25T06:43:03.8070581Z   ...
+2026-12-25T06:43:03.8071387Z # Subtest: backup: encrypted copy leaves the server, comes back whole, and tampering is refused
+2026-12-25T06:43:03.8072066Z ok 10 - backup: encrypted copy leaves the server, comes back whole, and tampering is refused
+2026-12-25T06:43:03.8072415Z   ---
+2026-12-25T06:43:03.8072576Z   duration_ms: 15727.955008
+2026-12-25T06:43:03.8072765Z   type: 'test'
+2026-12-25T06:43:03.8072926Z   ...
+2026-12-25T06:43:03.8142501Z # Subtest: only admins can browse and search the full submission history
+2026-12-25T06:43:03.8142868Z ok 11 - only admins can browse and search the full submission history
+2026-12-25T06:43:03.8143050Z   ---
+2026-12-25T06:43:03.8143158Z   duration_ms: 118.093793
+2026-12-25T06:43:03.8143282Z   type: 'test'
+2026-12-25T06:43:03.8143386Z   ...
+2026-12-25T06:43:03.8143670Z # Linger /admin/setup one-time setup code: _0X9qEk1hrsx2kx_10nz7Cvt3e7jIgdM
+2026-12-25T06:43:03.8143988Z # Subtest: SQLite signup, sessions and rollback
+2026-12-25T06:43:03.8144374Z ok 12 - SQLite signup, sessions and rollback
+2026-12-25T06:43:03.8144951Z   ---
+2026-12-25T06:43:03.8145111Z   duration_ms: 110.67966
+2026-12-25T06:43:03.8145296Z   type: 'test'
+2026-12-25T06:43:03.8145411Z   ...
+2026-12-25T06:43:03.8183283Z # Linger /admin/setup one-time setup code: ojyDiz5qrOasF4Gb2JTRRDK-tK2V5Vsy
+2026-12-25T06:43:03.8184551Z # Subtest: PostgreSQL signup, sessions and rollback
+2026-12-25T06:43:03.8184826Z ok 13 - PostgreSQL signup, sessions and rollback
+2026-12-25T06:43:03.8185063Z   ---
+2026-12-25T06:43:03.8185237Z   duration_ms: 151.718971
+2026-12-25T06:43:03.8185430Z   type: 'test'
+2026-12-25T06:43:03.8185592Z   ...
+2026-12-25T06:43:03.8185851Z # note: this database was used by a newer version of Linger
+2026-12-25T06:43:03.8186655Z # Subtest: database steps: applied once, all or nothing, and safe when two start together
+2026-12-25T06:43:03.8187258Z ok 14 - database steps: applied once, all or nothing, and safe when two start together
+2026-12-25T06:43:03.8187634Z   ---
+2026-12-25T06:43:03.8187805Z   duration_ms: 13.588289
+2026-12-25T06:43:03.8188008Z   type: 'test'
+2026-12-25T06:43:03.8188165Z   ...
+2026-12-25T06:43:03.8188500Z # Linger /admin/setup one-time setup code: 33bkibyvowA8pKIg9BYEafUuJ79_vuWQ
+2026-12-25T06:43:03.8189358Z # GET /boom no row for jane@example.com token abcdefghijklmnopqrstuvwxyz0123456789 at 10.1.2.3
+2026-12-25T06:43:03.8196961Z # GET /boom no row for jane@example.com token abcdefghijklmnopqrstuvwxyz0123456789 at 10.1.2.3
+2026-12-25T06:43:03.8197564Z # GET /boom no row for jane@example.com token abcdefghijklmnopqrstuvwxyz0123456789 at 10.1.2.3
+2026-12-25T06:43:03.8198017Z # {
+2026-12-25T06:43:03.8198313Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:03.8198645Z #   severity: 'NOTICE',
+2026-12-25T06:43:03.8198948Z #   code: '00000',
+2026-12-25T06:43:03.8199318Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:03.8199796Z #   detail: 'drop cascades to table o_b43fadc46d6e.users\\n' +
+2026-12-25T06:43:03.8200280Z #     'drop cascades to table o_b43fadc46d6e.invites\\n' +
+2026-12-25T06:43:03.8200750Z #     'drop cascades to table o_b43fadc46d6e.sessions\\n' +
+2026-12-25T06:43:03.8201201Z #     'drop cascades to table o_b43fadc46d6e.audit\\n' +
+2026-12-25T06:43:03.8201673Z #     'drop cascades to table o_b43fadc46d6e.login_fail\\n' +
+2026-12-25T06:43:03.8202149Z #     'drop cascades to table o_b43fadc46d6e.ssh_profiles\\n' +
+2026-12-25T06:43:03.8202625Z #     'drop cascades to table o_b43fadc46d6e.connectors\\n' +
+2026-12-25T06:43:03.8203109Z #     'drop cascades to table o_b43fadc46d6e.passkeys\\n' +
+2026-12-25T06:43:03.8203577Z #     'drop cascades to table o_b43fadc46d6e.challenges\\n' +
+2026-12-25T06:43:03.8204048Z #     'drop cascades to table o_b43fadc46d6e.snippets\\n' +
+2026-12-25T06:43:03.8204517Z #     'drop cascades to table o_b43fadc46d6e.inquiries\\n' +
+2026-12-25T06:43:03.8204978Z #     'drop cascades to table o_b43fadc46d6e.shares\\n' +
+2026-12-25T06:43:03.8205490Z #     'drop cascades to table o_b43fadc46d6e.admin_setup\\n' +
+2026-12-25T06:43:03.8206199Z #     'drop cascades to table o_b43fadc46d6e.app_devices\\n' +
+2026-12-25T06:43:03.8206720Z #     'drop cascades to table o_b43fadc46d6e.recovery_codes\\n' +
+2026-12-25T06:43:03.8207171Z #     'drop cascades to table o_b43fadc46d6e.orgs\\n' +
+2026-12-25T06:43:03.8207628Z #     'drop cascades to table o_b43fadc46d6e.org_members\\n' +
+2026-12-25T06:43:03.8208097Z #     'drop cascades to table o_b43fadc46d6e.org_invites\\n' +
+2026-12-25T06:43:03.8208568Z #     'drop cascades to table o_b43fadc46d6e.push_tokens\\n' +
+2026-12-25T06:43:03.8209048Z #     'drop cascades to table o_b43fadc46d6e.schema_steps\\n' +
+2026-12-25T06:43:03.8209528Z #     'drop cascades to table o_b43fadc46d6e.app_errors\\n' +
+2026-12-25T06:43:03.8210012Z #     'drop cascades to table o_b43fadc46d6e.status_days\\n' +
+2026-12-25T06:43:03.8210503Z #     'drop cascades to table o_b43fadc46d6e.incidents\\n' +
+2026-12-25T06:43:03.8211285Z #     'drop cascades to table o_b43fadc46d6e.passkey_sessions\\n' +
+2026-12-25T06:43:03.8211829Z #     'drop cascades to table o_b43fadc46d6e.usage_days\\n' +
+2026-12-25T06:43:03.8212533Z #     'drop cascades to table o_b43fadc46d6e.rdp_days',
+2026-12-25T06:43:03.8212948Z #   file: 'dependency.c',
+2026-12-25T06:43:03.8213282Z #   line: '1221',
+2026-12-25T06:43:03.8213627Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:03.8213963Z # }
+2026-12-25T06:43:03.8214469Z # Subtest: errors: grouped, cleaned of personal details, hidden from visitors, emailed once
+2026-12-25T06:43:03.8215157Z ok 15 - errors: grouped, cleaned of personal details, hidden from visitors, emailed once
+2026-12-25T06:43:03.8215624Z   ---
+2026-12-25T06:43:03.8216058Z   duration_ms: 479.466719
+2026-12-25T06:43:03.8216382Z   type: 'test'
+2026-12-25T06:43:03.8216668Z   ...
+2026-12-25T06:43:03.8217123Z # Linger /admin/setup one-time setup code: 8wrV9mdoowv5-bcgzrwi1Id7PvTs2W8b
+2026-12-25T06:43:03.8217723Z # ALERT The session host is not running, so terminals cannot be opened.
+2026-12-25T06:43:03.8218163Z # alert over: terminals
+2026-12-25T06:43:03.8218570Z # ALERT The last backup is from 2026-03-01.
+2026-12-25T06:43:03.8218987Z # {
+2026-12-25T06:43:03.8219142Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:03.8219303Z #   severity: 'NOTICE',
+2026-12-25T06:43:03.8219689Z #   code: '00000',
+2026-12-25T06:43:03.8219860Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:03.8220094Z #   detail: 'drop cascades to table o_63f218e817c4.users\\n' +
+2026-12-25T06:43:03.8220327Z #     'drop cascades to table o_63f218e817c4.invites\\n' +
+2026-12-25T06:43:03.8220552Z #     'drop cascades to table o_63f218e817c4.sessions\\n' +
+2026-12-25T06:43:03.8220770Z #     'drop cascades to table o_63f218e817c4.audit\\n' +
+2026-12-25T06:43:03.8220991Z #     'drop cascades to table o_63f218e817c4.login_fail\\n' +
+2026-12-25T06:43:03.8221247Z #     'drop cascades to table o_63f218e817c4.ssh_profiles\\n' +
+2026-12-25T06:43:03.8221479Z #     'drop cascades to table o_63f218e817c4.connectors\\n' +
+2026-12-25T06:43:03.8221707Z #     'drop cascades to table o_63f218e817c4.passkeys\\n' +
+2026-12-25T06:43:03.8221931Z #     'drop cascades to table o_63f218e817c4.challenges\\n' +
+2026-12-25T06:43:03.8222152Z #     'drop cascades to table o_63f218e817c4.snippets\\n' +
+2026-12-25T06:43:03.8222376Z #     'drop cascades to table o_63f218e817c4.inquiries\\n' +
+2026-12-25T06:43:03.8222592Z #     'drop cascades to table o_63f218e817c4.shares\\n' +
+2026-12-25T06:43:03.8222817Z #     'drop cascades to table o_63f218e817c4.admin_setup\\n' +
+2026-12-25T06:43:03.8223062Z #     'drop cascades to table o_63f218e817c4.app_devices\\n' +
+2026-12-25T06:43:03.8223295Z #     'drop cascades to table o_63f218e817c4.recovery_codes\\n' +
+2026-12-25T06:43:03.8223515Z #     'drop cascades to table o_63f218e817c4.orgs\\n' +
+2026-12-25T06:43:03.8223731Z #     'drop cascades to table o_63f218e817c4.org_members\\n' +
+2026-12-25T06:43:03.8223955Z #     'drop cascades to table o_63f218e817c4.org_invites\\n' +
+2026-12-25T06:43:03.8224175Z #     'drop cascades to table o_63f218e817c4.push_tokens\\n' +
+2026-12-25T06:43:03.8224406Z #     'drop cascades to table o_63f218e817c4.schema_steps\\n' +
+2026-12-25T06:43:03.8224631Z #     'drop cascades to table o_63f218e817c4.app_errors\\n' +
+2026-12-25T06:43:03.8224857Z #     'drop cascades to table o_63f218e817c4.status_days\\n' +
+2026-12-25T06:43:03.8225080Z #     'drop cascades to table o_63f218e817c4.incidents\\n' +
+2026-12-25T06:43:03.8225315Z #     'drop cascades to table o_63f218e817c4.passkey_sessions\\n' +
+2026-12-25T06:43:03.8225551Z #     'drop cascades to table o_63f218e817c4.usage_days\\n' +
+2026-12-25T06:43:03.8225763Z #     'drop cascades to table o_63f218e817c4.rdp_days',
+2026-12-25T06:43:03.8226115Z #   file: 'dependency.c',
+2026-12-25T06:43:03.8226247Z #   line: '1221',
+2026-12-25T06:43:03.8226399Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:03.8226541Z # }
+2026-12-25T06:43:03.8226780Z # Subtest: status: uptime counts lost minutes, alerts come once and end, incidents are public
+2026-12-25T06:43:03.8227137Z ok 16 - status: uptime counts lost minutes, alerts come once and end, incidents are public
+2026-12-25T06:43:03.8227526Z   ---
+2026-12-25T06:43:03.8227644Z   duration_ms: 1587.563597
+2026-12-25T06:43:03.8227771Z   type: 'test'
+2026-12-25T06:43:03.8227884Z   ...
+2026-12-25T06:43:03.8228116Z # Linger /admin/setup one-time setup code: lJMBrhyHnmktt6vOHuIUj1B8PWBGls82
+2026-12-25T06:43:03.8228321Z # {
+2026-12-25T06:43:03.8228436Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:03.8228595Z #   severity: 'NOTICE',
+2026-12-25T06:43:03.8228716Z #   code: '00000',
+2026-12-25T06:43:03.8228873Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:03.8229095Z #   detail: 'drop cascades to table o_d9d5c54a5e58.users\\n' +
+2026-12-25T06:43:03.8229327Z #     'drop cascades to table o_d9d5c54a5e58.invites\\n' +
+2026-12-25T06:43:03.8229547Z #     'drop cascades to table o_d9d5c54a5e58.sessions\\n' +
+2026-12-25T06:43:03.8229762Z #     'drop cascades to table o_d9d5c54a5e58.audit\\n' +
+2026-12-25T06:43:03.8229980Z #     'drop cascades to table o_d9d5c54a5e58.login_fail\\n' +
+2026-12-25T06:43:03.8230212Z #     'drop cascades to table o_d9d5c54a5e58.ssh_profiles\\n' +
+2026-12-25T06:43:03.8230441Z #     'drop cascades to table o_d9d5c54a5e58.connectors\\n' +
+2026-12-25T06:43:03.8230744Z #     'drop cascades to table o_d9d5c54a5e58.passkeys\\n' +
+2026-12-25T06:43:03.8230964Z #     'drop cascades to table o_d9d5c54a5e58.challenges\\n' +
+2026-12-25T06:43:03.8231182Z #     'drop cascades to table o_d9d5c54a5e58.snippets\\n' +
+2026-12-25T06:43:03.8231400Z #     'drop cascades to table o_d9d5c54a5e58.inquiries\\n' +
+2026-12-25T06:43:03.8231615Z #     'drop cascades to table o_d9d5c54a5e58.shares\\n' +
+2026-12-25T06:43:03.8231836Z #     'drop cascades to table o_d9d5c54a5e58.admin_setup\\n' +
+2026-12-25T06:43:03.8232061Z #     'drop cascades to table o_d9d5c54a5e58.app_devices\\n' +
+2026-12-25T06:43:03.8232293Z #     'drop cascades to table o_d9d5c54a5e58.recovery_codes\\n' +
+2026-12-25T06:43:03.8232511Z #     'drop cascades to table o_d9d5c54a5e58.orgs\\n' +
+2026-12-25T06:43:03.8232730Z #     'drop cascades to table o_d9d5c54a5e58.org_members\\n' +
+2026-12-25T06:43:03.8232953Z #     'drop cascades to table o_d9d5c54a5e58.org_invites\\n' +
+2026-12-25T06:43:03.8233179Z #     'drop cascades to table o_d9d5c54a5e58.push_tokens\\n' +
+2026-12-25T06:43:03.8233411Z #     'drop cascades to table o_d9d5c54a5e58.schema_steps\\n' +
+2026-12-25T06:43:03.8233637Z #     'drop cascades to table o_d9d5c54a5e58.app_errors\\n' +
+2026-12-25T06:43:03.8233860Z #     'drop cascades to table o_d9d5c54a5e58.status_days\\n' +
+2026-12-25T06:43:03.8234081Z #     'drop cascades to table o_d9d5c54a5e58.incidents\\n' +
+2026-12-25T06:43:03.8234321Z #     'drop cascades to table o_d9d5c54a5e58.passkey_sessions\\n' +
+2026-12-25T06:43:03.8234556Z #     'drop cascades to table o_d9d5c54a5e58.usage_days\\n' +
+2026-12-25T06:43:03.8234770Z #     'drop cascades to table o_d9d5c54a5e58.rdp_days',
+2026-12-25T06:43:03.8234938Z #   file: 'dependency.c',
+2026-12-25T06:43:03.8235068Z #   line: '1221',
+2026-12-25T06:43:03.8235210Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:03.8235353Z # }
+2026-12-25T06:43:03.8235554Z # Subtest: limits: a full server refuses new accounts and sessions, politely
+2026-12-25T06:43:03.8235842Z ok 17 - limits: a full server refuses new accounts and sessions, politely
+2026-12-25T06:43:03.8236194Z   ---
+2026-12-25T06:43:03.8236302Z   duration_ms: 151.015652
+2026-12-25T06:43:03.8236425Z   type: 'test'
+2026-12-25T06:43:03.8236533Z   ...
+2026-12-25T06:43:03.8236715Z # Subtest: only one admin can complete setup, even across restarts
+2026-12-25T06:43:03.8236966Z ok 18 - only one admin can complete setup, even across restarts
+2026-12-25T06:43:03.8237133Z   ---
+2026-12-25T06:43:03.8237237Z   duration_ms: 535.726298
+2026-12-25T06:43:03.8237357Z   type: 'test'
+2026-12-25T06:43:03.8237464Z   ...
+2026-12-25T06:43:03.8237606Z # Subtest: existing disabled admin blocks setup
+2026-12-25T06:43:03.8237800Z ok 19 - existing disabled admin blocks setup
+2026-12-25T06:43:03.8237944Z   ---
+2026-12-25T06:43:03.8238046Z   duration_ms: 20.247245
+2026-12-25T06:43:03.8238264Z   type: 'test'
+2026-12-25T06:43:03.8238374Z   ...
+2026-12-25T06:43:07.9569305Z # Linger /admin/setup one-time setup code: D8u6y7_kg7dD9El678E3inT2JPrXdFn9
+2026-12-25T06:43:07.9569747Z # {
+2026-12-25T06:43:07.9569946Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:07.9570173Z #   severity: 'NOTICE',
+2026-12-25T06:43:07.9570370Z #   code: '00000',
+2026-12-25T06:43:07.9570672Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:07.9571058Z #   detail: 'drop cascades to table t_bc9bbc2bd379.users\\n' +
+2026-12-25T06:43:07.9571658Z #     'drop cascades to table t_bc9bbc2bd379.invites\\n' +
+2026-12-25T06:43:07.9572052Z #     'drop cascades to table t_bc9bbc2bd379.sessions\\n' +
+2026-12-25T06:43:07.9574962Z #     'drop cascades to table t_bc9bbc2bd379.audit\\n' +
+2026-12-25T06:43:07.9575344Z #     'drop cascades to table t_bc9bbc2bd379.login_fail\\n' +
+2026-12-25T06:43:07.9575740Z #     'drop cascades to table t_bc9bbc2bd379.ssh_profiles\\n' +
+2026-12-25T06:43:07.9576265Z #     'drop cascades to table t_bc9bbc2bd379.connectors\\n' +
+2026-12-25T06:43:07.9576645Z #     'drop cascades to table t_bc9bbc2bd379.passkeys\\n' +
+2026-12-25T06:43:07.9577467Z #     'drop cascades to table t_bc9bbc2bd379.challenges\\n' +
+2026-12-25T06:43:07.9577849Z #     'drop cascades to table t_bc9bbc2bd379.snippets\\n' +
+2026-12-25T06:43:07.9578224Z #     'drop cascades to table t_bc9bbc2bd379.inquiries\\n' +
+2026-12-25T06:43:07.9578590Z #     'drop cascades to table t_bc9bbc2bd379.shares\\n' +
+2026-12-25T06:43:07.9578970Z #     'drop cascades to table t_bc9bbc2bd379.admin_setup\\n' +
+2026-12-25T06:43:07.9579356Z #     'drop cascades to table t_bc9bbc2bd379.app_devices\\n' +
+2026-12-25T06:43:07.9579757Z #     'drop cascades to table t_bc9bbc2bd379.recovery_codes\\n' +
+2026-12-25T06:43:07.9580132Z #     'drop cascades to table t_bc9bbc2bd379.orgs\\n' +
+2026-12-25T06:43:07.9580498Z #     'drop cascades to table t_bc9bbc2bd379.org_members\\n' +
+2026-12-25T06:43:07.9580884Z #     'drop cascades to table t_bc9bbc2bd379.org_invites\\n' +
+2026-12-25T06:43:07.9581259Z #     'drop cascades to table t_bc9bbc2bd379.push_tokens\\n' +
+2026-12-25T06:43:07.9581647Z #     'drop cascades to table t_bc9bbc2bd379.schema_steps\\n' +
+2026-12-25T06:43:07.9582042Z #     'drop cascades to table t_bc9bbc2bd379.app_errors\\n' +
+2026-12-25T06:43:07.9582425Z #     'drop cascades to table t_bc9bbc2bd379.status_days\\n' +
+2026-12-25T06:43:07.9586724Z #     'drop cascades to table t_bc9bbc2bd379.incidents\\n' +
+2026-12-25T06:43:07.9587245Z #     'drop cascades to table t_bc9bbc2bd379.passkey_sessions\\n' +
+2026-12-25T06:43:07.9587692Z #     'drop cascades to table t_bc9bbc2bd379.usage_days\\n' +
+2026-12-25T06:43:07.9588091Z #     'drop cascades to table t_bc9bbc2bd379.rdp_days',
+2026-12-25T06:43:07.9588414Z #   file: 'dependency.c',
+2026-12-25T06:43:07.9588656Z #   line: '1221',
+2026-12-25T06:43:07.9588921Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:07.9589182Z # }
+2026-12-25T06:43:07.9589577Z # Subtest: recovery codes: work once, only for their owner, and unlock sensitive changes
+2026-12-25T06:43:07.9590140Z ok 20 - recovery codes: work once, only for their owner, and unlock sensitive changes
+2026-12-25T06:43:07.9590533Z   ---
+2026-12-25T06:43:07.9590711Z   duration_ms: 259.013783
+2026-12-25T06:43:07.9590943Z   type: 'test'
+2026-12-25T06:43:07.9591115Z   ...
+2026-12-25T06:43:07.9591462Z # Linger /admin/setup one-time setup code: i_xuRa8MNsXAN2nNjtLeozBkKnqo1UkR
+2026-12-25T06:43:07.9591828Z # {
+2026-12-25T06:43:07.9592015Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:07.9592270Z #   severity: 'NOTICE',
+2026-12-25T06:43:07.9592516Z #   code: '00000',
+2026-12-25T06:43:07.9592830Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:07.9593257Z #   detail: 'drop cascades to table t_398d060ac8cc.users\\n' +
+2026-12-25T06:43:07.9593713Z #     'drop cascades to table t_398d060ac8cc.invites\\n' +
+2026-12-25T06:43:07.9594117Z #     'drop cascades to table t_398d060ac8cc.sessions\\n' +
+2026-12-25T06:43:07.9594743Z #     'drop cascades to table t_398d060ac8cc.audit\\n' +
+2026-12-25T06:43:07.9595170Z #     'drop cascades to table t_398d060ac8cc.login_fail\\n' +
+2026-12-25T06:43:07.9595602Z #     'drop cascades to table t_398d060ac8cc.ssh_profiles\\n' +
+2026-12-25T06:43:07.9596211Z #     'drop cascades to table t_398d060ac8cc.connectors\\n' +
+2026-12-25T06:43:07.9596985Z #     'drop cascades to table t_398d060ac8cc.passkeys\\n' +
+2026-12-25T06:43:07.9597535Z #     'drop cascades to table t_398d060ac8cc.challenges\\n' +
+2026-12-25T06:43:07.9597989Z #     'drop cascades to table t_398d060ac8cc.snippets\\n' +
+2026-12-25T06:43:07.9598400Z #     'drop cascades to table t_398d060ac8cc.inquiries\\n' +
+2026-12-25T06:43:07.9598779Z #     'drop cascades to table t_398d060ac8cc.shares\\n' +
+2026-12-25T06:43:07.9599167Z #     'drop cascades to table t_398d060ac8cc.admin_setup\\n' +
+2026-12-25T06:43:07.9599563Z #     'drop cascades to table t_398d060ac8cc.app_devices\\n' +
+2026-12-25T06:43:07.9599999Z #     'drop cascades to table t_398d060ac8cc.recovery_codes\\n' +
+2026-12-25T06:43:07.9600383Z #     'drop cascades to table t_398d060ac8cc.orgs\\n' +
+2026-12-25T06:43:07.9600767Z #     'drop cascades to table t_398d060ac8cc.org_members\\n' +
+2026-12-25T06:43:07.9601315Z #     'drop cascades to table t_398d060ac8cc.org_invites\\n' +
+2026-12-25T06:43:07.9601710Z #     'drop cascades to table t_398d060ac8cc.push_tokens\\n' +
+2026-12-25T06:43:07.9602202Z #     'drop cascades to table t_398d060ac8cc.schema_steps\\n' +
+2026-12-25T06:43:07.9602596Z #     'drop cascades to table t_398d060ac8cc.app_errors\\n' +
+2026-12-25T06:43:07.9602991Z #     'drop cascades to table t_398d060ac8cc.status_days\\n' +
+2026-12-25T06:43:07.9603386Z #     'drop cascades to table t_398d060ac8cc.incidents\\n' +
+2026-12-25T06:43:07.9603799Z #     'drop cascades to table t_398d060ac8cc.passkey_sessions\\n' +
+2026-12-25T06:43:07.9604210Z #     'drop cascades to table t_398d060ac8cc.usage_days\\n' +
+2026-12-25T06:43:07.9604580Z #     'drop cascades to table t_398d060ac8cc.rdp_days',
+2026-12-25T06:43:07.9604889Z #   file: 'dependency.c',
+2026-12-25T06:43:07.9605091Z #   line: '1221',
+2026-12-25T06:43:07.9605344Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:07.9605591Z # }
+2026-12-25T06:43:07.9606195Z # Subtest: a wrong password does not use up a recovery code
+2026-12-25T06:43:07.9606593Z ok 21 - a wrong password does not use up a recovery code
+2026-12-25T06:43:07.9606875Z   ---
+2026-12-25T06:43:07.9607043Z   duration_ms: 281.97244
+2026-12-25T06:43:07.9607256Z   type: 'test'
+2026-12-25T06:43:07.9607419Z   ...
+2026-12-25T06:43:07.9607783Z # Linger /admin/setup one-time setup code: jaGrFLLz373t9vf5VejCrIJfEnFjx3qM
+2026-12-25T06:43:07.9608126Z # {
+2026-12-25T06:43:07.9608305Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:07.9608519Z #   severity: 'NOTICE',
+2026-12-25T06:43:07.9608728Z #   code: '00000',
+2026-12-25T06:43:07.9608973Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:07.9609355Z #   detail: 'drop cascades to table t_ecab2a4d6c80.users\\n' +
+2026-12-25T06:43:07.9609769Z #     'drop cascades to table t_ecab2a4d6c80.invites\\n' +
+2026-12-25T06:43:07.9610171Z #     'drop cascades to table t_ecab2a4d6c80.sessions\\n' +
+2026-12-25T06:43:07.9610548Z #     'drop cascades to table t_ecab2a4d6c80.audit\\n' +
+2026-12-25T06:43:07.9610927Z #     'drop cascades to table t_ecab2a4d6c80.login_fail\\n' +
+2026-12-25T06:43:07.9611850Z #     'drop cascades to table t_ecab2a4d6c80.ssh_profiles\\n' +
+2026-12-25T06:43:07.9612264Z #     'drop cascades to table t_ecab2a4d6c80.connectors\\n' +
+2026-12-25T06:43:07.9612661Z #     'drop cascades to table t_ecab2a4d6c80.passkeys\\n' +
+2026-12-25T06:43:07.9613062Z #     'drop cascades to table t_ecab2a4d6c80.challenges\\n' +
+2026-12-25T06:43:07.9613459Z #     'drop cascades to table t_ecab2a4d6c80.snippets\\n' +
+2026-12-25T06:43:07.9613859Z #     'drop cascades to table t_ecab2a4d6c80.inquiries\\n' +
+2026-12-25T06:43:07.9614265Z #     'drop cascades to table t_ecab2a4d6c80.shares\\n' +
+2026-12-25T06:43:07.9614860Z #     'drop cascades to table t_ecab2a4d6c80.admin_setup\\n' +
+2026-12-25T06:43:07.9615267Z #     'drop cascades to table t_ecab2a4d6c80.app_devices\\n' +
+2026-12-25T06:43:07.9615682Z #     'drop cascades to table t_ecab2a4d6c80.recovery_codes\\n' +
+2026-12-25T06:43:07.9616208Z #     'drop cascades to table t_ecab2a4d6c80.orgs\\n' +
+2026-12-25T06:43:07.9616608Z #     'drop cascades to table t_ecab2a4d6c80.org_members\\n' +
+2026-12-25T06:43:07.9617011Z #     'drop cascades to table t_ecab2a4d6c80.org_invites\\n' +
+2026-12-25T06:43:07.9617405Z #     'drop cascades to table t_ecab2a4d6c80.push_tokens\\n' +
+2026-12-25T06:43:07.9617809Z #     'drop cascades to table t_ecab2a4d6c80.schema_steps\\n' +
+2026-12-25T06:43:07.9618200Z #     'drop cascades to table t_ecab2a4d6c80.app_errors\\n' +
+2026-12-25T06:43:07.9618622Z #     'drop cascades to table t_ecab2a4d6c80.status_days\\n' +
+2026-12-25T06:43:07.9619022Z #     'drop cascades to table t_ecab2a4d6c80.incidents\\n' +
+2026-12-25T06:43:07.9619457Z #     'drop cascades to table t_ecab2a4d6c80.passkey_sessions\\n' +
+2026-12-25T06:43:07.9619880Z #     'drop cascades to table t_ecab2a4d6c80.usage_days\\n' +
+2026-12-25T06:43:07.9620261Z #     'drop cascades to table t_ecab2a4d6c80.rdp_days',
+2026-12-25T06:43:07.9620707Z #   file: 'dependency.c',
+2026-12-25T06:43:07.9620931Z #   line: '1221',
+2026-12-25T06:43:07.9621186Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:07.9621432Z # }
+2026-12-25T06:43:07.9621824Z # Subtest: plans: reminders once each, 7 days of grace, then Free with nothing deleted
+2026-12-25T06:43:07.9622419Z ok 22 - plans: reminders once each, 7 days of grace, then Free with nothing deleted
+2026-12-25T06:43:07.9622777Z   ---
+2026-12-25T06:43:07.9622951Z   duration_ms: 198.053879
+2026-12-25T06:43:07.9623168Z   type: 'test'
+2026-12-25T06:43:07.9623331Z   ...
+2026-12-25T06:43:07.9623738Z # Linger /admin/setup one-time setup code: H4N4LqsQ0nMZfmbpreWGSi-4UFIbrZ4o
+2026-12-25T06:43:07.9624074Z # {
+2026-12-25T06:43:07.9624257Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:07.9624503Z #   severity: 'NOTICE',
+2026-12-25T06:43:07.9624726Z #   code: '00000',
+2026-12-25T06:43:07.9624981Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:07.9625399Z #   detail: 'drop cascades to table t_3e7d355c14da.users\\n' +
+2026-12-25T06:43:07.9625796Z #     'drop cascades to table t_3e7d355c14da.invites\\n' +
+2026-12-25T06:43:07.9629440Z #     'drop cascades to table t_3e7d355c14da.sessions\\n' +
+2026-12-25T06:43:07.9629836Z #     'drop cascades to table t_3e7d355c14da.audit\\n' +
+2026-12-25T06:43:07.9630225Z #     'drop cascades to table t_3e7d355c14da.login_fail\\n' +
+2026-12-25T06:43:07.9630630Z #     'drop cascades to table t_3e7d355c14da.ssh_profiles\\n' +
+2026-12-25T06:43:07.9631058Z #     'drop cascades to table t_3e7d355c14da.connectors\\n' +
+2026-12-25T06:43:07.9631447Z #     'drop cascades to table t_3e7d355c14da.passkeys\\n' +
+2026-12-25T06:43:07.9631851Z #     'drop cascades to table t_3e7d355c14da.challenges\\n' +
+2026-12-25T06:43:07.9632266Z #     'drop cascades to table t_3e7d355c14da.snippets\\n' +
+2026-12-25T06:43:07.9632663Z #     'drop cascades to table t_3e7d355c14da.inquiries\\n' +
+2026-12-25T06:43:07.9633039Z #     'drop cascades to table t_3e7d355c14da.shares\\n' +
+2026-12-25T06:43:07.9633430Z #     'drop cascades to table t_3e7d355c14da.admin_setup\\n' +
+2026-12-25T06:43:07.9633860Z #     'drop cascades to table t_3e7d355c14da.app_devices\\n' +
+2026-12-25T06:43:07.9634271Z #     'drop cascades to table t_3e7d355c14da.recovery_codes\\n' +
+2026-12-25T06:43:07.9634657Z #     'drop cascades to table t_3e7d355c14da.orgs\\n' +
+2026-12-25T06:43:07.9635065Z #     'drop cascades to table t_3e7d355c14da.org_members\\n' +
+2026-12-25T06:43:07.9635465Z #     'drop cascades to table t_3e7d355c14da.org_invites\\n' +
+2026-12-25T06:43:07.9636015Z #     'drop cascades to table t_3e7d355c14da.push_tokens\\n' +
+2026-12-25T06:43:07.9636426Z #     'drop cascades to table t_3e7d355c14da.schema_steps\\n' +
+2026-12-25T06:43:07.9636817Z #     'drop cascades to table t_3e7d355c14da.app_errors\\n' +
+2026-12-25T06:43:07.9637553Z #     'drop cascades to table t_3e7d355c14da.status_days\\n' +
+2026-12-25T06:43:07.9637995Z #     'drop cascades to table t_3e7d355c14da.incidents\\n' +
+2026-12-25T06:43:07.9638431Z #     'drop cascades to table t_3e7d355c14da.passkey_sessions\\n' +
+2026-12-25T06:43:07.9638859Z #     'drop cascades to table t_3e7d355c14da.usage_days\\n' +
+2026-12-25T06:43:07.9639265Z #     'drop cascades to table t_3e7d355c14da.rdp_days',
+2026-12-25T06:43:07.9639603Z #   file: 'dependency.c',
+2026-12-25T06:43:07.9639865Z #   line: '1221',
+2026-12-25T06:43:07.9640104Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:07.9640363Z # }
+2026-12-25T06:43:07.9640751Z # Subtest: teams: roles, seats, shared hosts, and nothing crosses between teams
+2026-12-25T06:43:07.9641290Z ok 23 - teams: roles, seats, shared hosts, and nothing crosses between teams
+2026-12-25T06:43:07.9641633Z   ---
+2026-12-25T06:43:07.9641802Z   duration_ms: 257.203044
+2026-12-25T06:43:07.9642020Z   type: 'test'
+2026-12-25T06:43:07.9642194Z   ...
+2026-12-25T06:43:07.9642547Z # Linger /admin/setup one-time setup code: y5zkii2kEEJJVD8OIG9sj-UOrrJ8LtLl
+2026-12-25T06:43:07.9642897Z # {
+2026-12-25T06:43:07.9643214Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:07.9643427Z #   severity: 'NOTICE',
+2026-12-25T06:43:07.9643638Z #   code: '00000',
+2026-12-25T06:43:07.9643897Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:07.9644246Z #   detail: 'drop cascades to table t_302cee25d1f0.users\\n' +
+2026-12-25T06:43:07.9644625Z #     'drop cascades to table t_302cee25d1f0.invites\\n' +
+2026-12-25T06:43:07.9645006Z #     'drop cascades to table t_302cee25d1f0.sessions\\n' +
+2026-12-25T06:43:07.9645390Z #     'drop cascades to table t_302cee25d1f0.audit\\n' +
+2026-12-25T06:43:07.9645753Z #     'drop cascades to table t_302cee25d1f0.login_fail\\n' +
+2026-12-25T06:43:07.9646289Z #     'drop cascades to table t_302cee25d1f0.ssh_profiles\\n' +
+2026-12-25T06:43:07.9646694Z #     'drop cascades to table t_302cee25d1f0.connectors\\n' +
+2026-12-25T06:43:07.9647094Z #     'drop cascades to table t_302cee25d1f0.passkeys\\n' +
+2026-12-25T06:43:07.9647473Z #     'drop cascades to table t_302cee25d1f0.challenges\\n' +
+2026-12-25T06:43:07.9647846Z #     'drop cascades to table t_302cee25d1f0.snippets\\n' +
+2026-12-25T06:43:07.9648256Z #     'drop cascades to table t_302cee25d1f0.inquiries\\n' +
+2026-12-25T06:43:07.9648637Z #     'drop cascades to table t_302cee25d1f0.shares\\n' +
+2026-12-25T06:43:07.9649065Z #     'drop cascades to table t_302cee25d1f0.admin_setup\\n' +
+2026-12-25T06:43:07.9649429Z #     'drop cascades to table t_302cee25d1f0.app_devices\\n' +
+2026-12-25T06:43:07.9649851Z #     'drop cascades to table t_302cee25d1f0.recovery_codes\\n' +
+2026-12-25T06:43:07.9650255Z #     'drop cascades to table t_302cee25d1f0.orgs\\n' +
+2026-12-25T06:43:07.9650661Z #     'drop cascades to table t_302cee25d1f0.org_members\\n' +
+2026-12-25T06:43:07.9651067Z #     'drop cascades to table t_302cee25d1f0.org_invites\\n' +
+2026-12-25T06:43:07.9651490Z #     'drop cascades to table t_302cee25d1f0.push_tokens\\n' +
+2026-12-25T06:43:07.9651913Z #     'drop cascades to table t_302cee25d1f0.schema_steps\\n' +
+2026-12-25T06:43:07.9652324Z #     'drop cascades to table t_302cee25d1f0.app_errors\\n' +
+2026-12-25T06:43:07.9652706Z #     'drop cascades to table t_302cee25d1f0.status_days\\n' +
+2026-12-25T06:43:07.9653110Z #     'drop cascades to table t_302cee25d1f0.incidents\\n' +
+2026-12-25T06:43:07.9653538Z #     'drop cascades to table t_302cee25d1f0.passkey_sessions\\n' +
+2026-12-25T06:43:07.9653961Z #     'drop cascades to table t_302cee25d1f0.usage_days\\n' +
+2026-12-25T06:43:07.9654347Z #     'drop cascades to table t_302cee25d1f0.rdp_days',
+2026-12-25T06:43:07.9654685Z #   file: 'dependency.c',
+2026-12-25T06:43:07.9654891Z #   line: '1221',
+2026-12-25T06:43:07.9655151Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:07.9655399Z # }
+2026-12-25T06:43:07.9656191Z # Subtest: teams: a new person signs up with the team link, admins are limited, and shared hosts outlive their creator
+2026-12-25T06:43:07.9656967Z ok 24 - teams: a new person signs up with the team link, admins are limited, and shared hosts outlive their creator
+2026-12-25T06:43:07.9657428Z   ---
+2026-12-25T06:43:07.9657629Z   duration_ms: 254.320841
+2026-12-25T06:43:07.9657838Z   type: 'test'
+2026-12-25T06:43:07.9658009Z   ...
+2026-12-25T06:43:07.9658440Z # Linger /admin/setup one-time setup code: ByVGNOVzYjAkL7pPhsrzZVDDCJvdg0uy
+2026-12-25T06:43:07.9658818Z # {
+2026-12-25T06:43:07.9659026Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:07.9659260Z #   severity: 'NOTICE',
+2026-12-25T06:43:07.9659494Z #   code: '00000',
+2026-12-25T06:43:07.9659754Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:07.9660111Z #   detail: 'drop cascades to table t_808c471af732.users\\n' +
+2026-12-25T06:43:07.9660470Z #     'drop cascades to table t_808c471af732.invites\\n' +
+2026-12-25T06:43:07.9660868Z #     'drop cascades to table t_808c471af732.sessions\\n' +
+2026-12-25T06:43:07.9661235Z #     'drop cascades to table t_808c471af732.audit\\n' +
+2026-12-25T06:43:07.9661599Z #     'drop cascades to table t_808c471af732.login_fail\\n' +
+2026-12-25T06:43:07.9662132Z #     'drop cascades to table t_808c471af732.ssh_profiles\\n' +
+2026-12-25T06:43:07.9662530Z #     'drop cascades to table t_808c471af732.connectors\\n' +
+2026-12-25T06:43:07.9663001Z #     'drop cascades to table t_808c471af732.passkeys\\n' +
+2026-12-25T06:43:07.9666670Z #     'drop cascades to table t_808c471af732.challenges\\n' +
+2026-12-25T06:43:07.9667341Z #     'drop cascades to table t_808c471af732.snippets\\n' +
+2026-12-25T06:43:07.9667890Z #     'drop cascades to table t_808c471af732.inquiries\\n' +
+2026-12-25T06:43:07.9681445Z #     'drop cascades to table t_808c471af732.shares\\n' +
+2026-12-25T06:43:07.9682441Z #     'drop cascades to table t_808c471af732.admin_setup\\n' +
+2026-12-25T06:43:07.9682904Z #     'drop cascades to table t_808c471af732.app_devices\\n' +
+2026-12-25T06:43:07.9683336Z #     'drop cascades to table t_808c471af732.recovery_codes\\n' +
+2026-12-25T06:43:07.9683729Z #     'drop cascades to table t_808c471af732.orgs\\n' +
+2026-12-25T06:43:07.9684138Z #     'drop cascades to table t_808c471af732.org_members\\n' +
+2026-12-25T06:43:07.9684571Z #     'drop cascades to table t_808c471af732.org_invites\\n' +
+2026-12-25T06:43:07.9685018Z #     'drop cascades to table t_808c471af732.push_tokens\\n' +
+2026-12-25T06:43:07.9685458Z #     'drop cascades to table t_808c471af732.schema_steps\\n' +
+2026-12-25T06:43:07.9685999Z #     'drop cascades to table t_808c471af732.app_errors\\n' +
+2026-12-25T06:43:07.9686452Z #     'drop cascades to table t_808c471af732.status_days\\n' +
+2026-12-25T06:43:07.9686882Z #     'drop cascades to table t_808c471af732.incidents\\n' +
+2026-12-25T06:43:07.9687337Z #     'drop cascades to table t_808c471af732.passkey_sessions\\n' +
+2026-12-25T06:43:07.9687794Z #     'drop cascades to table t_808c471af732.usage_days\\n' +
+2026-12-25T06:43:07.9688249Z #     'drop cascades to table t_808c471af732.rdp_days',
+2026-12-25T06:43:07.9688680Z #   file: 'dependency.c',
+2026-12-25T06:43:07.9688919Z #   line: '1221',
+2026-12-25T06:43:07.9689184Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:07.9689431Z # }
+2026-12-25T06:43:07.9689721Z # RDP use not counted: relation "rdp_days" does not exist
+2026-12-25T06:43:07.9690330Z # Subtest: RDP: a ticket works once, the certificate is pinned, bytes pass both ways, and access ends with the team
+2026-12-25T06:43:07.9691069Z ok 25 - RDP: a ticket works once, the certificate is pinned, bytes pass both ways, and access ends with the team
+2026-12-25T06:43:07.9691561Z   ---
+2026-12-25T06:43:07.9691734Z   duration_ms: 347.203589
+2026-12-25T06:43:07.9691925Z   type: 'test'
+2026-12-25T06:43:07.9692086Z   ...
+2026-12-25T06:43:07.9692350Z # Subtest: RDP: broken first messages are rejected
+2026-12-25T06:43:07.9692701Z ok 26 - RDP: broken first messages are rejected
+2026-12-25T06:43:07.9692960Z   ---
+2026-12-25T06:43:07.9693125Z   duration_ms: 0.418162
+2026-12-25T06:43:07.9693672Z   type: 'test'
+2026-12-25T06:43:07.9693866Z   ...
+2026-12-25T06:43:07.9694222Z # Linger /admin/setup one-time setup code: lncEcZQY3w0JfLsseBXLPEEl71p51VeK
+2026-12-25T06:43:07.9694572Z # {
+2026-12-25T06:43:07.9694749Z #   severity_local: 'NOTICE',
+2026-12-25T06:43:07.9694988Z #   severity: 'NOTICE',
+2026-12-25T06:43:07.9695178Z #   code: '00000',
+2026-12-25T06:43:07.9695451Z #   message: 'drop cascades to 26 other objects',
+2026-12-25T06:43:07.9695829Z #   detail: 'drop cascades to table t_29c874d51157.users\\n' +
+2026-12-25T06:43:07.9696334Z #     'drop cascades to table t_29c874d51157.invites\\n' +
+2026-12-25T06:43:07.9696707Z #     'drop cascades to table t_29c874d51157.sessions\\n' +
+2026-12-25T06:43:07.9697068Z #     'drop cascades to table t_29c874d51157.audit\\n' +
+2026-12-25T06:43:07.9697446Z #     'drop cascades to table t_29c874d51157.login_fail\\n' +
+2026-12-25T06:43:07.9697841Z #     'drop cascades to table t_29c874d51157.ssh_profiles\\n' +
+2026-12-25T06:43:07.9698260Z #     'drop cascades to table t_29c874d51157.connectors\\n' +
+2026-12-25T06:43:07.9698638Z #     'drop cascades to table t_29c874d51157.passkeys\\n' +
+2026-12-25T06:43:07.9699009Z #     'drop cascades to table t_29c874d51157.challenges\\n' +
+2026-12-25T06:43:07.9699522Z #     'drop cascades to table t_29c874d51157.snippets\\n' +
+2026-12-25T06:43:07.9699899Z #     'drop cascades to table t_29c874d51157.inquiries\\n' +
+2026-12-25T06:43:07.9700265Z #     'drop cascades to table t_29c874d51157.shares\\n' +
+2026-12-25T06:43:07.9700644Z #     'drop cascades to table t_29c874d51157.admin_setup\\n' +
+2026-12-25T06:43:07.9701047Z #     'drop cascades to table t_29c874d51157.app_devices\\n' +
+2026-12-25T06:43:07.9701442Z #     'drop cascades to table t_29c874d51157.recovery_codes\\n' +
+2026-12-25T06:43:07.9701814Z #     'drop cascades to table t_29c874d51157.orgs\\n' +
+2026-12-25T06:43:07.9702173Z #     'drop cascades to table t_29c874d51157.org_members\\n' +
+2026-12-25T06:43:07.9702547Z #     'drop cascades to table t_29c874d51157.org_invites\\n' +
+2026-12-25T06:43:07.9702930Z #     'drop cascades to table t_29c874d51157.push_tokens\\n' +
+2026-12-25T06:43:07.9703314Z #     'drop cascades to table t_29c874d51157.schema_steps\\n' +
+2026-12-25T06:43:07.9703743Z #     'drop cascades to table t_29c874d51157.app_errors\\n' +
+2026-12-25T06:43:07.9704191Z #     'drop cascades to table t_29c874d51157.status_days\\n' +
+2026-12-25T06:43:07.9704551Z #     'drop cascades to table t_29c874d51157.incidents\\n' +
+2026-12-25T06:43:07.9704917Z #     'drop cascades to table t_29c874d51157.passkey_sessions\\n' +
+2026-12-25T06:43:07.9705315Z #     'drop cascades to table t_29c874d51157.usage_days\\n' +
+2026-12-25T06:43:07.9705672Z #     'drop cascades to table t_29c874d51157.rdp_days',
+2026-12-25T06:43:07.9706142Z #   file: 'dependency.c',
+2026-12-25T06:43:07.9706335Z #   line: '1221',
+2026-12-25T06:43:07.9706557Z #   routine: 'reportDependentObjects'
+2026-12-25T06:43:07.9706769Z # }
+2026-12-25T06:43:07.9707072Z # Subtest: push: only when nobody is watching, without terminal contents
+2026-12-25T06:43:07.9707495Z ok 27 - push: only when nobody is watching, without terminal contents
+2026-12-25T06:43:07.9707799Z   ---
+2026-12-25T06:43:07.9707960Z   duration_ms: 1721.692365
+2026-12-25T06:43:07.9708141Z   type: 'test'
+2026-12-25T06:43:07.9708299Z   ...
+2026-12-25T06:43:07.9776721Z 1..27
+2026-12-25T06:43:07.9776922Z # tests 27
+2026-12-25T06:43:07.9777172Z # suites 0
+2026-12-25T06:43:07.9781125Z # pass 27
+2026-12-25T06:43:07.9781324Z # fail 0
+2026-12-25T06:43:07.9781498Z # cancelled 0
+2026-12-25T06:43:07.9781681Z # skipped 0
+2026-12-25T06:43:07.9795051Z # todo 0
+2026-12-25T06:43:07.9795251Z # duration_ms 19966.553109
+2026-12-25T06:43:07.9944229Z ##[group]Run for f in /usr/lib/postgresql/16/bin; do export PATH="$f:$PATH"; done; pg_dump --version
+2026-12-25T06:43:07.9944622Z [36;1mfor f in /usr/lib/postgresql/16/bin; do export PATH="$f:$PATH"; done; pg_dump --version[0m
+2026-12-25T06:43:07.9945263Z [36;1mKESTREL_DATABASE_URL="$URL" node --input-type=module -e 'const { openDb } = await import("./src/db.js"); for (let i = 0; i < 2; i++) { const d = await openDb(""); if (!i) await d.prepare("INSERT INTO users(id,email,totp_enc,created_at) VALUES(?,?,?,?)").run("1", "pg@example.org", "x", 1); await d.close(); }'[0m
+2026-12-25T06:43:07.9946525Z [36;1mKESTREL_DATABASE_URL="$URL" node ../deploy/backup.mjs none /tmp/b[0m
+2026-12-25T06:43:07.9946855Z [36;1mpsql "$URL" -qc 'CREATE DATABASE restored'; pg_restore --no-owner -d "${URL%/*}/restored" /tmp/b/linger-*.dump[0m
+2026-12-25T06:43:07.9947192Z [36;1m[ "$(psql "${URL%/*}/restored" -Atc 'SELECT email FROM users')" = pg@example.org ][0m
+2026-12-25T06:43:07.9981583Z shell: /usr/bin/bash -e {0}
+2026-12-25T06:43:07.9981719Z env:
+2026-12-25T06:43:07.9981996Z   URL: ***127.0.0.1:5432/linger_test
+2026-12-25T06:43:07.9982137Z ##[endgroup]
+2026-12-25T06:43:08.0347917Z pg_dump (PostgreSQL) 16.16 (Ubuntu 16.16-1.pgdg24.04+1)
+2026-12-25T06:43:08.0849784Z {
+2026-12-25T06:43:08.0850122Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0850394Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0850598Z   code: '42P07',
+2026-12-25T06:43:08.0850878Z   message: 'relation "users" already exists, skipping',
+2026-12-25T06:43:08.0851541Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0851748Z   line: '207',
+2026-12-25T06:43:08.0851955Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0852165Z }
+2026-12-25T06:43:08.0855304Z {
+2026-12-25T06:43:08.0855517Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0855736Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0856047Z   code: '42P07',
+2026-12-25T06:43:08.0856251Z   message: 'relation "invites" already exists, skipping',
+2026-12-25T06:43:08.0856466Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0856623Z   line: '207',
+2026-12-25T06:43:08.0856777Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0857010Z }
+2026-12-25T06:43:08.0859452Z {
+2026-12-25T06:43:08.0859656Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0859887Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0860066Z   code: '42P07',
+2026-12-25T06:43:08.0860301Z   message: 'relation "sessions" already exists, skipping',
+2026-12-25T06:43:08.0860490Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0860643Z   line: '207',
+2026-12-25T06:43:08.0860809Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0860971Z }
+2026-12-25T06:43:08.0863053Z {
+2026-12-25T06:43:08.0863214Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0863438Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0863656Z   code: '42P07',
+2026-12-25T06:43:08.0863940Z   message: 'relation "audit" already exists, skipping',
+2026-12-25T06:43:08.0864123Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0864246Z   line: '207',
+2026-12-25T06:43:08.0864381Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0864542Z }
+2026-12-25T06:43:08.0867523Z {
+2026-12-25T06:43:08.0867750Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0867937Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0868067Z   code: '42P07',
+2026-12-25T06:43:08.0868257Z   message: 'relation "login_fail" already exists, skipping',
+2026-12-25T06:43:08.0868459Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0868593Z   line: '207',
+2026-12-25T06:43:08.0868736Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0868903Z }
+2026-12-25T06:43:08.0871884Z {
+2026-12-25T06:43:08.0872070Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0872277Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0872462Z   code: '42P07',
+2026-12-25T06:43:08.0872732Z   message: 'relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.0872993Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0873147Z   line: '207',
+2026-12-25T06:43:08.0873278Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0873409Z }
+2026-12-25T06:43:08.0879643Z {
+2026-12-25T06:43:08.0879781Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0879913Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0880036Z   code: '42P07',
+2026-12-25T06:43:08.0880313Z   message: 'relation "ssh_profiles_user" already exists, skipping',
+2026-12-25T06:43:08.0880553Z   file: 'index.c',
+2026-12-25T06:43:08.0880664Z   line: '884',
+2026-12-25T06:43:08.0880776Z   routine: 'index_create'
+2026-12-25T06:43:08.0880901Z }
+2026-12-25T06:43:08.0883640Z {
+2026-12-25T06:43:08.0883846Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0884071Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0884274Z   code: '42P07',
+2026-12-25T06:43:08.0884576Z   message: 'relation "connectors" already exists, skipping',
+2026-12-25T06:43:08.0884790Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0884912Z   line: '207',
+2026-12-25T06:43:08.0885039Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0885170Z }
+2026-12-25T06:43:08.0887703Z {
+2026-12-25T06:43:08.0887885Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0888110Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0888300Z   code: '42P07',
+2026-12-25T06:43:08.0888615Z   message: 'relation "connectors_user" already exists, skipping',
+2026-12-25T06:43:08.0888987Z   file: 'index.c',
+2026-12-25T06:43:08.0889156Z   line: '884',
+2026-12-25T06:43:08.0889331Z   routine: 'index_create'
+2026-12-25T06:43:08.0889516Z }
+2026-12-25T06:43:08.0891423Z {
+2026-12-25T06:43:08.0891630Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0891836Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0892017Z   code: '42P07',
+2026-12-25T06:43:08.0892569Z   message: 'relation "passkeys" already exists, skipping',
+2026-12-25T06:43:08.0892877Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0893076Z   line: '207',
+2026-12-25T06:43:08.0893317Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0893483Z }
+2026-12-25T06:43:08.0894299Z {
+2026-12-25T06:43:08.0894460Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0894656Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0894831Z   code: '42P07',
+2026-12-25T06:43:08.0895107Z   message: 'relation "challenges" already exists, skipping',
+2026-12-25T06:43:08.0895446Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0895646Z   line: '207',
+2026-12-25T06:43:08.0895845Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0896810Z }
+2026-12-25T06:43:08.0896974Z {
+2026-12-25T06:43:08.0897135Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0897332Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0897507Z   code: '42P07',
+2026-12-25T06:43:08.0897753Z   message: 'relation "snippets" already exists, skipping',
+2026-12-25T06:43:08.0898074Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0898217Z   line: '207',
+2026-12-25T06:43:08.0898364Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0898515Z }
+2026-12-25T06:43:08.0900238Z {
+2026-12-25T06:43:08.0900393Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0900599Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0900810Z   code: '42P07',
+2026-12-25T06:43:08.0901122Z   message: 'relation "snippets_user" already exists, skipping',
+2026-12-25T06:43:08.0901420Z   file: 'index.c',
+2026-12-25T06:43:08.0901590Z   line: '884',
+2026-12-25T06:43:08.0901763Z   routine: 'index_create'
+2026-12-25T06:43:08.0901967Z }
+2026-12-25T06:43:08.0903285Z {
+2026-12-25T06:43:08.0903413Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0903571Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0903708Z   code: '42P07',
+2026-12-25T06:43:08.0903884Z   message: 'relation "inquiries" already exists, skipping',
+2026-12-25T06:43:08.0904065Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0904188Z   line: '207',
+2026-12-25T06:43:08.0904319Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0904627Z }
+2026-12-25T06:43:08.0906711Z {
+2026-12-25T06:43:08.0906865Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0907069Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0907333Z   code: '42P07',
+2026-12-25T06:43:08.0907656Z   message: 'relation "inquiries_time" already exists, skipping',
+2026-12-25T06:43:08.0907947Z   file: 'index.c',
+2026-12-25T06:43:08.0908114Z   line: '884',
+2026-12-25T06:43:08.0908540Z   routine: 'index_create'
+2026-12-25T06:43:08.0908776Z }
+2026-12-25T06:43:08.0909594Z {
+2026-12-25T06:43:08.0909808Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0910073Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0910304Z   code: '42P07',
+2026-12-25T06:43:08.0910582Z   message: 'relation "shares" already exists, skipping',
+2026-12-25T06:43:08.0910876Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0911083Z   line: '207',
+2026-12-25T06:43:08.0911591Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0911819Z }
+2026-12-25T06:43:08.0912294Z {
+2026-12-25T06:43:08.0912468Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0912712Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0912940Z   code: '42P07',
+2026-12-25T06:43:08.0913218Z   message: 'relation "admin_setup" already exists, skipping',
+2026-12-25T06:43:08.0913539Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0913730Z   line: '207',
+2026-12-25T06:43:08.0913956Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0914190Z }
+2026-12-25T06:43:08.0920570Z {
+2026-12-25T06:43:08.0920930Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0921145Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0921364Z   code: '42P07',
+2026-12-25T06:43:08.0921593Z   message: 'relation "app_devices" already exists, skipping',
+2026-12-25T06:43:08.0921818Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0921949Z   line: '207',
+2026-12-25T06:43:08.0922169Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0922364Z }
+2026-12-25T06:43:08.0923365Z {
+2026-12-25T06:43:08.0923495Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0923948Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0924142Z   code: '42P07',
+2026-12-25T06:43:08.0924426Z   message: 'relation "app_devices_user" already exists, skipping',
+2026-12-25T06:43:08.0924727Z   file: 'index.c',
+2026-12-25T06:43:08.0924936Z   line: '884',
+2026-12-25T06:43:08.0925143Z   routine: 'index_create'
+2026-12-25T06:43:08.0925339Z }
+2026-12-25T06:43:08.0925498Z {
+2026-12-25T06:43:08.0925653Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0925848Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0926120Z   code: '42P07',
+2026-12-25T06:43:08.0926411Z   message: 'relation "recovery_codes" already exists, skipping',
+2026-12-25T06:43:08.0926746Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0926905Z   line: '207',
+2026-12-25T06:43:08.0927033Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0927162Z }
+2026-12-25T06:43:08.0928581Z {
+2026-12-25T06:43:08.0928691Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0928822Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0928960Z   code: '42P07',
+2026-12-25T06:43:08.0929182Z   message: 'relation "recovery_codes_user" already exists, skipping',
+2026-12-25T06:43:08.0929577Z   file: 'index.c',
+2026-12-25T06:43:08.0929696Z   line: '884',
+2026-12-25T06:43:08.0929814Z   routine: 'index_create'
+2026-12-25T06:43:08.0929956Z }
+2026-12-25T06:43:08.0930752Z {
+2026-12-25T06:43:08.0930868Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0931006Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0931127Z   code: '42P07',
+2026-12-25T06:43:08.0931290Z   message: 'relation "orgs" already exists, skipping',
+2026-12-25T06:43:08.0931494Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0931675Z   line: '207',
+2026-12-25T06:43:08.0932083Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0932230Z }
+2026-12-25T06:43:08.0933122Z {
+2026-12-25T06:43:08.0933319Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0933548Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0933737Z   code: '42P07',
+2026-12-25T06:43:08.0934000Z   message: 'relation "org_members" already exists, skipping',
+2026-12-25T06:43:08.0934288Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0934480Z   line: '207',
+2026-12-25T06:43:08.0934690Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0934930Z }
+2026-12-25T06:43:08.0935804Z {
+2026-12-25T06:43:08.0936052Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0936262Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0936450Z   code: '42P07',
+2026-12-25T06:43:08.0936671Z   message: 'relation "org_members_org" already exists, skipping',
+2026-12-25T06:43:08.0937009Z   file: 'index.c',
+2026-12-25T06:43:08.0937255Z   line: '884',
+2026-12-25T06:43:08.0937405Z   routine: 'index_create'
+2026-12-25T06:43:08.0937619Z }
+2026-12-25T06:43:08.0938373Z {
+2026-12-25T06:43:08.0938519Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0938703Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0938828Z   code: '42P07',
+2026-12-25T06:43:08.0938998Z   message: 'relation "org_invites" already exists, skipping',
+2026-12-25T06:43:08.0939260Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0939513Z   line: '207',
+2026-12-25T06:43:08.0939713Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0940110Z }
+2026-12-25T06:43:08.0940704Z {
+2026-12-25T06:43:08.0940839Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0941001Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0941141Z   code: '42P07',
+2026-12-25T06:43:08.0941314Z   message: 'relation "push_tokens" already exists, skipping',
+2026-12-25T06:43:08.0941529Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0941749Z   line: '207',
+2026-12-25T06:43:08.0941961Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0942196Z }
+2026-12-25T06:43:08.0943428Z {
+2026-12-25T06:43:08.0943566Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0943724Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0943875Z   code: '42701',
+2026-12-25T06:43:08.0944105Z   message: 'column "plan_until" of relation "users" already exists, skipping',
+2026-12-25T06:43:08.0944354Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0944573Z   line: '7937',
+2026-12-25T06:43:08.0944782Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0945156Z }
+2026-12-25T06:43:08.0946111Z {
+2026-12-25T06:43:08.0946261Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0946464Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0946645Z   code: '42701',
+2026-12-25T06:43:08.0946947Z   message: 'column "plan_note" of relation "users" already exists, skipping',
+2026-12-25T06:43:08.0947317Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0947450Z   line: '7937',
+2026-12-25T06:43:08.0947597Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0947747Z }
+2026-12-25T06:43:08.0948767Z {
+2026-12-25T06:43:08.0948928Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0949123Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0949298Z   code: '42701',
+2026-12-25T06:43:08.0949654Z   message: 'column "plan_notice" of relation "users" already exists, skipping',
+2026-12-25T06:43:08.0949929Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0950063Z   line: '7937',
+2026-12-25T06:43:08.0950233Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0950435Z }
+2026-12-25T06:43:08.0950987Z {
+2026-12-25T06:43:08.0951153Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0951395Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0951601Z   code: '42701',
+2026-12-25T06:43:08.0951930Z   message: 'column "seats" of relation "users" already exists, skipping',
+2026-12-25T06:43:08.0952144Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0952263Z   line: '7937',
+2026-12-25T06:43:08.0952399Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0952542Z }
+2026-12-25T06:43:08.0953733Z {
+2026-12-25T06:43:08.0953902Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0954105Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0954293Z   code: '42701',
+2026-12-25T06:43:08.0954602Z   message: 'column "org_id" of relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.0955195Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0955782Z   line: '7937',
+2026-12-25T06:43:08.0956177Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0956461Z }
+2026-12-25T06:43:08.0956653Z {
+2026-12-25T06:43:08.0956854Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0957082Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0957272Z   code: '42701',
+2026-12-25T06:43:08.0957594Z   message: 'column "proto" of relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.0958030Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0958251Z   line: '7937',
+2026-12-25T06:43:08.0958493Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0958751Z }
+2026-12-25T06:43:08.0959453Z {
+2026-12-25T06:43:08.0959877Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0960133Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0960335Z   code: '42701',
+2026-12-25T06:43:08.0960687Z   message: 'column "domain" of relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.0961032Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0961218Z   line: '7937',
+2026-12-25T06:43:08.0961472Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0961752Z }
+2026-12-25T06:43:08.0961982Z {
+2026-12-25T06:43:08.0962145Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0962359Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0962544Z   code: '42701',
+2026-12-25T06:43:08.0962880Z   message: 'column "cert_pin" of relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.0963270Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0963483Z   line: '7937',
+2026-12-25T06:43:08.0963742Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0963977Z }
+2026-12-25T06:43:08.0965640Z {
+2026-12-25T06:43:08.0966679Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0966901Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0967085Z   code: '42701',
+2026-12-25T06:43:08.0967408Z   message: 'column "org_id" of relation "snippets" already exists, skipping',
+2026-12-25T06:43:08.0967746Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0968340Z   line: '7937',
+2026-12-25T06:43:08.0968575Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0969113Z }
+2026-12-25T06:43:08.0969268Z {
+2026-12-25T06:43:08.0970728Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0970943Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0971357Z   code: '42701',
+2026-12-25T06:43:08.0971754Z   message: 'column "org_id" of relation "audit" already exists, skipping',
+2026-12-25T06:43:08.0972120Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.0973039Z   line: '7937',
+2026-12-25T06:43:08.0973279Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.0973554Z }
+2026-12-25T06:43:08.0973723Z {
+2026-12-25T06:43:08.0973966Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0974192Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0974378Z   code: '42P07',
+2026-12-25T06:43:08.0974659Z   message: 'relation "ssh_profiles_org" already exists, skipping',
+2026-12-25T06:43:08.0975055Z   file: 'index.c',
+2026-12-25T06:43:08.0975283Z   line: '884',
+2026-12-25T06:43:08.0975489Z   routine: 'index_create'
+2026-12-25T06:43:08.0975701Z }
+2026-12-25T06:43:08.0975846Z {
+2026-12-25T06:43:08.0976127Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0976293Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0976411Z   code: '42P07',
+2026-12-25T06:43:08.0976594Z   message: 'relation "snippets_org" already exists, skipping',
+2026-12-25T06:43:08.0976902Z   file: 'index.c',
+2026-12-25T06:43:08.0977075Z   line: '884',
+2026-12-25T06:43:08.0977252Z   routine: 'index_create'
+2026-12-25T06:43:08.0977446Z }
+2026-12-25T06:43:08.0977601Z {
+2026-12-25T06:43:08.0977724Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0977854Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0977972Z   code: '42P07',
+2026-12-25T06:43:08.0978163Z   message: 'relation "audit_org" already exists, skipping',
+2026-12-25T06:43:08.0978463Z   file: 'index.c',
+2026-12-25T06:43:08.0978689Z   line: '884',
+2026-12-25T06:43:08.0978915Z   routine: 'index_create'
+2026-12-25T06:43:08.0979082Z }
+2026-12-25T06:43:08.0979184Z {
+2026-12-25T06:43:08.0979286Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0979414Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0979530Z   code: '42P07',
+2026-12-25T06:43:08.0979704Z   message: 'relation "audit_user" already exists, skipping',
+2026-12-25T06:43:08.0979880Z   file: 'index.c',
+2026-12-25T06:43:08.0979995Z   line: '884',
+2026-12-25T06:43:08.0980109Z   routine: 'index_create'
+2026-12-25T06:43:08.0980247Z }
+2026-12-25T06:43:08.0981961Z {
+2026-12-25T06:43:08.0982073Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.0982261Z   severity: 'NOTICE',
+2026-12-25T06:43:08.0982395Z   code: '42P07',
+2026-12-25T06:43:08.0982566Z   message: 'relation "schema_steps" already exists, skipping',
+2026-12-25T06:43:08.0982834Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.0983218Z   line: '207',
+2026-12-25T06:43:08.0983427Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.0983646Z }
+2026-12-25T06:43:08.1114829Z {
+2026-12-25T06:43:08.1115062Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1115238Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1115369Z   code: '42P07',
+2026-12-25T06:43:08.1115552Z   message: 'relation "users" already exists, skipping',
+2026-12-25T06:43:08.1115801Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1116153Z   line: '207',
+2026-12-25T06:43:08.1116302Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1116501Z }
+2026-12-25T06:43:08.1117145Z {
+2026-12-25T06:43:08.1117259Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1117392Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1117513Z   code: '42P07',
+2026-12-25T06:43:08.1117694Z   message: 'relation "invites" already exists, skipping',
+2026-12-25T06:43:08.1117918Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1118162Z   line: '207',
+2026-12-25T06:43:08.1118381Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1118563Z }
+2026-12-25T06:43:08.1119891Z {
+2026-12-25T06:43:08.1120001Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1120133Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1120251Z   code: '42P07',
+2026-12-25T06:43:08.1120507Z   message: 'relation "sessions" already exists, skipping',
+2026-12-25T06:43:08.1120799Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1120948Z   line: '207',
+2026-12-25T06:43:08.1121092Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1121303Z }
+2026-12-25T06:43:08.1122561Z {
+2026-12-25T06:43:08.1123089Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1123304Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1123496Z   code: '42P07',
+2026-12-25T06:43:08.1123765Z   message: 'relation "audit" already exists, skipping',
+2026-12-25T06:43:08.1124047Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1124248Z   line: '207',
+2026-12-25T06:43:08.1124433Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1124568Z }
+2026-12-25T06:43:08.1126078Z {
+2026-12-25T06:43:08.1126272Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1126485Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1126674Z   code: '42P07',
+2026-12-25T06:43:08.1126966Z   message: 'relation "login_fail" already exists, skipping',
+2026-12-25T06:43:08.1127302Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1127510Z   line: '207',
+2026-12-25T06:43:08.1127716Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1127921Z }
+2026-12-25T06:43:08.1128750Z {
+2026-12-25T06:43:08.1128882Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1129028Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1129163Z   code: '42P07',
+2026-12-25T06:43:08.1129341Z   message: 'relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.1129530Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1129696Z   line: '207',
+2026-12-25T06:43:08.1129876Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1130009Z }
+2026-12-25T06:43:08.1133299Z {
+2026-12-25T06:43:08.1133460Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1133660Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1133851Z   code: '42P07',
+2026-12-25T06:43:08.1134129Z   message: 'relation "ssh_profiles_user" already exists, skipping',
+2026-12-25T06:43:08.1134361Z   file: 'index.c',
+2026-12-25T06:43:08.1134493Z   line: '884',
+2026-12-25T06:43:08.1134635Z   routine: 'index_create'
+2026-12-25T06:43:08.1134845Z }
+2026-12-25T06:43:08.1135454Z {
+2026-12-25T06:43:08.1135623Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1135843Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1136270Z   code: '42P07',
+2026-12-25T06:43:08.1136569Z   message: 'relation "connectors" already exists, skipping',
+2026-12-25T06:43:08.1136833Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1136961Z   line: '207',
+2026-12-25T06:43:08.1137089Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1137221Z }
+2026-12-25T06:43:08.1138554Z {
+2026-12-25T06:43:08.1138733Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1138947Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1139153Z   code: '42P07',
+2026-12-25T06:43:08.1139652Z   message: 'relation "connectors_user" already exists, skipping',
+2026-12-25T06:43:08.1139989Z   file: 'index.c',
+2026-12-25T06:43:08.1140204Z   line: '884',
+2026-12-25T06:43:08.1140487Z   routine: 'index_create'
+2026-12-25T06:43:08.1140683Z }
+2026-12-25T06:43:08.1140863Z {
+2026-12-25T06:43:08.1141032Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1141239Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1141447Z   code: '42P07',
+2026-12-25T06:43:08.1141763Z   message: 'relation "passkeys" already exists, skipping',
+2026-12-25T06:43:08.1142053Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1142263Z   line: '207',
+2026-12-25T06:43:08.1142478Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1142620Z }
+2026-12-25T06:43:08.1143141Z {
+2026-12-25T06:43:08.1143374Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1143591Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1143765Z   code: '42P07',
+2026-12-25T06:43:08.1144034Z   message: 'relation "challenges" already exists, skipping',
+2026-12-25T06:43:08.1144343Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1144549Z   line: '207',
+2026-12-25T06:43:08.1144751Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1145032Z }
+2026-12-25T06:43:08.1145625Z {
+2026-12-25T06:43:08.1145799Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1146142Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1146332Z   code: '42P07',
+2026-12-25T06:43:08.1146643Z   message: 'relation "snippets" already exists, skipping',
+2026-12-25T06:43:08.1146947Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1147144Z   line: '207',
+2026-12-25T06:43:08.1147341Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1147751Z }
+2026-12-25T06:43:08.1148925Z {
+2026-12-25T06:43:08.1149072Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1149275Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1149546Z   code: '42P07',
+2026-12-25T06:43:08.1149995Z   message: 'relation "snippets_user" already exists, skipping',
+2026-12-25T06:43:08.1204147Z   file: 'index.c',
+2026-12-25T06:43:08.1204366Z   line: '884',
+2026-12-25T06:43:08.1204555Z   routine: 'index_create'
+2026-12-25T06:43:08.1204768Z }
+2026-12-25T06:43:08.1204960Z {
+2026-12-25T06:43:08.1205188Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1205424Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1205609Z   code: '42P07',
+2026-12-25T06:43:08.1205798Z   message: 'relation "inquiries" already exists, skipping',
+2026-12-25T06:43:08.1206281Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1206490Z   line: '207',
+2026-12-25T06:43:08.1206708Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1206924Z }
+2026-12-25T06:43:08.1207074Z {
+2026-12-25T06:43:08.1207253Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1207460Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1207654Z   code: '42P07',
+2026-12-25T06:43:08.1207983Z   message: 'relation "inquiries_time" already exists, skipping',
+2026-12-25T06:43:08.1208299Z   file: 'index.c',
+2026-12-25T06:43:08.1208479Z   line: '884',
+2026-12-25T06:43:08.1208658Z   routine: 'index_create'
+2026-12-25T06:43:08.1208809Z }
+2026-12-25T06:43:08.1208905Z {
+2026-12-25T06:43:08.1209043Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1209290Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1209501Z   code: '42P07',
+2026-12-25T06:43:08.1209788Z   message: 'relation "shares" already exists, skipping',
+2026-12-25T06:43:08.1210075Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1210275Z   line: '207',
+2026-12-25T06:43:08.1210505Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1210750Z }
+2026-12-25T06:43:08.1210918Z {
+2026-12-25T06:43:08.1211083Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1211663Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1211886Z   code: '42P07',
+2026-12-25T06:43:08.1212232Z   message: 'relation "admin_setup" already exists, skipping',
+2026-12-25T06:43:08.1212536Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1212739Z   line: '207',
+2026-12-25T06:43:08.1212943Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1213191Z }
+2026-12-25T06:43:08.1213375Z {
+2026-12-25T06:43:08.1213561Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1213776Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1214271Z   code: '42P07',
+2026-12-25T06:43:08.1214498Z   message: 'relation "app_devices" already exists, skipping',
+2026-12-25T06:43:08.1214845Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1215055Z   line: '207',
+2026-12-25T06:43:08.1215221Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1215356Z }
+2026-12-25T06:43:08.1215452Z {
+2026-12-25T06:43:08.1215560Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1215749Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1216081Z   code: '42P07',
+2026-12-25T06:43:08.1216393Z   message: 'relation "app_devices_user" already exists, skipping',
+2026-12-25T06:43:08.1216692Z   file: 'index.c',
+2026-12-25T06:43:08.1216863Z   line: '884',
+2026-12-25T06:43:08.1217040Z   routine: 'index_create'
+2026-12-25T06:43:08.1217257Z }
+2026-12-25T06:43:08.1217385Z {
+2026-12-25T06:43:08.1217510Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1217649Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1217769Z   code: '42P07',
+2026-12-25T06:43:08.1218000Z   message: 'relation "recovery_codes" already exists, skipping',
+2026-12-25T06:43:08.1218306Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1218503Z   line: '207',
+2026-12-25T06:43:08.1218723Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1218961Z }
+2026-12-25T06:43:08.1219113Z {
+2026-12-25T06:43:08.1219279Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1219490Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1219678Z   code: '42P07',
+2026-12-25T06:43:08.1219967Z   message: 'relation "recovery_codes_user" already exists, skipping',
+2026-12-25T06:43:08.1220296Z   file: 'index.c',
+2026-12-25T06:43:08.1220655Z   line: '884',
+2026-12-25T06:43:08.1220773Z   routine: 'index_create'
+2026-12-25T06:43:08.1220900Z }
+2026-12-25T06:43:08.1220997Z {
+2026-12-25T06:43:08.1221101Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1221232Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1221421Z   code: '42P07',
+2026-12-25T06:43:08.1221672Z   message: 'relation "orgs" already exists, skipping',
+2026-12-25T06:43:08.1221954Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1222151Z   line: '207',
+2026-12-25T06:43:08.1222353Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1222566Z }
+2026-12-25T06:43:08.1222716Z {
+2026-12-25T06:43:08.1222892Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1223109Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1223244Z   code: '42P07',
+2026-12-25T06:43:08.1223425Z   message: 'relation "org_members" already exists, skipping',
+2026-12-25T06:43:08.1223614Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1223741Z   line: '207',
+2026-12-25T06:43:08.1223873Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1224020Z }
+2026-12-25T06:43:08.1224116Z {
+2026-12-25T06:43:08.1224222Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1224361Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1224486Z   code: '42P07',
+2026-12-25T06:43:08.1224673Z   message: 'relation "org_members_org" already exists, skipping',
+2026-12-25T06:43:08.1224864Z   file: 'index.c',
+2026-12-25T06:43:08.1224985Z   line: '884',
+2026-12-25T06:43:08.1225104Z   routine: 'index_create'
+2026-12-25T06:43:08.1225228Z }
+2026-12-25T06:43:08.1225333Z {
+2026-12-25T06:43:08.1225440Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1225571Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1225777Z   code: '42P07',
+2026-12-25T06:43:08.1226170Z   message: 'relation "org_invites" already exists, skipping',
+2026-12-25T06:43:08.1226464Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1226663Z   line: '207',
+2026-12-25T06:43:08.1226874Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1227083Z }
+2026-12-25T06:43:08.1227238Z {
+2026-12-25T06:43:08.1227399Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1227613Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1227826Z   code: '42P07',
+2026-12-25T06:43:08.1228112Z   message: 'relation "push_tokens" already exists, skipping',
+2026-12-25T06:43:08.1228420Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1228575Z   line: '207',
+2026-12-25T06:43:08.1228710Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1228845Z }
+2026-12-25T06:43:08.1228945Z {
+2026-12-25T06:43:08.1229060Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1229367Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1229492Z   code: '42701',
+2026-12-25T06:43:08.1229705Z   message: 'column "plan_until" of relation "users" already exists, skipping',
+2026-12-25T06:43:08.1229924Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1230049Z   line: '7937',
+2026-12-25T06:43:08.1230197Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1230371Z }
+2026-12-25T06:43:08.1230482Z {
+2026-12-25T06:43:08.1230598Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1230735Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1230862Z   code: '42701',
+2026-12-25T06:43:08.1231065Z   message: 'column "plan_note" of relation "users" already exists, skipping',
+2026-12-25T06:43:08.1231275Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1231398Z   line: '7937',
+2026-12-25T06:43:08.1231546Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1231713Z }
+2026-12-25T06:43:08.1231817Z {
+2026-12-25T06:43:08.1231934Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1232075Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1232196Z   code: '42701',
+2026-12-25T06:43:08.1232404Z   message: 'column "plan_notice" of relation "users" already exists, skipping',
+2026-12-25T06:43:08.1232617Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1232738Z   line: '7937',
+2026-12-25T06:43:08.1232884Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1233053Z }
+2026-12-25T06:43:08.1233159Z {
+2026-12-25T06:43:08.1233278Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1233420Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1233643Z   code: '42701',
+2026-12-25T06:43:08.1233841Z   message: 'column "seats" of relation "users" already exists, skipping',
+2026-12-25T06:43:08.1234043Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1234164Z   line: '7937',
+2026-12-25T06:43:08.1234318Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1234491Z }
+2026-12-25T06:43:08.1234596Z {
+2026-12-25T06:43:08.1234705Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1234853Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1234974Z   code: '42701',
+2026-12-25T06:43:08.1235185Z   message: 'column "org_id" of relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.1235397Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1235517Z   line: '7937',
+2026-12-25T06:43:08.1235677Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1235842Z }
+2026-12-25T06:43:08.1236146Z {
+2026-12-25T06:43:08.1236258Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1236389Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1236506Z   code: '42701',
+2026-12-25T06:43:08.1236717Z   message: 'column "proto" of relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.1236935Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1237074Z   line: '7937',
+2026-12-25T06:43:08.1237254Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1237431Z }
+2026-12-25T06:43:08.1237535Z {
+2026-12-25T06:43:08.1237637Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1237765Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1237880Z   code: '42701',
+2026-12-25T06:43:08.1238089Z   message: 'column "domain" of relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.1238300Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1238433Z   line: '7937',
+2026-12-25T06:43:08.1238591Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1238753Z }
+2026-12-25T06:43:08.1238857Z {
+2026-12-25T06:43:08.1238961Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1239093Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1239208Z   code: '42701',
+2026-12-25T06:43:08.1239417Z   message: 'column "cert_pin" of relation "ssh_profiles" already exists, skipping',
+2026-12-25T06:43:08.1239637Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1239757Z   line: '7937',
+2026-12-25T06:43:08.1239916Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1240083Z }
+2026-12-25T06:43:08.1240183Z {
+2026-12-25T06:43:08.1240291Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1240418Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1240532Z   code: '42701',
+2026-12-25T06:43:08.1240837Z   message: 'column "org_id" of relation "snippets" already exists, skipping',
+2026-12-25T06:43:08.1241048Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1241167Z   line: '7937',
+2026-12-25T06:43:08.1241310Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1241464Z }
+2026-12-25T06:43:08.1241570Z {
+2026-12-25T06:43:08.1241682Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1241823Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1241942Z   code: '42701',
+2026-12-25T06:43:08.1242133Z   message: 'column "org_id" of relation "audit" already exists, skipping',
+2026-12-25T06:43:08.1242340Z   file: 'tablecmds.c',
+2026-12-25T06:43:08.1242457Z   line: '7937',
+2026-12-25T06:43:08.1242594Z   routine: 'check_for_column_name_collision'
+2026-12-25T06:43:08.1242741Z }
+2026-12-25T06:43:08.1242856Z {
+2026-12-25T06:43:08.1242968Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1243113Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1243239Z   code: '42P07',
+2026-12-25T06:43:08.1243439Z   message: 'relation "ssh_profiles_org" already exists, skipping',
+2026-12-25T06:43:08.1243629Z   file: 'index.c',
+2026-12-25T06:43:08.1243741Z   line: '884',
+2026-12-25T06:43:08.1243857Z   routine: 'index_create'
+2026-12-25T06:43:08.1243978Z }
+2026-12-25T06:43:08.1244074Z {
+2026-12-25T06:43:08.1244177Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1244229Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1244278Z   code: '42P07',
+2026-12-25T06:43:08.1244398Z   message: 'relation "snippets_org" already exists, skipping',
+2026-12-25T06:43:08.1244453Z   file: 'index.c',
+2026-12-25T06:43:08.1244605Z   line: '884',
+2026-12-25T06:43:08.1244662Z   routine: 'index_create'
+2026-12-25T06:43:08.1244710Z }
+2026-12-25T06:43:08.1244756Z {
+2026-12-25T06:43:08.1244814Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1244867Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1244912Z   code: '42P07',
+2026-12-25T06:43:08.1245017Z   message: 'relation "audit_org" already exists, skipping',
+2026-12-25T06:43:08.1245069Z   file: 'index.c',
+2026-12-25T06:43:08.1245118Z   line: '884',
+2026-12-25T06:43:08.1245172Z   routine: 'index_create'
+2026-12-25T06:43:08.1245217Z }
+2026-12-25T06:43:08.1245259Z {
+2026-12-25T06:43:08.1245312Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1245362Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1245410Z   code: '42P07',
+2026-12-25T06:43:08.1245516Z   message: 'relation "audit_user" already exists, skipping',
+2026-12-25T06:43:08.1245564Z   file: 'index.c',
+2026-12-25T06:43:08.1245611Z   line: '884',
+2026-12-25T06:43:08.1245668Z   routine: 'index_create'
+2026-12-25T06:43:08.1245719Z }
+2026-12-25T06:43:08.1245768Z {
+2026-12-25T06:43:08.1245823Z   severity_local: 'NOTICE',
+2026-12-25T06:43:08.1246049Z   severity: 'NOTICE',
+2026-12-25T06:43:08.1246113Z   code: '42P07',
+2026-12-25T06:43:08.1246234Z   message: 'relation "schema_steps" already exists, skipping',
+2026-12-25T06:43:08.1246292Z   file: 'parse_utilcmd.c',
+2026-12-25T06:43:08.1246341Z   line: '207',
+2026-12-25T06:43:08.1246407Z   routine: 'transformCreateStmt'
+2026-12-25T06:43:08.1246453Z }
+2026-12-25T06:43:08.2418538Z saved linger-2026-12-25T06-43-08-165Z.dump: 38246 bytes
+2026-12-25T06:43:08.4069055Z Post job cleanup.
+2026-12-25T06:43:08.4956284Z Post job cleanup.
+2026-12-25T06:43:08.5610224Z [command]/usr/bin/git version
+2026-12-25T06:43:08.5645633Z git version 2.56.1
+2026-12-25T06:43:08.5666933Z Temporarily overriding HOME='/home/runner/work/_temp/f64a0f0e-7347-45ab-869d-96c757ace484' before making global git config changes
+2026-12-25T06:43:08.5667665Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T06:43:08.5669943Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Linger/Linger
+2026-12-25T06:43:08.5701468Z Removing SSH command configuration
+2026-12-25T06:43:08.5705621Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T06:43:08.5739443Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T06:43:08.5944379Z Removing HTTP extra header
+2026-12-25T06:43:08.5949560Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T06:43:08.5984929Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T06:43:08.6211775Z Removing includeIf entries pointing to credentials config files
+2026-12-25T06:43:08.6218948Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T06:43:08.6275357Z includeif.gitdir:/home/runner/work/Linger/Linger/.git.path
+2026-12-25T06:43:08.6283829Z includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path
+2026-12-25T06:43:08.6285482Z includeif.gitdir:/github/workspace/.git.path
+2026-12-25T06:43:08.6318221Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-25T06:43:08.6350785Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Linger/Linger/.git.path
+2026-12-25T06:43:08.6351501Z /home/runner/work/_temp/git-credentials-8c3ba574-70f9-4d70-be31-47656e172448.config
+2026-12-25T06:43:08.6352766Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Linger/Linger/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-8c3ba574\-70f9\-4d70\-be31\-47656e172448\.config
+2026-12-25T06:43:08.6393486Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path
+2026-12-25T06:43:08.6430970Z /home/runner/work/_temp/git-credentials-8c3ba574-70f9-4d70-be31-47656e172448.config
+2026-12-25T06:43:08.6438203Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-8c3ba574\-70f9\-4d70\-be31\-47656e172448\.config
+2026-12-25T06:43:08.6480193Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-25T06:43:08.6513814Z /github/runner_temp/git-credentials-8c3ba574-70f9-4d70-be31-47656e172448.config
+2026-12-25T06:43:08.6521226Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-8c3ba574\-70f9\-4d70\-be31\-47656e172448\.config
+2026-12-25T06:43:08.6563677Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-25T06:43:08.6595500Z /github/runner_temp/git-credentials-8c3ba574-70f9-4d70-be31-47656e172448.config
+2026-12-25T06:43:08.6602240Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-8c3ba574\-70f9\-4d70\-be31\-47656e172448\.config
+2026-12-25T06:43:08.6671131Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T06:43:08.6890256Z Removing credentials config '/home/runner/work/_temp/git-credentials-8c3ba574-70f9-4d70-be31-47656e172448.config'
+2026-12-25T06:43:08.7059881Z Print service container logs: f2d675a1b44246d68d450e93d40ffaf4_postgres16_a0be08
+2026-12-25T06:43:08.7063248Z ##[command]/usr/bin/docker logs --details e8f05ee60fe958b8c74dfcf1477e84af2858efc264d9e7bf639f596914c22992
+2026-12-25T06:43:08.7172424Z  The files belonging to this database system will be owned by user "postgres".
+2026-12-25T06:43:08.7172821Z  This user must also own the server process.
+2026-12-25T06:43:08.7173082Z  
+2026-12-25T06:43:08.7173330Z  The database cluster will be initialized with locale "en_US.utf8".
+2026-12-25T06:43:08.7173706Z  The default database encoding has accordingly been set to "UTF8".
+2026-12-25T06:43:08.7174053Z  The default text search configuration will be set to "english".
+2026-12-25T06:43:08.7174273Z  
+2026-12-25T06:43:08.7174405Z  Data page checksums are disabled.
+2026-12-25T06:43:08.7174633Z  
+2026-12-25T06:43:08.7174864Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
+2026-12-25T06:43:08.7175215Z  creating subdirectories ... ok
+2026-12-25T06:43:08.7175389Z  selecting dynamic shared memory implementation ... posix
+2026-12-25T06:43:08.7175574Z  selecting default max_connections ... 100
+2026-12-25T06:43:08.7176632Z  initdb: warning: enabling "trust" authentication for local connections
+2026-12-25T06:43:08.7177003Z  initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+2026-12-25T06:43:08.7177506Z  2026-12-25 06:42:35.158 UTC [1] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-12-25T06:43:08.7177973Z  2026-12-25 06:42:35.158 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-12-25T06:43:08.7178225Z  2026-12-25 06:42:35.158 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-12-25T06:43:08.7178572Z  2026-12-25 06:42:35.172 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-25T06:43:08.7178874Z  2026-12-25 06:42:35.174 UTC [64] LOG:  database system was shut down at 2026-12-25 06:42:35 UTC
+2026-12-25T06:43:08.7179160Z  2026-12-25 06:42:35.177 UTC [1] LOG:  database system is ready to accept connections
+2026-12-25T06:43:08.7179445Z  2026-12-25 06:42:39.238 UTC [75] FATAL:  role "root" does not exist
+2026-12-25T06:43:08.7179655Z  2026-12-25 06:42:44.297 UTC [84] FATAL:  role "root" does not exist
+2026-12-25T06:43:08.7180175Z  2026-12-25 06:42:49.280 UTC [90] ERROR:  duplicate key value violates unique constraint "challenges_pkey"
+2026-12-25T06:43:08.7180532Z  2026-12-25 06:42:49.280 UTC [90] DETAIL:  Key (key)=(fd1c0168-4bdf-44a1-a649-7d8c2af340f4@example.org) already exists.
+2026-12-25T06:43:08.7180908Z  2026-12-25 06:42:49.280 UTC [90] STATEMENT:  INSERT INTO challenges VALUES($1,$2,$3)
+2026-12-25T06:43:08.7181139Z  2026-12-25 06:42:49.355 UTC [100] FATAL:  role "root" does not exist
+2026-12-25T06:43:08.7181390Z  2026-12-25 06:42:53.581 UTC [132] ERROR:  relation "rdp_days" does not exist at character 13
+2026-12-25T06:43:08.7182121Z  2026-12-25 06:42:53.581 UTC [132] STATEMENT:  INSERT INTO rdp_days(user_id,day,sessions,seconds,down_bytes,up_bytes) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(user_id,day) DO UPDATE SET sessions=rdp_days.sessions+$7, seconds=rdp_days.seconds+$8, down_bytes=rdp_days.down_bytes+$9, up_bytes=rdp_days.up_bytes+$10
+2026-12-25T06:43:08.7182792Z  2026-12-25 06:42:54.401 UTC [142] FATAL:  role "root" does not exist
+2026-12-25T06:43:08.7183007Z  2026-12-25 06:42:59.441 UTC [150] FATAL:  role "root" does not exist
+2026-12-25T06:43:08.7183315Z  2026-12-25 06:43:04.483 UTC [158] FATAL:  role "root" does not exist
+2026-12-25T06:43:08.7183500Z  selecting default shared_buffers ... 128MB
+2026-12-25T06:43:08.7183661Z  selecting default time zone ... Etc/UTC
+2026-12-25T06:43:08.7183836Z  creating configuration files ... ok
+2026-12-25T06:43:08.7184024Z  running bootstrap script ... ok
+2026-12-25T06:43:08.7184182Z  performing post-bootstrap initialization ... ok
+2026-12-25T06:43:08.7184510Z  syncing data to disk ... ok
+2026-12-25T06:43:08.7184633Z  
+2026-12-25T06:43:08.7184723Z  
+2026-12-25T06:43:08.7184847Z  Success. You can now start the database server using:
+2026-12-25T06:43:08.7185001Z  
+2026-12-25T06:43:08.7185127Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
+2026-12-25T06:43:08.7185281Z  
+2026-12-25T06:43:08.7185636Z  waiting for server to start....2026-12-25 06:42:34.885 UTC [48] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-12-25T06:43:08.7186219Z  2026-12-25 06:42:34.885 UTC [48] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-25T06:43:08.7186510Z  2026-12-25 06:42:34.887 UTC [51] LOG:  database system was shut down at 2026-12-25 06:42:34 UTC
+2026-12-25T06:43:08.7186772Z  2026-12-25 06:42:34.891 UTC [48] LOG:  database system is ready to accept connections
+2026-12-25T06:43:08.7186965Z   done
+2026-12-25T06:43:08.7187062Z  server started
+2026-12-25T06:43:08.7187172Z  CREATE DATABASE
+2026-12-25T06:43:08.7187273Z  
+2026-12-25T06:43:08.7187361Z  
+2026-12-25T06:43:08.7187549Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+2026-12-25T06:43:08.7198020Z  
+2026-12-25T06:43:08.7198329Z  waiting for server to shut down...2026-12-25 06:42:35.043 UTC [48] LOG:  received fast shutdown request
+2026-12-25T06:43:08.7198748Z  .2026-12-25 06:42:35.043 UTC [48] LOG:  aborting any active transactions
+2026-12-25T06:43:08.7199205Z  2026-12-25 06:42:35.045 UTC [48] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
+2026-12-25T06:43:08.7199629Z  2026-12-25 06:42:35.045 UTC [49] LOG:  shutting down
+2026-12-25T06:43:08.7199934Z  2026-12-25 06:42:35.045 UTC [49] LOG:  checkpoint starting: shutdown immediate
+2026-12-25T06:43:08.7200771Z  2026-12-25 06:42:35.114 UTC [49] LOG:  checkpoint complete: wrote 935 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.066 s, sync=0.002 s, total=0.069 s; sync files=301, longest=0.001 s, average=0.001 s; distance=4346 kB, estimate=4346 kB; lsn=0/1943060, redo lsn=0/1943060
+2026-12-25T06:43:08.7201578Z  2026-12-25 06:42:35.120 UTC [48] LOG:  database system is shut down
+2026-12-25T06:43:08.7201842Z   done
+2026-12-25T06:43:08.7201975Z  server stopped
+2026-12-25T06:43:08.7202086Z  
+2026-12-25T06:43:08.7202217Z  PostgreSQL init process complete; ready for start up.
+2026-12-25T06:43:08.7202533Z  
+2026-12-25T06:43:08.7205556Z Stop and remove container: f2d675a1b44246d68d450e93d40ffaf4_postgres16_a0be08
+2026-12-25T06:43:08.7209399Z ##[command]/usr/bin/docker rm --force e8f05ee60fe958b8c74dfcf1477e84af2858efc264d9e7bf639f596914c22992
+2026-12-25T06:43:08.9106754Z e8f05ee60fe958b8c74dfcf1477e84af2858efc264d9e7bf639f596914c22992
+2026-12-25T06:43:08.9142765Z Remove container network: github_network_35a84d2a7eec487c878a645b6eb92b31
+2026-12-25T06:43:08.9145276Z ##[command]/usr/bin/docker network rm github_network_35a84d2a7eec487c878a645b6eb92b31
+2026-12-25T06:43:08.9885994Z github_network_35a84d2a7eec487c878a645b6eb92b31
+2026-12-25T06:43:08.9949821Z Cleaning up orphan processes

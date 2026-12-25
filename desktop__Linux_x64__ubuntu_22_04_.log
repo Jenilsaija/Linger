@@ -1,0 +1,649 @@
+﻿2026-12-25T06:43:55.0105239Z Current runner version: '2.338.2'
+2026-12-25T06:43:55.0132492Z ##[group]Runner Image Provisioner
+2026-12-25T06:43:55.0133437Z Hosted Compute Agent
+2026-12-25T06:43:55.0134117Z Version: 20261207.648
+2026-12-25T06:43:55.0134899Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-25T06:43:55.0135657Z Build Date: 2026-12-07T12:11:09Z
+2026-12-25T06:43:55.0136435Z Worker ID: {9ca5a8c0-68c8-448a-a3bb-ae069bb7a13e}
+2026-12-25T06:43:55.0137371Z Region: westus
+2026-12-25T06:43:55.0137963Z Cloud: Azure
+2026-12-25T06:43:55.0138597Z ##[endgroup]
+2026-12-25T06:43:55.0140104Z ##[group]Operating System
+2026-12-25T06:43:55.0140790Z Ubuntu
+2026-12-25T06:43:55.0141472Z 22.04.5
+2026-12-25T06:43:55.0142085Z LTS
+2026-12-25T06:43:55.0142694Z ##[endgroup]
+2026-12-25T06:43:55.0143293Z ##[group]Runner Image
+2026-12-25T06:43:55.0143888Z Image: ubuntu-22.04
+2026-12-25T06:43:55.0144556Z Version: 20261213.390.1
+2026-12-25T06:43:55.0145845Z Included Software: https://github.com/actions/runner-images/blob/ubuntu22/20261213.390/images/ubuntu/Ubuntu2204-Readme.md
+2026-12-25T06:43:55.0147891Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu22%2F20261213.390
+2026-12-25T06:43:55.0148889Z ##[endgroup]
+2026-12-25T06:43:55.0150196Z ##[group]GITHUB_TOKEN Permissions
+2026-12-25T06:43:55.0152169Z Contents: read
+2026-12-25T06:43:55.0152977Z Metadata: read
+2026-12-25T06:43:55.0153571Z ##[endgroup]
+2026-12-25T06:43:55.0155774Z Secret source: Actions
+2026-12-25T06:43:55.0156850Z Cache mode: write
+2026-12-25T06:43:55.0157920Z Prepare workflow directory
+2026-12-25T06:43:55.0622204Z Prepare all required actions
+2026-12-25T06:43:55.0692958Z Getting action download info
+2026-12-25T06:43:55.5136138Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-25T06:43:55.6141339Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-25T06:43:56.2449288Z Download action repository 'actions/setup-go@v6' (SHA:924ae3a1cded613372ab5595356fb5720e22ba16)
+2026-12-25T06:43:56.6422948Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-25T06:43:56.7259201Z Download action repository 'actions/cache@v6' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+2026-12-25T06:43:56.9923698Z Complete job name: desktop (Linux-x64, ubuntu-22.04)
+2026-12-25T06:43:57.1187294Z ##[group]Run actions/checkout@v7
+2026-12-25T06:43:57.1188749Z with:
+2026-12-25T06:43:57.1189610Z   repository: Jenilsaija/Linger
+2026-12-25T06:43:57.1197524Z   token: ***
+2026-12-25T06:43:57.1198402Z   ssh-strict: true
+2026-12-25T06:43:57.1199265Z   ssh-user: git
+2026-12-25T06:43:57.1200141Z   persist-credentials: true
+2026-12-25T06:43:57.1201084Z   clean: true
+2026-12-25T06:43:57.1201975Z   sparse-checkout-cone-mode: true
+2026-12-25T06:43:57.1202989Z   fetch-depth: 1
+2026-12-25T06:43:57.1203837Z   fetch-tags: false
+2026-12-25T06:43:57.1204705Z   show-progress: true
+2026-12-25T06:43:57.1205579Z   lfs: false
+2026-12-25T06:43:57.1206400Z   submodules: false
+2026-12-25T06:43:57.1207625Z   set-safe-directory: true
+2026-12-25T06:43:57.1208642Z   allow-unsafe-pr-checkout: false
+2026-12-25T06:43:57.1209999Z ##[endgroup]
+2026-12-25T06:43:57.2396226Z Syncing repository: Jenilsaija/Linger
+2026-12-25T06:43:57.2400575Z ##[group]Getting Git version info
+2026-12-25T06:43:57.2402718Z Working directory is '/home/runner/work/Linger/Linger'
+2026-12-25T06:43:57.2405767Z [command]/usr/bin/git version
+2026-12-25T06:43:57.2500373Z git version 2.56.1
+2026-12-25T06:43:57.2529643Z ##[endgroup]
+2026-12-25T06:43:57.2541497Z Temporarily overriding HOME='/home/runner/work/_temp/e9495736-cc9a-4ba6-8bbd-46b0f29ea673' before making global git config changes
+2026-12-25T06:43:57.2545587Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T06:43:57.2548855Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Linger/Linger
+2026-12-25T06:43:57.2608686Z Deleting the contents of '/home/runner/work/Linger/Linger'
+2026-12-25T06:43:57.2612554Z ##[group]Determining repository object format
+2026-12-25T06:43:57.2615013Z ##[endgroup]
+2026-12-25T06:43:57.2616448Z ##[group]Initializing the repository
+2026-12-25T06:43:57.2619945Z [command]/usr/bin/git init /home/runner/work/Linger/Linger
+2026-12-25T06:43:57.2791166Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-25T06:43:57.2794240Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-25T06:43:57.2797675Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-25T06:43:57.2799730Z hint: call:
+2026-12-25T06:43:57.2801103Z hint:
+2026-12-25T06:43:57.2802566Z hint: 	git config --global init.defaultBranch <name>
+2026-12-25T06:43:57.2803729Z hint:
+2026-12-25T06:43:57.2805247Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-25T06:43:57.2808366Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-25T06:43:57.2810683Z hint:
+2026-12-25T06:43:57.2811556Z hint: 	git branch -m <name>
+2026-12-25T06:43:57.2812465Z hint:
+2026-12-25T06:43:57.2813967Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-25T06:43:57.2817190Z Initialized empty Git repository in /home/runner/work/Linger/Linger/.git/
+2026-12-25T06:43:57.2822282Z [command]/usr/bin/git remote add origin https://github.com/Jenilsaija/Linger
+2026-12-25T06:43:57.2866489Z ##[endgroup]
+2026-12-25T06:43:57.2868455Z ##[group]Disabling automatic garbage collection
+2026-12-25T06:43:57.2871240Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-25T06:43:57.2958242Z ##[endgroup]
+2026-12-25T06:43:57.2960769Z ##[group]Setting up auth
+2026-12-25T06:43:57.2962465Z Removing SSH command configuration
+2026-12-25T06:43:57.2964817Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T06:43:57.2975357Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T06:43:57.3435149Z Removing HTTP extra header
+2026-12-25T06:43:57.3442239Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T06:43:57.3496830Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T06:43:57.3817498Z Removing includeIf entries pointing to credentials config files
+2026-12-25T06:43:57.3828985Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T06:43:57.3875399Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T06:43:57.4173037Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-25T06:43:57.4222395Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Linger/Linger/.git.path /home/runner/work/_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config
+2026-12-25T06:43:57.4270170Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config
+2026-12-25T06:43:57.4322633Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config
+2026-12-25T06:43:57.4380208Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config
+2026-12-25T06:43:57.4425688Z ##[endgroup]
+2026-12-25T06:43:57.4428440Z ##[group]Fetching the repository
+2026-12-25T06:43:57.4434007Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/tags/v0.4.2:refs/tags/v0.4.2
+2026-12-25T06:43:58.5627270Z From https://github.com/Jenilsaija/Linger
+2026-12-25T06:43:58.5628024Z  * [new tag]         v0.4.2     -> v0.4.2
+2026-12-25T06:43:58.5644197Z [command]/usr/bin/git tag --list v0.4.2
+2026-12-25T06:43:58.5686004Z v0.4.2
+2026-12-25T06:43:58.5694725Z [command]/usr/bin/git rev-parse refs/tags/v0.4.2^{commit}
+2026-12-25T06:43:58.5739848Z 2cec76137aab8824e1d955ae2b94c94f5866c806
+2026-12-25T06:43:58.5741532Z ##[endgroup]
+2026-12-25T06:43:58.5742226Z ##[group]Determining the checkout info
+2026-12-25T06:43:58.5744170Z ##[endgroup]
+2026-12-25T06:43:58.5744650Z [command]/usr/bin/git sparse-checkout disable
+2026-12-25T06:43:58.5798721Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-25T06:43:58.5842907Z ##[group]Checking out the ref
+2026-12-25T06:43:58.5846481Z [command]/usr/bin/git checkout --progress --force refs/tags/v0.4.2
+2026-12-25T06:43:58.6151687Z Note: switching to 'refs/tags/v0.4.2'.
+2026-12-25T06:43:58.6152209Z 
+2026-12-25T06:43:58.6152652Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-25T06:43:58.6153695Z changes and commit them, and you can discard any commits you make in this
+2026-12-25T06:43:58.6154765Z state without impacting any branches by switching back to a branch.
+2026-12-25T06:43:58.6155370Z 
+2026-12-25T06:43:58.6155800Z If you want to create a new branch to retain commits you create, you may
+2026-12-25T06:43:58.6156637Z do so (now or later) by using -c with the switch command. Example:
+2026-12-25T06:43:58.6157257Z 
+2026-12-25T06:43:58.6157416Z   git switch -c <new-branch-name>
+2026-12-25T06:43:58.6157902Z 
+2026-12-25T06:43:58.6158108Z Or undo this operation with:
+2026-12-25T06:43:58.6158367Z 
+2026-12-25T06:43:58.6158519Z   git switch -
+2026-12-25T06:43:58.6158675Z 
+2026-12-25T06:43:58.6158978Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-25T06:43:58.6159579Z 
+2026-12-25T06:43:58.6160112Z HEAD is now at 2cec761 0.4.2: correct the app screens test that kept 0.4.1 from being published
+2026-12-25T06:43:58.6161593Z ##[endgroup]
+2026-12-25T06:43:58.6214209Z [command]/usr/bin/git log -1 --format=%H
+2026-12-25T06:43:58.6249199Z 2cec76137aab8824e1d955ae2b94c94f5866c806
+2026-12-25T06:43:58.6527629Z ##[group]Run actions/setup-node@v7
+2026-12-25T06:43:58.6527981Z with:
+2026-12-25T06:43:58.6528188Z   node-version: 24
+2026-12-25T06:43:58.6528417Z   check-latest: false
+2026-12-25T06:43:58.6528652Z   allow-alpha: false
+2026-12-25T06:43:58.6530992Z   token: ***
+2026-12-25T06:43:58.6531230Z   package-manager-cache: true
+2026-12-25T06:43:58.6531490Z ##[endgroup]
+2026-12-25T06:43:58.7941376Z Found in cache @ /opt/hostedtoolcache/node/24.24.0/x64
+2026-12-25T06:43:58.8979464Z ##[group]Environment details
+2026-12-25T06:43:59.2803844Z node: v24.24.0
+2026-12-25T06:43:59.2804393Z npm: 11.21.3
+2026-12-25T06:43:59.2804789Z yarn: 1.22.22
+2026-12-25T06:43:59.2805943Z ##[endgroup]
+2026-12-25T06:43:59.2940939Z ##[group]Run sudo apt-get update -qq && sudo apt-get install -y -qq rpm xvfb libarchive-tools >/dev/null
+2026-12-25T06:43:59.2941726Z [36;1msudo apt-get update -qq && sudo apt-get install -y -qq rpm xvfb libarchive-tools >/dev/null[0m
+2026-12-25T06:43:59.3030379Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:43:59.3030758Z ##[endgroup]
+2026-12-25T06:44:15.6404509Z ##[group]Run npm ci --prefix client
+2026-12-25T06:44:15.6404884Z [36;1mnpm ci --prefix client[0m
+2026-12-25T06:44:15.6439218Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:44:15.6439574Z ##[endgroup]
+2026-12-25T06:44:17.5365655Z 
+2026-12-25T06:44:17.5372045Z added 38 packages, and audited 39 packages in 2s
+2026-12-25T06:44:17.5372422Z 
+2026-12-25T06:44:17.5372751Z 13 packages are looking for funding
+2026-12-25T06:44:17.5373424Z   run `npm fund` for details
+2026-12-25T06:44:17.5377898Z 
+2026-12-25T06:44:17.5378160Z found 0 vulnerabilities
+2026-12-25T06:44:17.5845428Z ##[group]Run npm ci --prefix desktop
+2026-12-25T06:44:17.5845787Z [36;1mnpm ci --prefix desktop[0m
+2026-12-25T06:44:17.5880168Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:44:17.5880532Z ##[endgroup]
+2026-12-25T06:44:19.0461502Z npm warn deprecated rimraf@2.6.3: Rimraf versions prior to v4 are no longer supported
+2026-12-25T06:44:19.1353351Z npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+2026-12-25T06:44:19.2419644Z npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+2026-12-25T06:44:19.2906349Z npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-12-25T06:44:19.7807645Z npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+2026-12-25T06:44:27.4917859Z 
+2026-12-25T06:44:27.4918579Z > linger-desktop@0.4.2 postinstall
+2026-12-25T06:44:27.4919070Z > node scripts/postinstall.cjs
+2026-12-25T06:44:27.4944260Z 
+2026-12-25T06:44:27.5527825Z 
+2026-12-25T06:44:27.5528739Z added 299 packages, and audited 300 packages in 10s
+2026-12-25T06:44:27.5529356Z 
+2026-12-25T06:44:27.5529699Z 48 packages are looking for funding
+2026-12-25T06:44:27.5530389Z   run `npm fund` for details
+2026-12-25T06:44:27.5832397Z 
+2026-12-25T06:44:27.5833260Z 9 vulnerabilities (8 moderate, 1 high)
+2026-12-25T06:44:27.5833738Z 
+2026-12-25T06:44:27.5834030Z To address issues that do not require attention, run:
+2026-12-25T06:44:27.5834466Z   npm audit fix
+2026-12-25T06:44:27.5834651Z 
+2026-12-25T06:44:27.5834983Z To address all issues (including breaking changes), run:
+2026-12-25T06:44:27.5835459Z   npm audit fix --force
+2026-12-25T06:44:27.5835655Z 
+2026-12-25T06:44:27.5835820Z Run `npm audit` for details.
+2026-12-25T06:44:27.5842729Z npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-25T06:44:27.5844205Z npm warn install-scripts   electron-winstaller@5.4.0 (install: node ./script/select-7z-arch.js)
+2026-12-25T06:44:27.5846042Z npm warn install-scripts   node-pty@1.1.0 (install: node scripts/prebuild.js || node-gyp rebuild; postinstall: node scripts/post-install.js)
+2026-12-25T06:44:27.5847665Z npm warn install-scripts
+2026-12-25T06:44:27.5848826Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+2026-12-25T06:44:27.6198992Z ##[group]Run npm run build:ui
+2026-12-25T06:44:27.6199324Z [36;1mnpm run build:ui[0m
+2026-12-25T06:44:27.6233111Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:44:27.6233474Z ##[endgroup]
+2026-12-25T06:44:27.7303296Z 
+2026-12-25T06:44:27.7303979Z > linger-desktop@0.4.2 build:ui
+2026-12-25T06:44:27.7304703Z > npm --prefix ../client run build:desktop
+2026-12-25T06:44:27.7304984Z 
+2026-12-25T06:44:27.8367663Z 
+2026-12-25T06:44:27.8368359Z > linger-client@1.0.0 build:desktop
+2026-12-25T06:44:27.8369059Z > vite build -c vite.desktop.config.js
+2026-12-25T06:44:27.8369416Z 
+2026-12-25T06:44:28.0674214Z [36mvite v8.4.2 [32mbuilding client environment for production...[36m[39m
+2026-12-25T06:44:28.0818855Z transforming...
+2026-12-25T06:44:28.1177653Z 
+2026-12-25T06:44:28.1205085Z /fonts.css doesn't exist at build time, it will remain unchanged to be resolved at runtime
+2026-12-25T06:44:28.1864650Z ✓ 18 modules transformed.
+2026-12-25T06:44:28.2252851Z rendering chunks...
+2026-12-25T06:44:28.3010855Z computing gzip size...
+2026-12-25T06:44:28.3999920Z ../desktop/ui/desktop.html                                    1.26 kB │ gzip:     0.56 kB
+2026-12-25T06:44:28.4000702Z ../desktop/ui/assets/desktop-BsScdeLQ.css                    27.82 kB │ gzip:     6.36 kB
+2026-12-25T06:44:28.4001879Z ../desktop/ui/assets/desktop-CFgFZDCX.js                    383.76 kB │ gzip:   102.23 kB
+2026-12-25T06:44:28.4002648Z ../desktop/ui/assets/iron-remote-desktop-rdp-z7htOOlZ.js  6,156.87 kB │ gzip: 2,345.89 kB
+2026-12-25T06:44:28.4003006Z 
+2026-12-25T06:44:28.4014023Z [33m[plugin builtin:vite-reporter] 
+2026-12-25T06:44:28.4014832Z (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-25T06:44:28.4015681Z - Using dynamic import() to code-split the application
+2026-12-25T06:44:28.4017276Z - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+2026-12-25T06:44:28.4018693Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+2026-12-25T06:44:28.4021892Z [32m✓ built in 332ms[39m
+2026-12-25T06:44:28.4460030Z ##[group]Run actions/setup-go@v6
+2026-12-25T06:44:28.4460318Z with:
+2026-12-25T06:44:28.4460514Z   go-version: stable
+2026-12-25T06:44:28.4460744Z   cache: false
+2026-12-25T06:44:28.4460945Z   check-latest: false
+2026-12-25T06:44:28.4463135Z   token: ***
+2026-12-25T06:44:28.4463330Z ##[endgroup]
+2026-12-25T06:44:28.5808685Z Setup go version spec stable
+2026-12-25T06:44:29.1733030Z stable version resolved as 1.27.5
+2026-12-25T06:44:29.1758418Z Found in cache @ /opt/hostedtoolcache/go/1.27.5/x64
+2026-12-25T06:44:29.1760632Z Added go to the path
+2026-12-25T06:44:29.1764525Z Successfully set up Go version stable
+2026-12-25T06:44:29.8946667Z go version go1.27.5 linux/amd64
+2026-12-25T06:44:29.8947278Z 
+2026-12-25T06:44:29.8947747Z ##[group]go env
+2026-12-25T06:44:30.0203307Z AR='ar'
+2026-12-25T06:44:30.0203717Z CC='gcc'
+2026-12-25T06:44:30.0204124Z CGO_CFLAGS='-O2 -g'
+2026-12-25T06:44:30.0204528Z CGO_CPPFLAGS=''
+2026-12-25T06:44:30.0205064Z CGO_CXXFLAGS='-O2 -g'
+2026-12-25T06:44:30.0205560Z CGO_ENABLED='1'
+2026-12-25T06:44:30.0205948Z CGO_FFLAGS='-O2 -g'
+2026-12-25T06:44:30.0206344Z CGO_LDFLAGS='-O2 -g'
+2026-12-25T06:44:30.0206726Z CXX='g++'
+2026-12-25T06:44:30.0207232Z GCCGO='gccgo'
+2026-12-25T06:44:30.0207588Z GO111MODULE=''
+2026-12-25T06:44:30.0207930Z GOAMD64='v1'
+2026-12-25T06:44:30.0208274Z GOARCH='amd64'
+2026-12-25T06:44:30.0208688Z GOAUTH='netrc'
+2026-12-25T06:44:30.0209098Z GOBIN='/home/runner/go/bin'
+2026-12-25T06:44:30.0209450Z GOCACHE='/home/runner/.cache/go-build'
+2026-12-25T06:44:30.0209735Z GOCACHEPROG=''
+2026-12-25T06:44:30.0209942Z GODEBUG=''
+2026-12-25T06:44:30.0210203Z GOENV='/home/runner/.config/go/env'
+2026-12-25T06:44:30.0210473Z GOEXE=''
+2026-12-25T06:44:30.0210667Z GOEXPERIMENT=''
+2026-12-25T06:44:30.0210879Z GOFIPS140='off'
+2026-12-25T06:44:30.0211078Z GOFLAGS=''
+2026-12-25T06:44:30.0211925Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build3131028955=/tmp/go-build -gno-record-gcc-switches'
+2026-12-25T06:44:30.0212644Z GOHOSTARCH='amd64'
+2026-12-25T06:44:30.0212872Z GOHOSTOS='linux'
+2026-12-25T06:44:30.0213081Z GOINSECURE=''
+2026-12-25T06:44:30.0213307Z GOMOD='/dev/null'
+2026-12-25T06:44:30.0213591Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-12-25T06:44:30.0213866Z GONOPROXY=''
+2026-12-25T06:44:30.0214067Z GONOSUMDB=''
+2026-12-25T06:44:30.0214262Z GOOS='linux'
+2026-12-25T06:44:30.0214487Z GOPACKAGESDRIVER=''
+2026-12-25T06:44:30.0214731Z GOPATH='/home/runner/go'
+2026-12-25T06:44:30.0214961Z GOPRIVATE=''
+2026-12-25T06:44:30.0215265Z GOPROXY='https://proxy.golang.org,direct'
+2026-12-25T06:44:30.0215650Z GOROOT='/opt/hostedtoolcache/go/1.27.5/x64'
+2026-12-25T06:44:30.0215966Z GOSUMDB='sum.golang.org'
+2026-12-25T06:44:30.0216231Z GOTELEMETRY='local'
+2026-12-25T06:44:30.0216552Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-12-25T06:44:30.0216861Z GOTMPDIR=''
+2026-12-25T06:44:30.0217366Z GOTOOLCHAIN='local'
+2026-12-25T06:44:30.0217762Z GOTOOLDIR='/opt/hostedtoolcache/go/1.27.5/x64/pkg/tool/linux_amd64'
+2026-12-25T06:44:30.0218149Z GOVCS=''
+2026-12-25T06:44:30.0218363Z GOVERSION='go1.27.5'
+2026-12-25T06:44:30.0218605Z GOWORK=''
+2026-12-25T06:44:30.0219318Z PKG_CONFIG='pkg-config'
+2026-12-25T06:44:30.0219466Z 
+2026-12-25T06:44:30.0219845Z ##[endgroup]
+2026-12-25T06:44:30.0384920Z ##[group]Run (cd rdptls && go vet .) && npm run build:rdp && ls -l bin/*
+2026-12-25T06:44:30.0385420Z [36;1m(cd rdptls && go vet .) && npm run build:rdp && ls -l bin/*[0m
+2026-12-25T06:44:30.0419440Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:44:30.0419782Z env:
+2026-12-25T06:44:30.0419972Z   GOTOOLCHAIN: local
+2026-12-25T06:44:30.0420193Z ##[endgroup]
+2026-12-25T06:44:46.4602472Z 
+2026-12-25T06:44:46.4603142Z > linger-desktop@0.4.2 build:rdp
+2026-12-25T06:44:46.4603638Z > node scripts/build-rdptls.mjs
+2026-12-25T06:44:46.4603912Z 
+2026-12-25T06:45:06.6498562Z bin/linux-arm64:
+2026-12-25T06:45:06.6499002Z total 4232
+2026-12-25T06:45:06.6499468Z -rwxr-xr-x 1 runner runner 4325536 Dec 25 06:45 rdptls
+2026-12-25T06:45:06.6500026Z -rwxrwxrwx 1 runner runner    1453 Dec 25 06:45 rdptls-LICENSE.txt
+2026-12-25T06:45:06.6500321Z 
+2026-12-25T06:45:06.6500455Z bin/linux-x64:
+2026-12-25T06:45:06.6500672Z total 4608
+2026-12-25T06:45:06.6501192Z -rwxr-xr-x 1 runner runner 4710560 Dec 25 06:44 rdptls
+2026-12-25T06:45:06.6501721Z -rwxrwxrwx 1 runner runner    1453 Dec 25 06:44 rdptls-LICENSE.txt
+2026-12-25T06:45:06.6540119Z ##[group]Run npm run test:electron
+2026-12-25T06:45:06.6540449Z [36;1mnpm run test:electron[0m
+2026-12-25T06:45:06.6574107Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:45:06.6574454Z env:
+2026-12-25T06:45:06.6574648Z   GOTOOLCHAIN: local
+2026-12-25T06:45:06.6574869Z ##[endgroup]
+2026-12-25T06:45:06.7602698Z 
+2026-12-25T06:45:06.7603671Z > linger-desktop@0.4.2 test:electron
+2026-12-25T06:45:06.7604179Z > node test/run-electron.mjs
+2026-12-25T06:45:06.7604430Z 
+2026-12-25T06:45:06.7927580Z Downloading Electron binary...
+2026-12-25T06:45:09.3710444Z ok   a Windows-style certificate works with Electron 45.8.2
+2026-12-25T06:45:09.3979515Z ##[group]Run npm install --no-save playwright-core
+2026-12-25T06:45:09.3980211Z [36;1mnpm install --no-save playwright-core[0m
+2026-12-25T06:45:09.3981098Z [36;1mif [ "$RUNNER_OS" = Linux ]; then xvfb-run -a node test/smoke.mjs; else node test/smoke.mjs; fi[0m
+2026-12-25T06:45:09.4019692Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:45:09.4020051Z env:
+2026-12-25T06:45:09.4020244Z   GOTOOLCHAIN: local
+2026-12-25T06:45:09.4020464Z ##[endgroup]
+2026-12-25T06:45:10.6633263Z 
+2026-12-25T06:45:10.6634291Z added 1 package, and audited 301 packages in 1s
+2026-12-25T06:45:10.6635047Z 
+2026-12-25T06:45:10.6635669Z 48 packages are looking for funding
+2026-12-25T06:45:10.6636572Z   run `npm fund` for details
+2026-12-25T06:45:10.6987910Z 
+2026-12-25T06:45:10.6988710Z 9 vulnerabilities (8 moderate, 1 high)
+2026-12-25T06:45:10.6989134Z 
+2026-12-25T06:45:10.6989539Z To address issues that do not require attention, run:
+2026-12-25T06:45:10.6990133Z   npm audit fix
+2026-12-25T06:45:10.6990432Z 
+2026-12-25T06:45:10.6990876Z To address all issues (including breaking changes), run:
+2026-12-25T06:45:10.6991577Z   npm audit fix --force
+2026-12-25T06:45:10.6991862Z 
+2026-12-25T06:45:10.6992094Z Run `npm audit` for details.
+2026-12-25T06:45:10.7000594Z npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-25T06:45:10.7002037Z npm warn install-scripts   electron-winstaller@5.4.0 (install: node ./script/select-7z-arch.js)
+2026-12-25T06:45:10.7002864Z npm warn install-scripts   node-pty@1.1.0 (install: node-gyp rebuild)
+2026-12-25T06:45:10.7003352Z npm warn install-scripts
+2026-12-25T06:45:10.7004063Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+2026-12-25T06:45:11.9550822Z shells: bash, tmux, screen, pwsh
+2026-12-25T06:45:14.2319193Z ok   bash
+2026-12-25T06:45:16.4477578Z ok   tmux
+2026-12-25T06:45:20.1467605Z ok   screen
+2026-12-25T06:45:23.6957555Z ok   pwsh
+2026-12-25T06:45:23.7227549Z ##[group]Run sudo apt-get install -y -qq xrdp >/dev/null; sudo adduser xrdp ssl-cert; sudo systemctl restart xrdp; # without that group xrdp cannot read its key and offers no encryption
+2026-12-25T06:45:23.7229908Z [36;1msudo apt-get install -y -qq xrdp >/dev/null; sudo adduser xrdp ssl-cert; sudo systemctl restart xrdp; # without that group xrdp cannot read its key and offers no encryption[0m
+2026-12-25T06:45:23.7231396Z [36;1mfor i in $(seq 20); do ss -ltn | grep -q ':3389 ' && break; sleep 1; done; ss -ltn | grep 3389[0m
+2026-12-25T06:45:23.7232424Z [36;1mRDP_USER=nobody RDP_PASS=nothing RDP_EXPECT_PLAIN=1 xvfb-run -a node test/rdp-smoke.mjs[0m
+2026-12-25T06:45:23.7286702Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:45:23.7287428Z env:
+2026-12-25T06:45:23.7287731Z   GOTOOLCHAIN: local
+2026-12-25T06:45:23.7288099Z ##[endgroup]
+2026-12-25T06:45:55.0230371Z Adding user `xrdp' to group `ssl-cert' ...
+2026-12-25T06:45:55.0265882Z Adding user xrdp to group ssl-cert
+2026-12-25T06:45:55.0357953Z Done.
+2026-12-25T06:45:57.1538955Z LISTEN 0      2                  *:3389             *:*          
+2026-12-25T06:45:59.9929688Z ok   warned about the missing Network Level Authentication
+2026-12-25T06:46:01.4923493Z ok   the desktop is drawn (87 colours)
+2026-12-25T06:46:01.4943400Z ok   it fills the window, undistorted
+2026-12-25T06:46:04.6795587Z ok   disconnected
+2026-12-25T06:46:04.7305510Z ##[group]Run actions/upload-artifact@v7
+2026-12-25T06:46:04.7306009Z with:
+2026-12-25T06:46:04.7306329Z   retention-days: 5
+2026-12-25T06:46:04.7306706Z   name: screenshots-Linux-x64
+2026-12-25T06:46:04.7307402Z   path: desktop/smoke
+2026-12-25T06:46:04.7307788Z   if-no-files-found: ignore
+2026-12-25T06:46:04.7308195Z   compression-level: 6
+2026-12-25T06:46:04.7308567Z   overwrite: false
+2026-12-25T06:46:04.7308932Z   include-hidden-files: false
+2026-12-25T06:46:04.7309348Z   archive: true
+2026-12-25T06:46:04.7309673Z env:
+2026-12-25T06:46:04.7309977Z   GOTOOLCHAIN: local
+2026-12-25T06:46:04.7310328Z ##[endgroup]
+2026-12-25T06:46:04.9341996Z With the provided path, there will be 7 files uploaded
+2026-12-25T06:46:04.9367761Z Artifact name is valid!
+2026-12-25T06:46:04.9397749Z Root directory input is valid!
+2026-12-25T06:46:05.3103673Z Uploading artifact: screenshots-Linux-x64.zip
+2026-12-25T06:46:05.3161945Z Beginning upload of artifact content to blob storage
+2026-12-25T06:46:05.8762839Z Uploaded bytes 175974
+2026-12-25T06:46:05.9566442Z Finished uploading artifact content to blob storage!
+2026-12-25T06:46:05.9568781Z SHA256 digest of uploaded artifact is 6df543d2255d9463e26740b653e7a0504087ad533970a030a0158862b684bd3c
+2026-12-25T06:46:05.9571698Z Finalizing artifact upload
+2026-12-25T06:46:06.4658416Z Artifact screenshots-Linux-x64 successfully finalized. Artifact ID 17830907190
+2026-12-25T06:46:06.4660178Z Artifact screenshots-Linux-x64 has been successfully uploaded! Final size is 175974 bytes. Artifact ID is 17830907190
+2026-12-25T06:46:06.4662043Z Artifact download URL: https://github.com/Jenilsaija/Linger/actions/runs/51741517471/artifacts/17830907190
+2026-12-25T06:46:06.4839661Z ##[group]Run # Each name is passed on only when it has a value: the packager takes an empty certificate for a broken one.
+2026-12-25T06:46:06.4841117Z [36;1m# Each name is passed on only when it has a value: the packager takes an empty certificate for a broken one.[0m
+2026-12-25T06:46:06.4842687Z [36;1mif [ -n "$S_UPDATE_KEY" ]; then export LINGER_UPDATE_KEY="$S_UPDATE_KEY"; else echo "::warning::No update key is set, so updates are checked by checksum only."; fi[0m
+2026-12-25T06:46:06.4843866Z [36;1mcase "$RUNNER_OS" in[0m
+2026-12-25T06:46:06.4844329Z [36;1m  macOS) if [ -n "$S_MAC_CERT" ]; then[0m
+2026-12-25T06:46:06.4845842Z [36;1m      printf %s "$S_ASC_KEY" > "$RUNNER_TEMP/asc.p8"; export CSC_LINK="$S_MAC_CERT" CSC_KEY_PASSWORD="$S_MAC_CERT_PASSWORD" APPLE_API_KEY="$RUNNER_TEMP/asc.p8" APPLE_API_KEY_ID="$S_ASC_KEY_ID" APPLE_API_ISSUER="$S_ASC_ISSUER_ID"[0m
+2026-12-25T06:46:06.4847863Z [36;1m    else echo "::warning::No Apple certificate is set, so the Mac app is not signed."; fi ;;[0m
+2026-12-25T06:46:06.4849023Z [36;1m  Windows) if [ -n "$S_AZURE_SIGN_ENDPOINT" ]; then[0m
+2026-12-25T06:46:06.4850426Z [36;1m      for n in AZURE_SIGN_ENDPOINT AZURE_SIGN_ACCOUNT AZURE_SIGN_PROFILE AZURE_SIGN_PUBLISHER AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET; do v="S_$n"; export "$n=${!v}"; done[0m
+2026-12-25T06:46:06.4852121Z [36;1m    elif [ -n "$S_WIN_CERT" ]; then export WIN_CSC_LINK="$S_WIN_CERT" WIN_CSC_KEY_PASSWORD="$S_WIN_CERT_PASSWORD"[0m
+2026-12-25T06:46:06.4853460Z [36;1m    else echo "::warning::No Windows certificate is set, so the installers are not signed."; fi ;;[0m
+2026-12-25T06:46:06.4854269Z [36;1mesac[0m
+2026-12-25T06:46:06.4854887Z [36;1mnpx electron-builder --config scripts/builder-config.cjs --publish never[0m
+2026-12-25T06:46:06.4855645Z [36;1mnode scripts/sign-updates.cjs[0m
+2026-12-25T06:46:06.4904068Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:46:06.4904645Z env:
+2026-12-25T06:46:06.4904987Z   GOTOOLCHAIN: local
+2026-12-25T06:46:06.4905369Z   S_UPDATE_KEY: 
+2026-12-25T06:46:06.4905709Z   S_MAC_CERT: 
+2026-12-25T06:46:06.4906058Z   S_MAC_CERT_PASSWORD: 
+2026-12-25T06:46:06.4906434Z   S_ASC_KEY: 
+2026-12-25T06:46:06.4906760Z   S_ASC_KEY_ID: 
+2026-12-25T06:46:06.4907250Z   S_ASC_ISSUER_ID: 
+2026-12-25T06:46:06.4907603Z   S_WIN_CERT: 
+2026-12-25T06:46:06.4907936Z   S_WIN_CERT_PASSWORD: 
+2026-12-25T06:46:06.4908321Z   S_AZURE_SIGN_ENDPOINT: 
+2026-12-25T06:46:06.4908730Z   S_AZURE_SIGN_ACCOUNT: 
+2026-12-25T06:46:06.4909127Z   S_AZURE_SIGN_PROFILE: 
+2026-12-25T06:46:06.4909527Z   S_AZURE_SIGN_PUBLISHER: 
+2026-12-25T06:46:06.4909921Z   S_AZURE_TENANT_ID: 
+2026-12-25T06:46:06.4910284Z   S_AZURE_CLIENT_ID: 
+2026-12-25T06:46:06.4910652Z   S_AZURE_CLIENT_SECRET: 
+2026-12-25T06:46:06.4911036Z ##[endgroup]
+2026-12-25T06:46:06.5018640Z ##[warning]No update key is set, so updates are checked by checksum only.
+2026-12-25T06:46:07.5533312Z   • electron-builder  version=26.18.0 os=6.8.0-1077-azure
+2026-12-25T06:46:07.5629176Z   • loaded configuration  file=/home/runner/work/Linger/Linger/desktop/scripts/builder-config.cjs
+2026-12-25T06:46:08.6949414Z   • skipped dependencies rebuild  reason=npmRebuild is set to false
+2026-12-25T06:46:08.6951080Z   • packaging       platform=linux arch=x64 electron=45.8.2 appOutDir=dist/linux-unpacked
+2026-12-25T06:46:08.7833501Z   • downloaded      label=electron progress=100%
+2026-12-25T06:46:12.2534081Z   • downloaded electron zip extracted successfully  output=/home/runner/work/Linger/Linger/desktop/dist/linux-unpacked
+2026-12-25T06:46:12.2808881Z   • searching for node modules  pm=npm searchDir=/home/runner/work/Linger/Linger/desktop
+2026-12-25T06:46:14.9376828Z   • building        target=AppImage arch=x64 file=dist/Linger-0.4.2-linux-x86_64.AppImage
+2026-12-25T06:46:14.9388403Z   • building        target=tar.gz arch=x64 file=dist/Linger-0.4.2-linux-x64.tar.gz
+2026-12-25T06:46:14.9419752Z   • electron uses desktopName as app_id / WM_CLASS for window association. Without it desktop environments may not link running windows to this .desktop entry. Set desktopName in package.json and linux.syncDesktopName: true to fix.  reason=desktopName is not set in package.json docs=https://www.electron.build/linux#window-association-desktopname--syncdesktopname
+2026-12-25T06:46:15.4165713Z   • downloaded      label=appimage-12.0.1.7z progress=100%
+2026-12-25T06:46:15.7180486Z   • downloaded      label=7zip-linux-x64.tar.gz progress=100%
+2026-12-25T06:46:31.0405070Z   • building embedded block map  file=dist/Linger-0.4.2-linux-x86_64.AppImage
+2026-12-25T06:46:40.8127744Z   • building        target=deb arch=x64 file=dist/Linger-0.4.2-linux-amd64.deb
+2026-12-25T06:46:40.8166497Z   • adding autoupdate files for: deb  resourceDir=dist/linux-unpacked/resources
+2026-12-25T06:46:40.8224283Z   • electron uses desktopName as app_id / WM_CLASS for window association. Without it desktop environments may not link running windows to this .desktop entry. Set desktopName in package.json and linux.syncDesktopName: true to fix.  reason=desktopName is not set in package.json docs=https://www.electron.build/linux#window-association-desktopname--syncdesktopname
+2026-12-25T06:46:41.0053785Z   • downloaded      label=fpm-1.17.0-ruby-3.4.3-linux-amd64.7z progress=100%
+2026-12-25T06:48:13.2963642Z   • building        target=rpm arch=x64 file=dist/Linger-0.4.2-linux-x86_64.rpm
+2026-12-25T06:48:13.3033936Z   • adding autoupdate files for: rpm  resourceDir=dist/linux-unpacked/resources
+2026-12-25T06:48:13.3351653Z   • electron uses desktopName as app_id / WM_CLASS for window association. Without it desktop environments may not link running windows to this .desktop entry. Set desktopName in package.json and linux.syncDesktopName: true to fix.  reason=desktopName is not set in package.json docs=https://www.electron.build/linux#window-association-desktopname--syncdesktopname
+2026-12-25T06:51:10.3867565Z No update key is set, so the update information is not signed.
+2026-12-25T06:51:10.3956239Z ##[group]Run ls -l latest*.yml; cat latest*.yml; grep -q sha512 latest*.yml
+2026-12-25T06:51:10.3956811Z [36;1mls -l latest*.yml; cat latest*.yml; grep -q sha512 latest*.yml[0m
+2026-12-25T06:51:10.3992450Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:51:10.3992922Z env:
+2026-12-25T06:51:10.3993185Z   GOTOOLCHAIN: local
+2026-12-25T06:51:10.3993414Z ##[endgroup]
+2026-12-25T06:51:10.4066244Z -rw-r--r-- 1 runner runner 708 Dec 25 06:51 latest-linux.yml
+2026-12-25T06:51:10.4080287Z version: 0.4.2
+2026-12-25T06:51:10.4080866Z files:
+2026-12-25T06:51:10.4081615Z   - url: Linger-0.4.2-linux-x86_64.AppImage
+2026-12-25T06:51:10.4083112Z     sha512: panFaAU0OKbvoG4+/NYWd+mo6okobpL5E8lZtJO+WdQsWPdCDz3zsbt/ROR7zqH8T9pWaGm6+XZ+rL+dtJgiEw==
+2026-12-25T06:51:10.4084313Z     size: 132837606
+2026-12-25T06:51:10.4084955Z     blockMapSize: 139514
+2026-12-25T06:51:10.4085706Z   - url: Linger-0.4.2-linux-amd64.deb
+2026-12-25T06:51:10.4087389Z     sha512: ZOX14PXMyuZzIrtRYKke2AgYNLc5NBxr/NkBN2EWDAU9SdCiN5wkTSHPxu8x5kbs9iOJ3ZLBAvGyD93T4i/V5g==
+2026-12-25T06:51:10.4088760Z     size: 106394052
+2026-12-25T06:51:10.4089499Z   - url: Linger-0.4.2-linux-x86_64.rpm
+2026-12-25T06:51:10.4090978Z     sha512: STR7UgplIp9P74F8n45WNJ6cytnBbdp7vrIYY/yAhidAwXbo5br+nrCjmOuV7Pt492xGcJ5OOPNAIVGGq8MLRQ==
+2026-12-25T06:51:10.4092152Z     size: 94983305
+2026-12-25T06:51:10.4092925Z path: Linger-0.4.2-linux-x86_64.AppImage
+2026-12-25T06:51:10.4094353Z sha512: panFaAU0OKbvoG4+/NYWd+mo6okobpL5E8lZtJO+WdQsWPdCDz3zsbt/ROR7zqH8T9pWaGm6+XZ+rL+dtJgiEw==
+2026-12-25T06:51:10.4095649Z releaseDate: '2026-12-25T06:51:10.326Z'
+2026-12-25T06:51:10.4130885Z ##[group]Run find . -type f \( -name rdptls -o -name rdptls.exe \) | tee helpers; [ -s helpers ]; rm helpers
+2026-12-25T06:51:10.4131622Z [36;1mfind . -type f \( -name rdptls -o -name rdptls.exe \) | tee helpers; [ -s helpers ]; rm helpers[0m
+2026-12-25T06:51:10.4132096Z [36;1mcase "$RUNNER_OS" in[0m
+2026-12-25T06:51:10.4133026Z [36;1m  Windows) powershell -Command '$p = Start-Process -FilePath .\win-unpacked\Linger.exe -ArgumentList "--self-test" -PassThru; if (-not $p.WaitForExit(90000)) { $p.Kill(); "timed out"; exit 1 }; "exit code $($p.ExitCode)"; exit $p.ExitCode' ;;[0m
+2026-12-25T06:51:10.4134453Z [36;1m  macOS) codesign --verify --deep --strict mac-arm64/Linger.app; codesign --verify --deep --strict mac/Linger.app; mac-arm64/Linger.app/Contents/MacOS/Linger --self-test ;;[0m
+2026-12-25T06:51:10.4135432Z [36;1m  Linux) sudo apt-get install -y -qq ./*.deb >/dev/null; timeout 120 xvfb-run -a linger-desktop --self-test ;;[0m
+2026-12-25T06:51:10.4135955Z [36;1mesac[0m
+2026-12-25T06:51:10.4167266Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:51:10.4167674Z env:
+2026-12-25T06:51:10.4167875Z   GOTOOLCHAIN: local
+2026-12-25T06:51:10.4168107Z ##[endgroup]
+2026-12-25T06:51:10.4262555Z ./linux-unpacked/resources/rdptls
+2026-12-25T06:51:24.6892201Z [10921:1225/065124.688655:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+2026-12-25T06:51:24.7759072Z [10921:1225/065124.774098:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+2026-12-25T06:51:24.8224744Z [10921:1225/065124.821014:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+2026-12-25T06:51:24.8251620Z [10921:1225/065124.823758:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+2026-12-25T06:51:24.8279037Z [10921:1225/065124.823830:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+2026-12-25T06:51:24.8709423Z [10921:1225/065124.869130:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+2026-12-25T06:51:28.3464418Z self-test passed
+2026-12-25T06:51:28.4160131Z ##[group]Run mkdir -p release-files && cp $(ls desktop/dist/Linger-*.{exe,dmg,zip,AppImage,deb,rpm,tar.gz} desktop/dist/Linger-*-setup.exe.blockmap desktop/dist/latest*.yml desktop/dist/latest*.yml.sig 2>/dev/null || true) release-files/ && ls -l release-files
+2026-12-25T06:51:28.4163136Z [36;1mmkdir -p release-files && cp $(ls desktop/dist/Linger-*.{exe,dmg,zip,AppImage,deb,rpm,tar.gz} desktop/dist/Linger-*-setup.exe.blockmap desktop/dist/latest*.yml desktop/dist/latest*.yml.sig 2>/dev/null || true) release-files/ && ls -l release-files[0m
+2026-12-25T06:51:28.4213436Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T06:51:28.4214021Z env:
+2026-12-25T06:51:28.4214359Z   GOTOOLCHAIN: local
+2026-12-25T06:51:28.4214730Z ##[endgroup]
+2026-12-25T06:51:28.9737795Z total 450112
+2026-12-25T06:51:28.9742505Z -rw-r--r-- 1 runner runner 106394052 Dec 25 06:51 Linger-0.4.2-linux-amd64.deb
+2026-12-25T06:51:28.9744370Z -rw-r--r-- 1 runner runner 126682788 Dec 25 06:51 Linger-0.4.2-linux-x64.tar.gz
+2026-12-25T06:51:28.9745574Z -rwxr-xr-x 1 runner runner 132837606 Dec 25 06:51 Linger-0.4.2-linux-x86_64.AppImage
+2026-12-25T06:51:28.9746718Z -rw-r--r-- 1 runner runner  94983305 Dec 25 06:51 Linger-0.4.2-linux-x86_64.rpm
+2026-12-25T06:51:28.9747952Z -rw-r--r-- 1 runner runner       708 Dec 25 06:51 latest-linux.yml
+2026-12-25T06:51:28.9818462Z ##[group]Run actions/cache/save@v6
+2026-12-25T06:51:28.9818931Z with:
+2026-12-25T06:51:28.9819272Z   path: release-files
+2026-12-25T06:51:28.9819679Z   key: release-51741517471-Linux-x64
+2026-12-25T06:51:28.9820162Z   enableCrossOsArchive: true
+2026-12-25T06:51:28.9820575Z env:
+2026-12-25T06:51:28.9820897Z   GOTOOLCHAIN: local
+2026-12-25T06:51:28.9821262Z ##[endgroup]
+2026-12-25T06:51:29.2389120Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Linger/Linger --files-from manifest.txt --use-compress-program zstdmt
+2026-12-25T06:51:31.5723117Z Sent 0 of 460151441 (0.0%), 0.0 MBs/sec
+2026-12-25T06:51:32.5664408Z Sent 67108864 of 460151441 (14.6%), 32.0 MBs/sec
+2026-12-25T06:51:33.3184518Z Sent 460151441 of 460151441 (100.0%), 159.3 MBs/sec
+2026-12-25T06:51:33.7551703Z Cache saved with key: release-51741517471-Linux-x64
+2026-12-25T06:51:33.7774445Z ##[group]Run actions/upload-artifact@v7
+2026-12-25T06:51:33.7774975Z with:
+2026-12-25T06:51:33.7775319Z   name: linger-Linux-x64
+2026-12-25T06:51:33.7775729Z   retention-days: 5
+2026-12-25T06:51:33.7776121Z   if-no-files-found: error
+2026-12-25T06:51:33.7778188Z   path: desktop/dist/Linger-*.exe
+desktop/dist/Linger-*.dmg
+desktop/dist/Linger-*.zip
+desktop/dist/Linger-*.AppImage
+desktop/dist/Linger-*.deb
+desktop/dist/Linger-*.rpm
+desktop/dist/Linger-*.tar.gz
+desktop/dist/Linger-*-setup.exe.blockmap
+desktop/dist/latest*.yml
+desktop/dist/latest*.yml.sig
+
+2026-12-25T06:51:33.7780185Z   compression-level: 6
+2026-12-25T06:51:33.7780581Z   overwrite: false
+2026-12-25T06:51:33.7780976Z   include-hidden-files: false
+2026-12-25T06:51:33.7781698Z   archive: true
+2026-12-25T06:51:33.7782050Z env:
+2026-12-25T06:51:33.7782382Z   GOTOOLCHAIN: local
+2026-12-25T06:51:33.7782760Z ##[endgroup]
+2026-12-25T06:51:34.0253157Z With the provided path, there will be 5 files uploaded
+2026-12-25T06:51:34.0259827Z Artifact name is valid!
+2026-12-25T06:51:34.0260765Z Root directory input is valid!
+2026-12-25T06:51:34.4321449Z Uploading artifact: linger-Linux-x64.zip
+2026-12-25T06:51:34.4380795Z Beginning upload of artifact content to blob storage
+2026-12-25T06:51:35.7362584Z Uploaded bytes 8388608
+2026-12-25T06:51:36.1323009Z Uploaded bytes 16777216
+2026-12-25T06:51:36.2213110Z Uploaded bytes 25165824
+2026-12-25T06:51:36.5053176Z Uploaded bytes 33554432
+2026-12-25T06:51:36.5568798Z Uploaded bytes 41943040
+2026-12-25T06:51:36.9018189Z Uploaded bytes 50331648
+2026-12-25T06:51:37.2737287Z Uploaded bytes 58720256
+2026-12-25T06:51:37.6224062Z Uploaded bytes 67108864
+2026-12-25T06:51:37.8839945Z Uploaded bytes 75497472
+2026-12-25T06:51:38.8450090Z Uploaded bytes 83886080
+2026-12-25T06:51:39.0970558Z Uploaded bytes 92274688
+2026-12-25T06:51:39.2299366Z Uploaded bytes 100663296
+2026-12-25T06:51:39.3145871Z Uploaded bytes 109051904
+2026-12-25T06:51:39.9068339Z Uploaded bytes 117440512
+2026-12-25T06:51:40.2028042Z Uploaded bytes 125829120
+2026-12-25T06:51:40.3507962Z Uploaded bytes 134217728
+2026-12-25T06:51:40.5814656Z Uploaded bytes 142606336
+2026-12-25T06:51:40.9278345Z Uploaded bytes 150994944
+2026-12-25T06:51:41.2981334Z Uploaded bytes 159383552
+2026-12-25T06:51:41.7001991Z Uploaded bytes 167772160
+2026-12-25T06:51:42.0308009Z Uploaded bytes 176160768
+2026-12-25T06:51:42.3339140Z Uploaded bytes 184549376
+2026-12-25T06:51:42.7249932Z Uploaded bytes 192937984
+2026-12-25T06:51:43.0677957Z Uploaded bytes 201326592
+2026-12-25T06:51:43.3997710Z Uploaded bytes 209715200
+2026-12-25T06:51:43.7415696Z Uploaded bytes 218103808
+2026-12-25T06:51:44.0499924Z Uploaded bytes 226492416
+2026-12-25T06:51:44.4818043Z Uploaded bytes 234881024
+2026-12-25T06:51:44.8045596Z Uploaded bytes 243269632
+2026-12-25T06:51:45.2127911Z Uploaded bytes 251658240
+2026-12-25T06:51:45.5508190Z Uploaded bytes 260046848
+2026-12-25T06:51:45.8921426Z Uploaded bytes 268435456
+2026-12-25T06:51:46.1544763Z Uploaded bytes 276824064
+2026-12-25T06:51:46.4261782Z Uploaded bytes 285212672
+2026-12-25T06:51:46.9866661Z Uploaded bytes 293601280
+2026-12-25T06:51:47.1365191Z Uploaded bytes 301989888
+2026-12-25T06:51:47.4727409Z Uploaded bytes 310378496
+2026-12-25T06:51:47.6626495Z Uploaded bytes 318767104
+2026-12-25T06:51:47.7245971Z Uploaded bytes 327155712
+2026-12-25T06:51:47.9705274Z Uploaded bytes 335544320
+2026-12-25T06:51:48.2230298Z Uploaded bytes 343932928
+2026-12-25T06:51:48.5445538Z Uploaded bytes 352321536
+2026-12-25T06:51:48.8122542Z Uploaded bytes 360710144
+2026-12-25T06:51:49.0454353Z Uploaded bytes 369098752
+2026-12-25T06:51:49.3983670Z Uploaded bytes 377487360
+2026-12-25T06:51:49.5488611Z Uploaded bytes 385875968
+2026-12-25T06:51:49.7935824Z Uploaded bytes 394264576
+2026-12-25T06:51:50.0249539Z Uploaded bytes 402653184
+2026-12-25T06:51:50.2908586Z Uploaded bytes 411041792
+2026-12-25T06:51:50.5661214Z Uploaded bytes 419430400
+2026-12-25T06:51:50.7958484Z Uploaded bytes 427819008
+2026-12-25T06:51:51.0537808Z Uploaded bytes 436207616
+2026-12-25T06:51:51.2748503Z Uploaded bytes 444596224
+2026-12-25T06:51:51.5247423Z Uploaded bytes 452984832
+2026-12-25T06:51:51.7798443Z Uploaded bytes 460110078
+2026-12-25T06:51:51.8578662Z Finished uploading artifact content to blob storage!
+2026-12-25T06:51:51.8579973Z SHA256 digest of uploaded artifact is 7820d46ef98111b5b50a524c175ecb30b3132cd047bc63c686bbace05e7338a4
+2026-12-25T06:51:51.8582559Z Finalizing artifact upload
+2026-12-25T06:51:52.3777178Z Artifact linger-Linux-x64 successfully finalized. Artifact ID 17832156170
+2026-12-25T06:51:52.3779190Z Artifact linger-Linux-x64 has been successfully uploaded! Final size is 460110078 bytes. Artifact ID is 17832156170
+2026-12-25T06:51:52.3781277Z Artifact download URL: https://github.com/Jenilsaija/Linger/actions/runs/51741517471/artifacts/17832156170
+2026-12-25T06:51:52.4130842Z Post job cleanup.
+2026-12-25T06:51:52.6023879Z Post job cleanup.
+2026-12-25T06:51:52.8432347Z Post job cleanup.
+2026-12-25T06:51:52.9914362Z [command]/usr/bin/git version
+2026-12-25T06:51:53.0017847Z git version 2.56.1
+2026-12-25T06:51:53.0128951Z Temporarily overriding HOME='/home/runner/work/_temp/282db571-d8ea-4ab9-a403-7be906f28107' before making global git config changes
+2026-12-25T06:51:53.0148201Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T06:51:53.0200527Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Linger/Linger
+2026-12-25T06:51:53.0254535Z Removing SSH command configuration
+2026-12-25T06:51:53.0255521Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T06:51:53.0258359Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T06:51:53.0695321Z Removing HTTP extra header
+2026-12-25T06:51:53.0696777Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T06:51:53.0856459Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T06:51:53.1477578Z Removing includeIf entries pointing to credentials config files
+2026-12-25T06:51:53.1518181Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T06:51:53.1547811Z includeif.gitdir:/home/runner/work/Linger/Linger/.git.path
+2026-12-25T06:51:53.1577204Z includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path
+2026-12-25T06:51:53.1579968Z includeif.gitdir:/github/workspace/.git.path
+2026-12-25T06:51:53.1607952Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-25T06:51:53.1648857Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Linger/Linger/.git.path
+2026-12-25T06:51:53.1649883Z /home/runner/work/_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config
+2026-12-25T06:51:53.1651834Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Linger/Linger/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-2c0958eb\-57e0\-49f3\-8679\-e8a3666130d4\.config
+2026-12-25T06:51:53.1653721Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path
+2026-12-25T06:51:53.1697672Z /home/runner/work/_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config
+2026-12-25T06:51:53.1741446Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Linger/Linger/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-2c0958eb\-57e0\-49f3\-8679\-e8a3666130d4\.config
+2026-12-25T06:51:53.1791753Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-25T06:51:53.1824349Z /github/runner_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config
+2026-12-25T06:51:53.1831931Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-2c0958eb\-57e0\-49f3\-8679\-e8a3666130d4\.config
+2026-12-25T06:51:53.1877855Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-25T06:51:53.1912480Z /github/runner_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config
+2026-12-25T06:51:53.1920850Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-2c0958eb\-57e0\-49f3\-8679\-e8a3666130d4\.config
+2026-12-25T06:51:53.1972701Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T06:51:53.2300268Z Removing credentials config '/home/runner/work/_temp/git-credentials-2c0958eb-57e0-49f3-8679-e8a3666130d4.config'
+2026-12-25T06:51:53.2487223Z Cleaning up orphan processes
+2026-12-25T06:51:53.2873277Z Terminate orphan process: pid (7890) (bash)
+2026-12-25T06:51:53.2899426Z Terminate orphan process: pid (7915) (bash)
+2026-12-25T06:51:53.2920389Z Terminate orphan process: pid (7933) (tmux: server)
+2026-12-25T06:51:53.2958827Z Terminate orphan process: pid (7934) (bash)
+2026-12-25T06:51:53.2982095Z Terminate orphan process: pid (8099) (SCREEN)
+2026-12-25T06:51:53.3022737Z Terminate orphan process: pid (8100) (bash)
