@@ -1,0 +1,35 @@
+name: Website
+# Publishes the public pages (start page, pricing, docs and so on) on GitHub Pages. Linger itself needs a server and is only linked from there.
+# Turn it on once: Settings → Pages → Source: GitHub Actions. If Linger moves, set the repository variable LINGER_APP_URL to its new address.
+on:
+  push:
+    branches: [main]
+    paths: ["client/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  website:
+    if: ${{ !github.event.repository.private }} # GitHub's free plan has no Pages for private repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: node site-gen.mjs && node pages-build.mjs
+        working-directory: client
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          APP_URL: ${{ vars.LINGER_APP_URL }}
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: client/pages-dist, include-hidden-files: true }
+      - id: deploy
+        uses: actions/deploy-pages@v5
