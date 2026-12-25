@@ -85,8 +85,9 @@ jobs:
         timeout-minutes: 4
         run: npm ci --prefix mobile && npm --prefix client run build:desktop && npm --prefix client run build:mobile && node e2e/apps-ui.mjs
       - uses: actions/upload-artifact@v7
+        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
         if: always()
-        with: { name: screenshots-journey, path: e2e/shots, if-no-files-found: ignore }
+        with: { retention-days: 5, name: screenshots-journey, path: e2e/shots, if-no-files-found: ignore }
       - run: node load.mjs 100
         working-directory: server
         timeout-minutes: 3
@@ -157,7 +158,8 @@ jobs:
       - if: failure()
         run: sudo journalctl -u linger -u linger-sessions -n 60 --no-pager
       - uses: actions/upload-artifact@v7
-        with: { name: linger-Server, path: out/*.tar.gz, if-no-files-found: error }
+        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        with: { retention-days: 5, name: linger-Server, path: out/*.tar.gz, if-no-files-found: error }
 
   desktop:
     needs: test
@@ -227,8 +229,9 @@ jobs:
           for i in $(seq 20); do ss -ltn | grep -q ':3389 ' && break; sleep 1; done; ss -ltn | grep 3389
           RDP_USER=nobody RDP_PASS=nothing RDP_EXPECT_PLAIN=1 xvfb-run -a node test/rdp-smoke.mjs
       - uses: actions/upload-artifact@v7
+        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
         if: always()
-        with: { name: "screenshots-${{ matrix.name }}", path: desktop/smoke, if-no-files-found: ignore }
+        with: { retention-days: 5, name: "screenshots-${{ matrix.name }}", path: desktop/smoke, if-no-files-found: ignore }
       - name: Package, and sign with whatever certificates are set
         working-directory: desktop
         env:
@@ -275,8 +278,10 @@ jobs:
             Linux) sudo apt-get install -y -qq ./*.deb >/dev/null; timeout 120 xvfb-run -a linger-desktop --self-test ;;
           esac
       - uses: actions/upload-artifact@v7
+        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
         with:
           name: linger-${{ matrix.name }}
+          retention-days: 5
           if-no-files-found: error
           path: |
             desktop/dist/Linger-*.exe
@@ -323,7 +328,8 @@ jobs:
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "out/Linger-$V-android.apk"
           unzip -l "out/Linger-$V-android.apk" | grep liblingerpty.so
       - uses: actions/upload-artifact@v7
-        with: { name: linger-Android, path: mobile/android/out/*.apk, if-no-files-found: error }
+        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        with: { retention-days: 5, name: linger-Android, path: mobile/android/out/*.apk, if-no-files-found: error }
 
   ios:
     # An unsigned app for real devices. It must be signed with an Apple ID (for example with AltStore or Sideloadly) before it installs.
@@ -360,7 +366,8 @@ jobs:
           export ASC_KEY_FILE="$RUNNER_TEMP/AuthKey.p8" BUILD_NUMBER="$GITHUB_RUN_NUMBER"; printf %s "$S_ASC_KEY" > "$ASC_KEY_FILE"
           mobile/ios/store-build.sh --upload
       - uses: actions/upload-artifact@v7
-        with: { name: linger-iOS, path: mobile/ios/App/*.ipa, if-no-files-found: error }
+        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        with: { retention-days: 5, name: linger-iOS, path: mobile/ios/App/*.ipa, if-no-files-found: error }
 
   release:
     # Runs only when every build above passed, so a release always has every platform.
