@@ -79,13 +79,16 @@ async function openPostgres(url) {
 }
 export const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 // AES-256-GCM for secrets at rest. Key comes from env (32 bytes, base64), never from the repo.
-export function makeVault(keyB64) {
-  const key = Buffer.from(keyB64 || '', 'base64');
-  if (key.length !== 32) throw new Error('KESTREL_MASTER_KEY must be 32 bytes base64 (openssl rand -base64 32)');
+// oldKeys are only for reading: they are used while the master key is being changed (see rotate.js). What is written always uses the current key.
+export function makeVault(keyB64, oldKeys = '') {
+  const parse = (b64, name) => { const k = Buffer.from(b64 || '', 'base64'); if (k.length !== 32) throw new Error(`${name} must be 32 bytes base64 (openssl rand -base64 32)`); return k; };
+  const key = parse(keyB64, 'KESTREL_MASTER_KEY'), old = String(oldKeys || '').split(',').map((k) => k.trim()).filter(Boolean).map((k) => parse(k, 'KESTREL_MASTER_KEY_OLD'));
+  const read = (b64, k) => { const b = Buffer.from(b64, 'base64'); const d = createDecipheriv('aes-256-gcm', k, b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); };
   return {
     seal(txt) { const iv = randomBytes(12); const c = createCipheriv('aes-256-gcm', key, iv);
       const ct = Buffer.concat([c.update(txt, 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64'); },
-    open(b64) { const b = Buffer.from(b64, 'base64'); const d = createDecipheriv('aes-256-gcm', key, b.subarray(0, 12));
-      d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); },
+    // Every value carries a check, so a wrong key fails instead of returning nonsense.
+    open(b64) { try { return read(b64, key); } catch (e) { for (const k of old) try { return read(b64, k); } catch { /* not this one */ } throw e; } },
+    isCurrent(b64) { try { read(b64, key); return true; } catch { return false; } },
   };
 }

@@ -59,6 +59,6 @@ export async function registerSetup(app, { db, vault, staticDir, setupToken, new
       throw err;
     }
     await newSession(id, req.headers['user-agent'], rep);
-    return { ok: true };
+    return { ok: true }; // the admin page then asks for a first passkey
   });
 }

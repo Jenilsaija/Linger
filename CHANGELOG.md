@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 (preview)
+
+- **Admins need a passkey.** After this update an admin signs in as before, and the admin page asks for a passkey. If you have none yet, it
+  lets you add one there. `node src/cli.js reset-passkeys <email>` helps when all are lost.
+- **Phone apps: sign in with a passkey.**
+- **Sound from Windows desktops**, with a button to turn it off.
+- **One list of sessions** in the desktop and phone apps: open here, in the cloud, and on your computers.
+- **Changing the master key** without downtime: `deploy/rotate-key.sh`.
+- **Usage on the admin page:** people active each week, how many stay, paid plans, and the data Windows desktops use, with optional limits.
+- **Ready for signing:** Windows, macOS and App Store builds are signed as soon as the certificates are set, and updates can be signed too.
+- **Versions for the API and for terminal messages**, so older apps keep working after a server update. Apps from 0.3 still work.
+- The website's terminal page is split into parts, and all apps share one connection to the server.
+- Upgrading: run the installer again. Going back to 0.3 works too.
+
 ## 0.3.0 (preview)
 
 - **Windows desktops (RDP)** on the website, in the desktop app (also straight to your own network) and in the phone apps.

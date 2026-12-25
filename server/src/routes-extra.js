@@ -1,52 +1,73 @@
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { PLANS } from './sandbox.js';
+import { sha256 } from './db.js';
+import { deviceFrom } from './devices.js';
 import argon2 from 'argon2';
 import { generateSecret, generateURI } from 'otplib';
 
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 const unb64u = (s) => new Uint8Array(Buffer.from(s, 'base64url'));
 
-export function registerExtra(app, { reauth, recovery, mail, db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp }) {
+export function registerExtra(app, { enroll, adminPasskey, markPasskey, reauth, recovery, mail, db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp }) {
   const rpID = new URL(origin).hostname, now = () => Date.now();
   const saveCh = async (key, challenge) => await db.prepare('INSERT INTO challenges VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET challenge=excluded.challenge, expires_at=excluded.expires_at').run(key, challenge, now() + 5 * 60e3);
   const takeCh = async (key) => { const r = await db.prepare('DELETE FROM challenges WHERE key=? RETURNING *').get(key); return r && r.expires_at > now() ? r.challenge : null; };
   const need = async (req, rep, admin = false) => { const a = await authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } if (admin && a.role !== 'admin') { rep.code(403).send({ error: 'forbidden' }); return null; } return a; };
 
   // ---- passkeys (WebAuthn, user verification required)
+  // Someone who only has an admin's authenticator code must not be able to add a passkey of their own, or remove the real one.
+  const own = async (a, rep) => { if (a.role !== 'admin' || !adminPasskey || a.passkey || !await db.prepare('SELECT 1 x FROM passkeys WHERE user_id=?').get(a.user_id)) return true; rep.code(403).send({ error: 'sign in with your existing passkey first', needPasskey: true }); return false; };
   app.post('/api/passkey/register/options', async (req, rep) => {
-    const a = await need(req, rep); if (!a) return;
+    const a = await need(req, rep); if (!a) return; if (a.device_id) return rep.code(400).send({ error: 'add passkeys on the website' }); if (!await own(a, rep)) return;
     const existing = await db.prepare('SELECT id,transports FROM passkeys WHERE user_id=?').all(a.user_id);
     const opts = await generateRegistrationOptions({ rpName: appName, rpID, userName: a.email, userID: new TextEncoder().encode(a.user_id), attestationType: 'none',
       authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, excludeCredentials: existing.map((c) => ({ id: c.id })) });
     await saveCh('reg:' + a.user_id, opts.challenge); return opts;
   });
   app.post('/api/passkey/register/verify', async (req, rep) => {
-    const a = await need(req, rep); if (!a) return; const ch = await takeCh('reg:' + a.user_id); if (!ch) return rep.code(400).send({ error: 'expired' });
+    const a = await need(req, rep); if (!a) return; if (a.device_id) return rep.code(400).send({ error: 'add passkeys on the website' }); if (!await own(a, rep)) return; const ch = await takeCh('reg:' + a.user_id); if (!ch) return rep.code(400).send({ error: 'expired' });
     try {
       const v = await verifyRegistrationResponse({ response: req.body, expectedChallenge: ch, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: true });
       if (!v.verified) return rep.code(400).send({ error: 'not verified' });
       const c = v.registrationInfo.credential;
       await db.prepare('INSERT INTO passkeys VALUES(?,?,?,?,?,?)').run(c.id, a.user_id, b64u(c.publicKey), c.counter, JSON.stringify(c.transports || []), now());
-      await audit(a.user_id, 'passkey_add'); return { ok: true };
+      await markPasskey(a.th); await audit(a.user_id, 'passkey_add'); return { ok: true };
     } catch (e) { return rep.code(400).send({ error: 'verification failed' }); }
   });
   app.post('/api/passkey/login/options', async () => {
     const opts = await generateAuthenticationOptions({ rpID, userVerification: 'required' });
     const chId = randomBytes(16).toString('base64url'); await saveCh('auth:' + chId, opts.challenge); return { opts, chId };
   });
-  app.post('/api/passkey/login/verify', async (req, rep) => {
+  // Returns the person this passkey belongs to, or answers the request itself.
+  async function checkPasskey(req, rep) {
     const { chId, response } = req.body || {}; const ch = typeof chId === 'string' && await takeCh('auth:' + chId);
-    if (!ch || !response?.id) return rep.code(400).send({ error: 'invalid' });
-    const pk = await db.prepare('SELECT p.*, u.disabled FROM passkeys p JOIN users u ON u.id=p.user_id WHERE p.id=?').get(response.id);
-    if (!pk || pk.disabled) return rep.code(401).send({ error: 'invalid credentials' });
+    if (!ch || !response?.id) { rep.code(400).send({ error: 'invalid' }); return null; }
+    const pk = await db.prepare('SELECT p.*, u.disabled, u.email FROM passkeys p JOIN users u ON u.id=p.user_id WHERE p.id=?').get(response.id);
+    if (!pk || pk.disabled) { rep.code(401).send({ error: 'invalid credentials' }); return null; }
     try {
       const v = await verifyAuthenticationResponse({ response, expectedChallenge: ch, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: true,
         credential: { id: pk.id, publicKey: unb64u(pk.pub), counter: pk.counter, transports: JSON.parse(pk.transports || '[]') } });
       if (!v.verified) throw new Error('no');
       await db.prepare('UPDATE passkeys SET counter=? WHERE id=?').run(v.authenticationInfo.newCounter, pk.id);
-      await audit(pk.user_id, 'login_passkey', req.ip); await newSession(pk.user_id, req.headers['user-agent'], rep); return { ok: true };
-    } catch { await audit(pk.user_id, 'login_fail_passkey', req.ip); return rep.code(401).send({ error: 'invalid credentials' }); }
+      return pk;
+    } catch { await audit(pk.user_id, 'login_fail_passkey', req.ip); rep.code(401).send({ error: 'invalid credentials' }); return null; }
+  }
+  app.post('/api/passkey/login/verify', async (req, rep) => { const pk = await checkPasskey(req, rep); if (!pk) return; await audit(pk.user_id, 'login_passkey', req.ip); await newSession(pk.user_id, req.headers['user-agent'], rep, true); return { ok: true }; });
+
+  // ---- passkey sign-in for the phone app. Passkeys belong to this website's address, so the app opens /connect-app in the phone's browser,
+  // the person uses their passkey there, and the page hands the app a code that works once. The app must also show the secret whose hash it
+  // sent at the start (PKCE), so a program that catches the code cannot use it, and nobody can be tricked into signing in someone else's app.
+  const codes = new Map(), CODE_MS = 120e3;
+  app.post('/api/app/passkey/finish', async (req, rep) => {
+    const { name, platform, error } = deviceFrom(req.body); if (error) return rep.code(400).send({ error }); const challenge = String(req.body?.challenge || ''); if (!/^[A-Za-z0-9_-]{43}$/.test(challenge)) return rep.code(400).send({ error: 'open this page from the Linger app' });
+    const pk = await checkPasskey(req, rep); if (!pk) return; for (const [k, c] of codes) if (c.exp < now()) codes.delete(k);
+    const code = randomBytes(32).toString('base64url'); codes.set(sha256(code), { user: pk.user_id, challenge, name, platform, exp: now() + CODE_MS }); return { code };
+  });
+  app.post('/api/app/passkey/token', async (req, rep) => {
+    const key = 'apppk|' + req.ip; if (await throttled(key)) return rep.code(429).send({ error: 'too many attempts' }); const { code, verifier } = req.body || {}; const k = sha256(String(code || '')), c = codes.get(k); codes.delete(k); // one try for each code, right or wrong
+    if (!c || c.exp < now() || typeof verifier !== 'string' || !/^[A-Za-z0-9_-]{43,128}$/.test(verifier) || createHash('sha256').update(verifier).digest('base64url') !== c.challenge) { await fail(key); return rep.code(401).send({ error: 'this sign-in expired; try again' }); }
+    const u = await db.prepare('SELECT id,email FROM users WHERE id=? AND disabled=0').get(c.user); if (!u) return rep.code(401).send({ error: 'invalid credentials' }); await clearFail(key); await audit(u.id, 'login_passkey', req.ip); return enroll(u, c.name, c.platform, rep);
   });
 
   // ---- account settings
@@ -82,7 +103,7 @@ export function registerExtra(app, { reauth, recovery, mail, db, devices, authed
   app.post('/api/account/recovery', async (req, rep) => { const a = await need(req, rep); if (!a) return; if (!await reauth(a, req.body?.code, rep)) return;
     const codes = await recovery.create(a.user_id); await audit(a.user_id, 'recovery_codes_create'); return { codes }; });
   app.post('/api/account/passkeys/remove', async (req, rep) => { const a = await need(req, rep); if (!a) return;
-    if (!await reauth(a, req.body?.code, rep)) return; const r = await db.prepare('DELETE FROM passkeys WHERE id=? AND user_id=?').run(String(req.body?.id), a.user_id);
+    if (!await own(a, rep)) return; if (!await reauth(a, req.body?.code, rep)) return; const r = await db.prepare('DELETE FROM passkeys WHERE id=? AND user_id=?').run(String(req.body?.id), a.user_id);
     await audit(a.user_id, 'passkey_remove'); return { ok: r.changes > 0 }; });
   app.post('/api/account/sessions/revoke', async (req, rep) => { const a = await need(req, rep); if (!a) return;
     const ref = String(req.body?.ref || ''); if (!/^[A-Za-z0-9_-]{12}$/.test(ref) && !/^[0-9a-f]{12}$/.test(ref)) return rep.code(400).send({ error: 'bad ref' });

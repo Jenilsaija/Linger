@@ -8,6 +8,7 @@ import { THEMES, FONTS, themeById, xtermTheme, applyChrome, cached, cache } from
 import { beep, copyText } from './alerts.js';
 import { LocalTransport } from './transport.js';
 import { mountDesktop } from './rdp-view.js';
+import { describe, keyOf, sessionList } from '../../desktop/src/session-list.mjs';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -151,14 +152,20 @@ function signIn(after) {
 }
 const ago = (t) => new Date(t).toLocaleString();
 async function cloudSessions() {
-  const st = await tp.account.status(); if (!st.signedIn) return signIn(cloudSessions);
-  dialog('Cloud and computers', async (box, close) => {
-    const body = el('div', { className: 'share-list' }, el('p', { className: 'desc', textContent: 'Loading…' })); box.append(head('Cloud and computers', close), body); const row = (name, small, ...b) => el('div', { className: 'row' }, el('div', {}, el('b', { textContent: name }), el('small', { textContent: small })), el('div', { className: 'copyrow' }, ...b));
-    try { const l = await tp.cloud.list(); body.replaceChildren();
-      body.append(el('h3', { textContent: 'Running in the cloud' })); if (!l.panes.length) body.append(el('p', { className: 'desc', textContent: 'Nothing is running.' })); for (const x of l.panes) body.append(row(x.label, x.open ? 'open in this window' : 'running', btn(x.open ? 'Show' : 'Open', 'ghost sm', () => { close(); if (x.open) show(x.id); else openSession('cloudPane', x.id, x.label); })));
-      body.append(el('h3', { textContent: 'Cloud SSH hosts' })); if (!l.hosts.length) body.append(el('p', { className: 'desc', textContent: 'Add hosts on the Linger website.' })); for (const h of l.hosts) body.append(row(h.name, h.detail, btn('Connect', 'ghost sm', () => { close(); if (h.proto === 'rdp') openDesktop('cloud', h); else openSession('cloudHost', h.id, h.name); })));
-      body.append(el('h3', { textContent: 'My computers' })); if (!l.computers.length) body.append(el('p', { className: 'desc', textContent: 'No other computer is online. On the other computer, open Linger, sign in and turn on "Share this computer".' })); for (const c of l.computers) body.append(row(c.name, c.platform, btn('Open…', 'ghost sm', () => computer(c))));
-    } catch (e) { body.replaceChildren(el('p', { className: 'err', textContent: e.message })); } });
+  const [st, own] = await Promise.all([tp.account.status(), tp.sessions().catch(() => ({ sessions: [] }))]);
+  dialog('Sessions and computers', async (box, close) => {
+    const body = el('div', { className: 'share-list' }, el('p', { className: 'desc', textContent: 'Loading…' })); box.append(head('Sessions and computers', close), body); const row = (name, small, ...b) => el('div', { className: 'row' }, el('div', {}, el('b', { textContent: name }), el('small', { textContent: small })), el('div', { className: 'copyrow' }, ...b));
+    let l = { panes: [], hosts: [], computers: [] }, problem = ''; if (st.signedIn) try { l = await tp.cloud.list(); } catch (e) { problem = e.message; }
+    // One list, wherever a session runs. A tab here gets the key of the session it shows, so nothing is listed twice.
+    const keys = new Map([...l.panes.filter((x) => x.open).map((x) => [x.id, [keyOf.cloud(x.id), 'Cloud']]), ...l.computers.flatMap((c) => (c.sessions || []).filter((s) => s.tab).map((s) => [s.tab, [keyOf.computer(c.id, s.id), c.name]]))]);
+    const all = sessionList({ here: [...panes.values()].map((p) => ({ id: p.id, name: p.name, ended: p.exited, key: keys.get(p.id)?.[0] || keyOf.device(p.id), place: keys.get(p.id)?.[1] })), device: own.sessions.map((s) => ({ id: s.id, name: s.label })), cloud: l.panes.map((x) => ({ id: x.id, name: x.label })), computers: l.computers.map((c) => ({ id: c.id, name: c.name, sessions: c.sessions?.map((s) => ({ ...s, name: s.label })) || null })), places: { device: 'This computer' } });
+    const open = (s) => { close(); const t = s.target; if (t.kind === 'here') show(t.id); else if (t.kind === 'cloud') openSession('cloudPane', t.id, s.name); else if (t.kind === 'device') openSession('adopt', t.id, s.name); else if (t.kind === 'look') computer(l.computers.find((c) => c.id === t.computer)); else openSession('computer', { id: t.computer, what: 'attach', ref: t.id }, s.name); };
+    body.replaceChildren(el('h3', { textContent: 'Sessions' }), ...(all.length ? all.map((s) => row(s.name, describe(s), btn({ open: 'Show', ended: 'Show', running: 'Open', unknown: 'Look' }[s.state], 'ghost sm', () => open(s)))) : [el('p', { className: 'desc', textContent: 'Nothing is running.' })]));
+    if (!st.signedIn) return body.append(el('p', { className: 'desc', textContent: 'Sign in to see your cloud sessions and your other computers here too.' }), btn('Sign in to Linger', 'primary', () => { close(); signIn(cloudSessions); }));
+    if (problem) return body.append(el('p', { className: 'err', textContent: problem }));
+    body.append(el('h3', { textContent: 'Cloud SSH hosts' })); if (!l.hosts.length) body.append(el('p', { className: 'desc', textContent: 'Add hosts on the Linger website.' })); for (const h of l.hosts) body.append(row(h.name, h.detail, btn('Connect', 'ghost sm', () => { close(); if (h.proto === 'rdp') openDesktop('cloud', h); else openSession('cloudHost', h.id, h.name); })));
+    body.append(el('h3', { textContent: 'My computers' })); if (!l.computers.length) body.append(el('p', { className: 'desc', textContent: 'No other computer is online. On the other computer, open Linger, sign in and turn on "Share this computer".' })); for (const c of l.computers) body.append(row(c.name, c.platform, btn('Open…', 'ghost sm', () => computer(c))));
+  });
 }
 function computer(c) {
   dialog(c.name, async (box, close) => { const body = el('div', { className: 'share-list' }, el('p', { className: 'desc', textContent: 'Connecting. The first time, approve this device on the other computer.' })); box.append(head(c.name, close), body);
@@ -218,7 +225,7 @@ async function boot() {
   menu($('#new'), $('#newmenu'), (box, close) => { for (const s of meta.shells) box.append(item(s.label, () => openSession('shell', s.id, s.label), close)); if (!meta.shells.length) box.append(el('div', { className: 'sub', textContent: 'No local shell found' }));
     tp.sessions().then(({ sessions }) => { for (const s of sessions) if (!s.ui && !panes.has(s.id)) box.append(item(`Opened from another device: ${s.label}`, () => openSession('adopt', s.id, s.label), close)); }).catch(() => {}); });
   menu($('#hostsbtn'), $('#hostsmenu'), (box, close) => { for (const h of meta.hosts) box.append(item(`${h.name}  ·  ${h.username ? h.username + '@' : ''}${h.host}`, () => connectSaved(h), close)); box.append(item('Manage hosts…', manageHosts, close)); });
-  menu($('#mbtn'), $('#menu'), (box, close) => { box.append(item('Cloud and computers…', cloudSessions, close), item('Share this computer…', shareComputer, close), item('Linger website…', cloud, close), item('Linger address…', setCloudUrl, close), item('Appearance', appearance, close), item(newVersion ? `Update to ${newVersion}…` : 'Updates…', updatesDialog, close)); });
+  menu($('#mbtn'), $('#menu'), (box, close) => { box.append(item('Sessions and computers…', cloudSessions, close), item('Share this computer…', shareComputer, close), item('Linger website…', cloud, close), item('Linger address…', setCloudUrl, close), item('Appearance', appearance, close), item(newVersion ? `Update to ${newVersion}…` : 'Updates…', updatesDialog, close)); });
   new ResizeObserver(() => { const p = panes.get(active); if (p) p.fit.fit(); }).observe($('#stage'));
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyT') { e.preventDefault(); newDefault(); } });
   tp.updates.onChanged(async () => { const u = await tp.updates.status(); if (u.available && u.available !== newVersion) { newVersion = u.available; toast(`Linger ${newVersion} is available. See the menu.`); } });

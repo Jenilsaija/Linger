@@ -40,9 +40,10 @@ async function load(target) {
   $('#count').textContent = 'Loading…';
   rows.replaceChildren();
   try {
-    const response = await fetch('/api/admin/inquiries?page=' + target + '&' + query,
+    const response = await fetch('/api/v1/admin/inquiries?page=' + target + '&' + query,
       { credentials: 'include', cache: 'no-store', signal: pending.signal });
-    if ([401, 403].includes(response.status)) return location.replace('/app');
+    if (response.status === 403) return location.replace('/admin'); // asks for the passkey, or sends others on
+    if (response.status === 401) return location.replace('/app');
     if (!response.ok) throw new Error();
     const data = await response.json();
     if (target > 1 && !data.rows.length) return load(1);

@@ -26,16 +26,20 @@ import { makeErrors, registerErrors } from './errors.js';
 import { makeHealth, registerHealth } from './health.js';
 import { makePush, registerPush } from './push.js';
 import { readFileSync } from 'node:fs';
+import { API_VERSIONS, MIN_WIRE, TOO_OLD, WIRE, decode, encode, pickWire } from './wire.js';
+import { deviceOf, makeUsage, registerUsage } from './usage.js';
+import { makeRdpUsage } from './rdp-usage.js';
 
 const now = () => Date.now();
 const SESSION_MS = 12 * 3600e3;
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-export async function build({ dbPath, setupToken, masterKey, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, mail: mailOptions, push: pushOptions, health: healthOptions, operator = {} }) {
+export async function build({ dbPath, setupToken, masterKey, oldMasterKeys = '', adminPasskey = true, rdpLimits = {}, origin, appName = 'Linger', spawnFor, staticDir, ssh, localShellDefault = false, allowLocalShell = false, contactWebhook = '', paneManager, mail: mailOptions, push: pushOptions, health: healthOptions, operator = {} }) {
   // Hard switch: with allowLocalShell=false NOBODY (admins included) can open a shell on the Linger host; only SSH panes exist.
   const canLocal = (a) => allowLocalShell && !!a.local_shell;
-  const db = await openDb(dbPath), vault = makeVault(masterKey), panes = paneManager || new PaneManager();
-  const app = Fastify({ logger: false, bodyLimit: 64 * 1024, trustProxy: true });
+  const db = await openDb(dbPath), vault = makeVault(masterKey, oldMasterKeys), panes = paneManager || new PaneManager();
+  const app = Fastify({ logger: false, bodyLimit: 64 * 1024, trustProxy: true,
+    rewriteUrl: (req) => req.url.replace(/^\/api\/v1(?=\/)/, '/api') }); // /api/v1/… and the older /api/… are the same; see wire.js
   await app.register(cookie); await app.register(websocket, { options: { maxPayload: 1 << 20 } });
   const audit = async (user_id, event, detail = '', org_id = null) => await db.prepare('INSERT INTO audit(ts,user_id,event,detail,org_id) VALUES(?,?,?,?,?)').run(now(), user_id, event, detail, org_id);
   const plans = makePlans({ db }), mail = makeMail(mailOptions), recovery = makeRecovery({ db });
@@ -44,6 +48,11 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   const errors = makeErrors({ db, mail, origin, version: VERSION }); app.decorate('recordError', errors.record);
   app.setErrorHandler(async (e, req, rep) => { const code = e.statusCode >= 400 && e.statusCode < 500 ? e.statusCode : 500; if (code === 500) { console.error(req.method, req.routeOptions?.url, e.message); await errors.record(`${req.method} ${req.routeOptions?.url || 'unknown'}`, e); } return rep.code(code).send({ error: code === 500 ? 'Something went wrong on the server. Please try again.' : e.message }); });
 
+  app.setNotFoundHandler((req, rep) => { const v = /^\/api\/v(\d+)\//.exec(req.url); return rep.code(404).send(v ? { error: 'This Linger server does not offer that API version. Update the server or the app.', apis: API_VERSIONS } : { message: `Route ${req.method}:${req.url} not found`, error: 'Not Found', statusCode: 404 }); });
+  // The admin area shows and changes other people's accounts, so an authenticator code alone does not open it: a passkey cannot be phished.
+  app.addHook('preHandler', async (req, rep) => { // The matched route, not the address as typed: /api/%61dmin/users reaches the same handler.
+    if (!adminPasskey || !/^\/api\/admin\/(?!setup(\/|$))/.test(req.routeOptions?.url || '')) return; const a = await identify(req);
+    if (a?.role === 'admin' && !a.passkey) return rep.code(403).send({ error: 'The admin area needs a passkey.', needPasskey: true, hasPasskey: !!await db.prepare('SELECT 1 x FROM passkeys WHERE user_id=?').get(a.user_id) }); });
   app.addHook('onSend', async (req, rep) => {
     rep.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
     rep.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss: data:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
@@ -60,7 +69,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   app.addHook('preHandler', async (req, rep) => {
     if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
       const fromApp = !req.headers.origin || isAppOrigin(req.headers.origin);
-      if (fromApp && (req.headers.authorization || req.url.split('?')[0] === '/api/app/login')) return;
+      if (fromApp && (req.headers.authorization || req.url.split('?')[0] === '/api/app/login' || req.url.split('?')[0] === '/api/app/passkey/token')) return;
       if (req.headers.origin !== origin) return rep.code(403).send({ error: 'bad origin' });
     }
   });
@@ -68,9 +77,10 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   const fail = async (key) => await db.prepare(`INSERT INTO login_fail(key,n,until) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET n=login_fail.n+1, until=?`).run(key, now() + 15 * 60e3, now() + 15 * 60e3);
   const clearFail = async (key) => await db.prepare('DELETE FROM login_fail WHERE key=?').run(key);
 
-  async function newSession(user_id, ua, rep) {
+  const markPasskey = (th) => db.prepare('INSERT INTO passkey_sessions VALUES(?,?) ON CONFLICT(token_hash) DO NOTHING').run(th, now());
+  async function newSession(user_id, ua, rep, passkey = false) {
     const tok = randomBytes(32).toString('base64url');
-    await db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run(sha256(tok), user_id, now(), now() + SESSION_MS, (ua || '').slice(0, 200));
+    await db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run(sha256(tok), user_id, now(), now() + SESSION_MS, (ua || '').slice(0, 200)); if (passkey) await markPasskey(sha256(tok));
     rep.setCookie('kst', tok, { httpOnly: true, secure: origin.startsWith('https'), sameSite: 'strict', path: '/', maxAge: SESSION_MS / 1000 });
   }
   const devices = makeDevices({ db });
@@ -78,7 +88,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   async function identify(req) {
     if (req.headers.authorization) { const tok = bearer(req); return tok ? devices.byToken(tok) : null; } // a request with a token never falls back to the cookie
     const t = req.cookies?.kst; if (!t) return null;
-    const s = await db.prepare('SELECT s.user_id, s.expires_at, u.role, u.disabled, u.email, u.plan, u.plan_until, u.local_shell FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?').get(sha256(t));
+    const s = await db.prepare('SELECT s.user_id, s.expires_at, u.role, u.disabled, u.email, u.plan, u.plan_until, u.local_shell, k.at passkey FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN passkey_sessions k ON k.token_hash=s.token_hash WHERE s.token_hash=?').get(sha256(t));
     return s && s.expires_at > now() && !s.disabled ? { ...s, th: sha256(t) } : null;
   }
 
@@ -130,13 +140,13 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   }
   app.post('/api/login', async (req, rep) => { const u = await checkLogin(req, rep); if (!u) return; await audit(u.id, 'login', req.ip); await newSession(u.id, req.headers['user-agent'], rep); return { ok: true }; });
   app.post('/api/logout', async (req, rep) => { const t = req.cookies?.kst; if (t) await db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha256(t)); rep.clearCookie('kst', { path: '/' }); return { ok: true }; });
-  app.get('/api/me', async (req, rep) => { const a = await authed(req); return a ? { email: a.email, role: a.role, plan: a.plan, localShell: canLocal(a), team: a.org ? { name: a.org.name, role: a.org.role, active: a.org.active } : null } : rep.code(401).send({ error: 'unauthenticated' }); });
+  app.get('/api/me', async (req, rep) => { const a = await authed(req); return a ? { email: a.email, role: a.role, plan: a.plan, localShell: canLocal(a), team: a.org ? { name: a.org.name, role: a.org.role, active: a.org.active } : null, needPasskey: adminPasskey && a.role === 'admin' && !a.passkey } : rep.code(401).send({ error: 'unauthenticated' }); });
 
   app.get('/api/panes', async (req, rep) => { const a = await authed(req); return a ? panes.list(a.user_id) : rep.code(401).send({}); });
   app.post('/api/panes', async (req, rep) => {
     const a = await authed(req); if (!a) return rep.code(401).send({});
     if (!canLocal(a)) { await audit(a.user_id, 'local_shell_denied'); return rep.code(403).send({ error: 'Local shells are disabled for your account. Connect to one of your SSH hosts instead.' }); }
-    try { const p = panes.create({ kind: 'local', owner: a.user_id, label: String(req.body?.label || '').slice(0, 60), ...spawnFor(a) }); await audit(a.user_id, 'pane_open', p.id); return p.info(); }
+    try { const p = panes.create({ kind: 'local', owner: a.user_id, label: String(req.body?.label || '').slice(0, 60), ...spawnFor(a) }); await audit(a.user_id, 'pane_open', p.id); await usage.opened(a.user_id); return p.info(); }
     catch (e) { return rep.code(429).send({ error: e.message }); }
   });
   app.delete('/api/panes/:id', async (req, rep) => { const a = await authed(req); if (!a) return rep.code(401).send({}); const ok = panes.close(req.params.id, a.user_id); if (ok) await audit(a.user_id, 'pane_close', req.params.id); return { ok }; });
@@ -147,22 +157,23 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
     if (viaApp ? req.headers.origin && !isAppOrigin(req.headers.origin) : req.headers.origin !== origin) return socket.close(4403, 'bad origin');
     const a = req.query?.ticket ? await devices.byTicket(req) : await authed(req); if (a?.device_id) devices.track(a.device_id, socket); if (!a) return socket.close(4401, 'unauthenticated');
     const p = panes.get(req.params.id, a.user_id); if (!p) return socket.close(4404, 'no such pane');
-    const client = { send: (m) => socket.readyState === 1 && socket.send(JSON.stringify(m)), size: null, at: 0 };
+    if (socket.readyState !== 1) return; const v = pickWire(req.query?.v), device = deviceOf(a, req); if (v < MIN_WIRE) return socket.close(TOO_OLD, 'update this app');
+    const client = { send: (m) => socket.readyState === 1 && socket.send(encode(m, v)), size: null, at: 0 }; if (v >= 2) client.send({ t: 'hello', v });
     client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited });
-    p.clients.add(client);
+    usage.attached(a.user_id, p, device); p.clients.add(client);
     // Size rules live in reconcileSize (pty-manager.js): the widest screen sets the real size, except while a full-screen program runs.
     const claim = () => { client.at = Date.now(); p.active = client; reconcileSize(p); };
-    socket.on('message', (raw) => {
-      let m; try { m = JSON.parse(raw.toString()); } catch { return; }
+    socket.on('message', (raw, bin) => {
+      const m = decode(bin ? raw : raw.toString()); if (!m) return;
       if (m.t === 'in' && typeof m.d === 'string' && m.d.length <= 65536) { client.lastIn = Date.now(); if (p.active !== client) claim(); p.write(m.d); }
       else if (m.t === 'resize' && validSize(m)) { client.size = { cols: m.cols, rows: m.rows }; reconcileSize(p); }
       else if (m.t === 'sync') client.send({ t: 'snapshot', pane: p.id, d: p.snapshot(), cols: p.cols, rows: p.rows, exited: p.exited, sync: true }); // a device showing its own re-wrapped view asks for a fresh copy of the real screen
       else if (m.t === 'focus') claim(); // "I'm using this device": only matters while a full-screen program is running
     });
-    socket.on('close', () => { p.clients.delete(client); if (p.active === client) p.active = null; reconcileSize(p); });
+    socket.on('close', () => { p.clients.delete(client); if (p.active === client) p.active = null; usage.left(p, device); reconcileSize(p); });
   });
 
-  app.get('/api/version', async () => ({ version: VERSION, api: 1, features: { teams: true, rdp: !!ssh, email: mail.on, push: push.on } }));
+  app.get('/api/version', async () => ({ version: VERSION, api: API_VERSIONS.at(-1), apis: API_VERSIONS, wire: { min: MIN_WIRE, max: WIRE }, features: { teams: true, rdp: !!ssh, email: mail.on, push: push.on } }));
   // Things that must stop when someone loses access to a team's shared hosts.
   const cutters = []; const cutAccess = async (userId, orgId) => { for (const f of cutters) await f(userId, orgId); };
   cutters.push(async (userId, orgId) => { const shared = new Set((await db.prepare('SELECT id FROM ssh_profiles WHERE org_id=?').all(orgId)).map((r) => r.id)); for (const p of [...panes.panes.values()]) if (p.owner === userId && shared.has(p.profile)) panes.close(p.id, userId); });
@@ -171,11 +182,12 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
   const teams = registerTeams(app, { db, authed, audit, reauth, mail, origin, plans, cutAccess });
   const health = makeHealth({ db, panes, mail, origin, dataDir: ssh?.dataDir, ...healthOptions }); registerHealth(app, { db, authed, audit, health, mail, push, operator, every: healthOptions?.every }); registerErrors(app, { db, authed, errors });
   startUpkeep(app, { db, mail, audit, origin });
-  registerDevices(app, { db, authed, audit, throttled, fail, clearFail, checkLogin, devices });
-  registerExtra(app, { reauth, recovery, mail, db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp });
+  const usage = makeUsage({ db }), rdpUsage = ssh ? makeRdpUsage({ db, limits: rdpLimits }) : null; registerUsage(app, { authed, usage, rdpUsage });
+  const { enroll } = registerDevices(app, { db, authed, audit, throttled, fail, clearFail, checkLogin, devices });
+  registerExtra(app, { enroll, adminPasskey, markPasskey, reauth, recovery, mail, db, devices, authed, audit, newSession, origin, panes, appName, allowLocalShell, vault, throttled, fail, clearFail, verifyTotp });
   const hub = makeHub();
   registerAgents(app, { db, authed, audit, throttled, fail, clearFail, hub, limitFor: (a) => (PLANS[a.plan] || PLANS.free).connectors });
-  if (ssh) { const { target } = registerSsh(app, { db, authed, audit, vault, panes, hub, ...ssh }); registerRdp(app, { db, authed, audit, devices, origin, target, cutters }); }
+  if (ssh) { const { target } = registerSsh(app, { db, authed, audit, vault, panes, hub, usage, ...ssh }); registerRdp(app, { db, authed, audit, devices, origin, target, cutters, usage: rdpUsage }); }
   registerFeatures(app, { db, devices, authed, audit, origin, panes, dataDir: ssh?.dataDir, reauth, teams });
   registerContact(app, { mail, origin, db, authed, audit, throttled, fail, webhook: /^https:\/\//.test(contactWebhook) ? contactWebhook : '' });
   if (staticDir) {
@@ -192,7 +204,7 @@ export async function build({ dbPath, setupToken, masterKey, origin, appName = '
       return rep.sendFile('contacts.html');
     });
     app.get('/app', (req, rep) => rep.sendFile('app.html'));
-    for (const [route, file] of [['/', 'index.html'], ['/pricing', 'pricing.html'], ['/install', 'install.html'], ['/docs', 'docs.html'], ['/security', 'security.html'], ['/privacy', 'privacy.html'], ['/admin', 'admin.html'], ['/account', 'account.html'], ['/ssh', 'ssh.html'], ['/snippets', 'snippets.html'], ['/team', 'team.html'], ['/rdp', 'rdp.html'], ['/contact', 'contact.html'], ['/status', 'status.html'], ['/terms', 'terms.html'], ['/refunds', 'refunds.html']]
+    for (const [route, file] of [['/', 'index.html'], ['/pricing', 'pricing.html'], ['/install', 'install.html'], ['/docs', 'docs.html'], ['/security', 'security.html'], ['/privacy', 'privacy.html'], ['/admin', 'admin.html'], ['/account', 'account.html'], ['/ssh', 'ssh.html'], ['/snippets', 'snippets.html'], ['/team', 'team.html'], ['/rdp', 'rdp.html'], ['/contact', 'contact.html'], ['/status', 'status.html'], ['/connect-app', 'connect-app.html'], ['/terms', 'terms.html'], ['/refunds', 'refunds.html']]
   ) app.get(route, (req, rep) => rep.sendFile(file));
     app.get('/s/:token', (req, rep) => rep.header('X-Robots-Tag', 'noindex, nofollow').sendFile('share.html'));
     app.get('/.well-known/security.txt', (req, rep) => rep.type('text/plain; charset=utf-8').send(`Contact: ${mail.support ? 'mailto:' + mail.support : origin + '/contact'}\nPolicy: ${origin}/security\nExpires: ${new Date(Date.now() + 180 * 86400e3).toISOString()}\n`));

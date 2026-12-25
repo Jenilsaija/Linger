@@ -39,7 +39,8 @@ async function firstPacket(sock, ms) { // one TPKT packet: 03 00 <16-bit length>
 }
 
 // ws: a WebSocket that has just opened. authorize(token) -> { host, port, addr, checkCert(sha256) } or throws { http, message }.
-export async function serveRdp(ws, authorize, { onOpen = () => {}, onFail = () => {}, openTls = null, timeout = 15000 } = {}) {
+// count(up, down) is told how many bytes pass, for measuring only.
+export async function serveRdp(ws, authorize, { onOpen = () => {}, onFail = () => {}, openTls = null, count = () => {}, timeout = 15000 } = {}) {
   let version = 3390, sock = null, sec = null; const say = (o) => { if (ws.readyState === 1) ws.send(failure({ version, ...o })); ws.close(1000); };
   const queue = []; let wake = null; const collect = (raw, bin) => { if (bin === false) return ws.close(1003); if (queue.length > 16) return ws.close(1009); queue.push(raw); wake?.(); }; ws.on('message', collect);
   const stop = () => { sec?.destroy(); sock?.destroy(); wake?.(); }; ws.on('close', stop); ws.on('error', stop);
@@ -65,8 +66,8 @@ export async function serveRdp(ws, authorize, { onOpen = () => {}, onFail = () =
     sec.on('error', () => {}); if (!cert) throw new Error('no certificate');
     try { await to.checkCert(createHash('sha256').update(cert).digest('hex')); } catch { sec.destroy(); return say({ http: 495 }); }
     if (ws.readyState !== 1) return stop(); ws.send(reply({ version, addr: to.addr, x224, certs: [cert] })); onOpen();
-    ws.off('message', collect); const up = (raw) => { if (!sec.destroyed && !sec.write(raw)) { ws.pause?.(); sec.once('drain', () => ws.resume?.()); } }; for (const q of queue) up(q); ws.on('message', (raw, bin) => { if (bin !== false) up(raw); });
-    sec.on('data', (d) => { if (ws.readyState !== 1) return; ws.send(d, () => { if (ws.bufferedAmount < HIGH / 4) sec.resume(); }); if (ws.bufferedAmount > HIGH) sec.pause(); });
+    ws.off('message', collect); const up = (raw) => { count(raw.length, 0); if (!sec.destroyed && !sec.write(raw)) { ws.pause?.(); sec.once('drain', () => ws.resume?.()); } }; for (const q of queue) up(q); ws.on('message', (raw, bin) => { if (bin !== false) up(raw); });
+    sec.on('data', (d) => { if (ws.readyState !== 1) return; count(0, d.length); ws.send(d, () => { if (ws.bufferedAmount < HIGH / 4) sec.resume(); }); if (ws.bufferedAmount > HIGH) sec.pause(); });
     sec.on('close', () => ws.close(1000));
   } catch (e) { onFail(e); stop(); if (ws.readyState === 1) say(WSA[e.code] ? { wsa: WSA[e.code] } : { http: 502 }); }
 }

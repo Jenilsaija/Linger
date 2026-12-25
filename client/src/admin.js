@@ -1,14 +1,23 @@
 import './report.js';
 import './tabbar.js';
+import { startAuthentication, startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser';
+import { api } from './core/api.js';
 import { bootAppearance } from './themes.js'; bootAppearance();
 const $ = (s) => document.querySelector(s);
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const api = async (path, method = 'GET', body) => { const r = await fetch('/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status }); return j; };
 const fmt = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
 const TILES = [['newRequests', 'New requests'], ['users', 'Users'], ['sessionsLive', 'Live sessions'], ['sshLive', 'Live SSH'], ['hosts', 'Saved hosts'], ['signins24h', 'Sign-ins (24 h)'], ['failed24h', 'Failures (24 h)'], ['openInvites', 'Open invites'], ['activeShares', 'Share links']];
+// The admin area opens only for a sign-in with a passkey.
+function needPasskey(has) {
+  const msg = el('div', { className: 'msg', role: 'status' }), go = el('button', { className: 'btn', type: 'button', id: 'pk-go', textContent: has ? 'Continue with your passkey' : 'Add a passkey' });
+  go.onclick = async () => { go.disabled = true; try {
+    if (has) { const { opts, chId } = await api('/passkey/login/options', 'POST', {}); await api('/passkey/login/verify', 'POST', { chId, response: await startAuthentication({ optionsJSON: opts }) }); } else await api('/passkey/register/verify', 'POST', await startRegistration({ optionsJSON: await api('/passkey/register/options', 'POST', {}) }));
+    location.reload(); } catch (e) { msg.className = 'msg err'; msg.textContent = e.name === 'NotAllowedError' ? 'The passkey was not used. Try again.' : e.message || 'That did not work.'; go.disabled = false; } };
+  if (!browserSupportsWebAuthn()) { go.disabled = true; msg.textContent = 'This browser cannot use passkeys here. They need HTTPS and a domain name.'; }
+  document.querySelector('main').replaceChildren(el('h1', { textContent: 'Admin' }), el('section', { className: 'sect' }, el('h2', { textContent: has ? 'Use your passkey' : 'Add a passkey first' }), el('p', { className: 'desc', textContent: has ? 'The admin area opens only for a sign-in with a passkey.' : 'This area can change every account, so it needs more than a code someone could trick you into typing. Add your fingerprint, face or security key. Add a second one on another device too, in case you lose this one.' }), el('div', { className: 'actions' }, go), msg, ...(has ? [el('p', { className: 'desc' }, 'Lost every passkey? Someone with access to the server can run ', el('code', { textContent: 'node src/cli.js reset-passkeys <email>' }), '.')] : [])));
+}
 async function load() {
-  let users, log, st, inv, reqs; try { [users, log, st, inv, reqs] = await Promise.all([api('/admin/users'), api('/admin/audit'), api('/admin/stats'), api('/admin/invites'), api('/admin/inquiries')]); } catch { location.href = '/app'; return; }
+  let users, log, st, inv, reqs; try { [users, log, st, inv, reqs] = await Promise.all([api('/admin/users'), api('/admin/audit'), api('/admin/stats'), api('/admin/invites'), api('/admin/inquiries')]); } catch (e) { if (e.needPasskey) return needPasskey(e.hasPasskey); location.href = '/app'; return; }
   $('#stats').replaceChildren(...TILES.map(([k, l]) => el('div', { className: 'tile' + (k === 'failed24h' && st[k] > 10 ? ' warn' : '') }, el('b', { textContent: st[k] }), el('span', { textContent: l }))));
   const KIND = { access: 'Invite request', pro: 'Upgrade to Pro', team: 'Upgrade to Team', enterprise: 'Custom needs', question: 'Question' };
   $('#reqs').replaceChildren(...(reqs.length ? reqs.filter((r) => r.status !== 'spam').slice(0, 50).map((r) => {
@@ -36,7 +45,7 @@ async function load() {
 $('#inv').onsubmit = async (e) => { e.preventDefault(); const out = $('#invout'); out.className = 'msg'; try { const r = await api('/admin/invite', 'POST', { email: $('#email').value }); out.className = 'msg ok'; out.textContent = r.sent ? `Invitation emailed to ${r.email}.` : `Send this link to ${r.email} (shown once, valid 48 h): ${r.url}`; $('#email').value = ''; load(); } catch (err) { out.className = 'msg err'; out.textContent = err.message; } };
 const TODO = [['passkey', 'Add a passkey to your admin account', 'Account page → Passkeys'], ['email', 'Connect an email service', 'KESTREL_SMTP_URL and KESTREL_MAIL_FROM'], ['support', 'Choose where requests and alerts go', 'KESTREL_SUPPORT_EMAIL'], ['backup', 'Daily backups', 'the first one runs tonight'], ['offsite', 'Keep an encrypted copy of backups on another service', 'KESTREL_BACKUP_S3_URL'], ['heartbeat', 'Get told when the whole server is down', 'KESTREL_HEARTBEAT_URL'], ['operator', 'Publish who runs this service (needed for the terms page)', 'KESTREL_OPERATOR_NAME, _ADDRESS and _LAW'], ['limits', 'Limit accounts and sessions to what the server can carry', 'KESTREL_MAX_ACCOUNTS and KESTREL_MAX_SESSIONS'], ['push', 'Phone notifications (optional)', 'needs Google and Apple accounts']];
 async function watch() {
-  let h, errs, st; try { [h, errs, st] = await Promise.all([api('/admin/health'), api('/admin/errors'), api('/status')]); } catch (e) { $('#health').textContent = e.message; return; }
+  let h, errs, st; try { [h, errs, st] = await Promise.all([api('/admin/health'), api('/admin/errors'), api('/status')]); } catch (e) { if (e.needPasskey) return clearInterval(watching); $('#health').textContent = e.message; return; }
   $('#setup').hidden = TODO.every(([k]) => k === 'push' || h.setup[k]); $('#todo').replaceChildren(...TODO.map(([k, t, how]) => el('li', { className: h.setup[k] ? 'done' : '' }, el('span', { textContent: h.setup[k] ? '✓' : '○', ariaLabel: h.setup[k] ? 'done' : 'to do' }), el('div', {}, t, ...(h.setup[k] ? [] : [el('br'), el('code', { textContent: how })])))));
   const of = (n, max) => (max ? `${n} of ${max}` : String(n)), age = (t) => (t ? fmt(t) : t === null ? 'not watched' : 'none yet');
   const rows = [['Accounts', of(h.accounts, h.limits.maxAccounts)], ['Open sessions', of(h.sessions, h.limits.maxSessions)], ['Memory free', h.freeMB === null ? '?' : h.freeMB + ' MB'], ['Disk used', h.diskUsed === null ? '?' : h.diskUsed + '%'], ['Last backup', age(h.backupAt)], ['Last off-site copy', age(h.offsiteAt)]];
@@ -46,4 +55,13 @@ async function watch() {
   $('#errs').replaceChildren(...(errs.length ? [...errs.map((e) => el('details', { className: 'fold' }, el('summary', { textContent: `${e.n}× ${e.message}` }), el('p', { className: 'desc', textContent: `${e.place} · version ${e.version} · first ${fmt(e.first_at)}, last ${fmt(e.last_at)}` }), el('pre', { textContent: e.stack, style: 'overflow:auto;font-size:12px' }), clear(e.id, 'Remove'))), clear('', 'Remove all')] : [el('p', { className: 'desc', textContent: 'None.' })]));
 }
 $('#incf').onsubmit = async (e) => { e.preventDefault(); const m = $('#incmsg'); try { await api('/admin/incidents', 'POST', Object.fromEntries(new FormData(e.target))); e.target.reset(); m.className = 'msg ok'; m.textContent = 'Published.'; watch(); } catch (x) { m.className = 'msg err'; m.textContent = x.message; } };
-load(); watch(); setInterval(watch, 60000);
+const size = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : (b / 1e6).toFixed(b < 1e7 ? 1 : 0) + ' MB'), hours = (s) => (s / 3600).toFixed(1) + ' h', share = (x) => (x.of ? `${Math.round(100 * x.n / x.of)}% (${x.n} of ${x.of})` : 'not enough accounts yet');
+const table = (...rows) => el('div', { className: 'tablewrap' }, el('table', {}, el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map((c) => el('td', { textContent: c })))))));
+async function usage() {
+  let u; try { u = await api('/admin/usage'); } catch { return; } const top = Math.max(1, ...u.weeks.map((w) => w.users));
+  $('#usage').replaceChildren(el('p', { className: 'desc', textContent: 'People active each week, by the first day of the week' }), el('div', { className: 'weeks', role: 'img', ariaLabel: 'People active each week: ' + u.weeks.map((w) => `${w.from}: ${w.users}`).join(', ') }, ...u.weeks.map((w) => el('div', { title: `Week from ${w.from}: ${w.users}` }, el('span', { textContent: w.users }), Object.assign(el('i'), { style: `height:${Math.round(70 * w.users / top)}px` }), el('small', { textContent: w.from.slice(5) })))),
+    table(['People active in the last 7 days', u.activeNow], ['Accounts older than 4 weeks that are still active', share(u.stayed)], ['New people who continued on a second device in their first week', share(u.secondDevice)], ['Times someone came back to a running session, last 7 days', u.resumedThisWeek], ['Accounts on a paid plan', `${u.paying.pro} Pro, ${u.paying.team} Team`], ['Those plans at list price', `$${u.paying.monthly} a month`]));
+  const r = u.rdp; if (!r) return $('#rdpuse').replaceChildren(el('p', { className: 'desc', textContent: 'Not available on this server.' })); const lim = Object.entries(r.limits || {}).filter(([, l]) => l.gb !== null || l.desktops !== null).map(([p, l]) => `${p}: ${[l.gb !== null && l.gb + ' GB a month', l.desktops !== null && l.desktops + ' open at once'].filter(Boolean).join(', ')}`);
+  $('#rdpuse').replaceChildren(table(['Desktops opened', r.sessions], ['People', r.users], ['Time connected', hours(r.seconds)], ['Data', size(r.bytes)], ['Average for each hour', r.seconds ? size(r.perHour) : 'no data yet'], ['Average for each connection', r.sessions ? size(r.perSession) : 'no data yet'], ['Limits', lim.join(' · ') || 'none besides the number of open sessions']), ...(r.top.length ? [el('h3', { className: 'grp', textContent: 'Most data' }), table(...r.top.map((x) => [x.email, x.plan, hours(x.seconds), size(x.bytes)]))] : []));
+}
+const watching = setInterval(watch, 60000); load(); watch(); usage();

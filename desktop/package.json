@@ -1,7 +1,7 @@
 {
   "name": "linger-desktop",
   "productName": "Linger",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Linger for desktop: local shells and direct SSH to your own network, with the same terminal UI.",
   "main": "main.js",
   "license": "AGPL-3.0-only",
@@ -19,7 +19,7 @@
     "start": "npm run build:ui && electron .",
     "test": "node --test \"test/*.test.js\"",
     "test:electron": "node test/run-electron.mjs",
-    "dist": "npm run build:ui && npm run build:rdp && electron-builder",
+    "dist": "npm run build:ui && npm run build:rdp && electron-builder --config scripts/builder-config.cjs && node scripts/sign-updates.cjs",
     "postinstall": "node scripts/postinstall.cjs",
     "build:rdp": "node scripts/build-rdptls.mjs"
   },

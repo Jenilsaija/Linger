@@ -4,7 +4,7 @@
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
@@ -29,11 +29,14 @@ try {
   const open = async (options) => { const c = await browser.newContext({ baseURL: base, ...options }); c.setDefaultTimeout(15000); page = await c.newPage(); page.on('pageerror', (e) => crashes.push(String(e))); page.on('dialog', (d) => { crashes.push('dialog: ' + d.message()); d.dismiss(); }); return page; };
   const screen = () => page.evaluate(() => [...document.querySelectorAll('.xterm-rows > div')].map((r) => r.textContent).join('\n')), type = async (t) => { await page.click('.xterm-screen'); await page.keyboard.type(t); await page.keyboard.press('Enter'); };
 
-  await open(); await page.goto('/admin/setup'); await page.fill('#start [name=email]', 'admin@example.org'); await page.fill('#start [name=code]', 'e2e-setup-code'); await page.click('#start button'); await page.waitForSelector('#finish:not([hidden])');
-  await page.fill('#finish [name=code]', code(await page.textContent('#secret'))); await page.click('#finish button'); await page.waitForURL('**/admin'); await page.waitForSelector('#health table'); await page.waitForSelector('#todo li'); ok('the first admin is created and sees the server health');
+  // A fingerprint reader made of software, so passkeys work in the test browser.
+  const reader = async () => { const cdp = await page.context().newCDPSession(page); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } }); };
+
+  await open(); await reader(); await page.goto('/admin/setup'); await page.fill('#start [name=email]', 'admin@example.org'); await page.fill('#start [name=code]', 'e2e-setup-code'); await page.click('#start button'); await page.waitForSelector('#finish:not([hidden])');
+  await page.fill('#finish [name=code]', code(await page.textContent('#secret'))); await page.click('#finish button'); await page.waitForURL('**/admin'); await page.waitForSelector('#pk-go'); must((await page.evaluate(() => fetch('/api/v1/admin/users').then((r) => r.status))) === 403, 'the admin area opened without a passkey'); await page.click('#pk-go'); await page.waitForSelector('#health table'); await page.waitForSelector('#usage .weeks'); await page.waitForSelector('#rdpuse table'); await page.waitForSelector('#todo li'); ok('the first admin is created, must add a passkey, and then sees health and usage');
   await page.fill('#email', 'user@example.org'); await page.click('#inv button'); const invite = (await until(async () => /https?:\S+#invite=\S+/.exec(await page.textContent('#invout')), 'the invitation link'))[0]; await page.screenshot({ path: join(shots, 'admin.png'), fullPage: true }); await page.context().close(); ok('an invitation is made');
 
-  await open(); const cdp = await page.context().newCDPSession(page); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
+  await open(); await reader();
   await page.goto(invite); if (await page.isVisible('#auth form button[type=submit]')) await page.click('#auth form button[type=submit]'); await page.waitForSelector('#auth code.secret'); const secret = (await page.textContent('#auth code.secret')).trim(); await page.fill('#auth input[inputmode=numeric]', code(secret)); await page.keyboard.press('Enter');
   await page.click('button:text-is("I have saved them")'); await page.waitForSelector('.guide'); must(/1 of 5/.test(await page.textContent('.guide')), 'the guide should show the saved recovery codes: ' + await page.textContent('.guide')); await page.screenshot({ path: join(shots, 'first-run.png') }); ok('the person signs up and gets the first-steps guide');
 
@@ -44,6 +47,8 @@ try {
   await type('echo $((40000+2024))'); await until(async () => (await screen()).includes('42024'), 'an answer from the server'); ok('SSH works through the sandbox');
   await type('sh -c \'i=0; while [ $i -lt 400 ]; do i=$((i+1)); echo tick-$i; sleep 0.2; done\''); await until(async () => /tick-5\b/.test(await screen()), 'the running job'); const before = Math.max(...[...(await screen()).matchAll(/tick-(\d+)/g)].map((m) => +m[1])); await page.screenshot({ path: join(shots, 'working.png') });
   await page.goto('/account'); await page.locator('button:has-text("passkey")').first().click(); await until(async () => (await page.evaluate(() => fetch('/api/account').then((r) => r.json()))).passkeys.length === 1, 'the passkey'); ok('a passkey is added');
+  const verifier = randomBytes(32).toString('base64url'), ask = new URLSearchParams({ challenge: createHash('sha256').update(verifier).digest('base64url'), state: 'state-0123456789abcdef', name: 'Test phone', platform: 'android' }); await page.goto('/connect-app#' + ask); await page.click('button:text-is("Continue with a passkey")'); const back = new URL(await page.getAttribute('#back', 'href')); must(back.protocol === 'in.sparktac.linger:' && back.searchParams.get('state') === 'state-0123456789abcdef', 'the way back to the app is wrong: ' + back);
+  const app = await fetch(base + '/api/v1/app/passkey/token', { method: 'POST', headers: { origin: 'https://localhost', 'content-type': 'application/json' }, body: JSON.stringify({ code: back.searchParams.get('code'), verifier }) }).then((r) => r.json()); must(/^lga_/.test(app.token) && app.email === 'user@example.org', 'the phone app got no token: ' + JSON.stringify(app)); ok('the phone app signs in with that passkey');
   await page.context().close(); web.kill(); await wait(1500); await start(); ok('the browser is closed and the web server restarted, as in an update');
 
   await open({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }); await page.goto('/app'); await page.fill('#auth input[type=email]', 'user@example.org'); await page.fill('#auth input[autocomplete=one-time-code]', code(secret)); await page.keyboard.press('Enter'); await page.waitForSelector('.xterm-rows');

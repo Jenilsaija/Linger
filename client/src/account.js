@@ -1,11 +1,10 @@
 import './report.js';
 import './tabbar.js';
+import { api } from './core/api.js';
 import { bootAppearance } from './themes.js'; bootAppearance();
 import { startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 const $ = (s) => document.querySelector(s);
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const api = async (path, method = 'GET', body) => { const r = await fetch('/api' + path, { method, credentials: 'include', headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status }); return j; };
 const fmt = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 const field = (label, props) => { const i = el('input', props); i.id = 'f' + Math.random().toString(36).slice(2, 8); return [el('label', { htmlFor: i.id, textContent: label }), i]; };
 const codeField = () => field('Current authenticator code', { placeholder: '123456 or a recovery code', autocomplete: 'one-time-code', autocapitalize: 'off', spellcheck: false, maxLength: 20 });
@@ -79,7 +78,7 @@ async function load() {
     root.append(sect('Security activity', 'Sign-ins, changes and share links on your account. If anything looks wrong, sign out of all devices and replace your authenticator.', btn, holder)); }
 
   // Your data
-  { const ex = el('a', { className: 'btn btn-ghost', href: '/api/account/export', download: 'linger-export.json', textContent: 'Download my data (JSON)' });
+  { const ex = el('a', { className: 'btn btn-ghost', href: '/api/v1/account/export', download: 'linger-export.json', textContent: 'Download my data (JSON)' });
     const [lc, c] = codeField(); const [lt, t] = field('Type DELETE to confirm', { autocomplete: 'off', placeholder: 'DELETE' });
     const del = form([[lt, t], [lc, c]], 'Delete my account permanently', async () => { await api('/account/delete', 'POST', { confirm: t.value, code: c.value }); location.href = '/'; return 'Account deleted.'; }, { danger: true });
     root.append(sect('Your data', 'Export your hosts, snippets and settings. Private keys and secrets are never included.', el('div', { className: 'actions' }, ex), el('details', { className: 'fold danger-zone' }, el('summary', { textContent: 'Delete my account…' }), el('p', { className: 'desc', textContent: 'This ends your sessions and permanently removes your account, saved hosts and keys, snippets and settings. It cannot be undone.' }), del))); }

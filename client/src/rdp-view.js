@@ -2,6 +2,7 @@
 // Used by the website, the phone app and the desktop app: each passes `start(allowPlain)`, which returns { ticket, url, destination }.
 // The password stays in this page's memory for the time it takes to sign in and is never stored.
 import './rdp.css';
+import { createSound } from './rdp-sound.js';
 
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const X = 0xe000; // extended keys
@@ -20,7 +21,7 @@ function explain(e) {
 }
 
 export function mountDesktop(root, { name, username = '', domain = '', start, onClose }) {
-  let session = null, rdp = null, closed = false, scale = 1, clip = false; const held = new Set();
+  let session = null, rdp = null, closed = false, scale = 1, clip = false; const sound = createSound(); const held = new Set();
   const canvas = el('canvas', { className: 'rdp-c', tabIndex: 0 }); canvas.setAttribute('aria-label', `Desktop of ${name}`); const stage = el('div', { className: 'rdp-stage', hidden: true }, canvas);
   const bar = el('div', { className: 'rdp-bar', hidden: true }), panel = el('div', { className: 'rdp-panel' }); root.replaceChildren(el('div', { className: 'rdp' }, panel, stage, bar));
   const send = (...ev) => { if (!session) return; const t = new rdp.Backend.InputTransaction(); for (const e of ev) t.addEvent(e); try { session.applyInputs(t); } catch { /* the session just ended */ } };
@@ -33,7 +34,7 @@ export function mountDesktop(root, { name, username = '', domain = '', start, on
     const f = el('form', {}, el('h1', { textContent: name }), el('p', { className: 'mut', textContent: 'Sign in with your account on that computer. Linger does not store the password.' }),
       ...(plain ? [el('p', { className: 'rdp-warn', role: 'alert', textContent: 'This computer does not support Network Level Authentication. If you continue, your password can be read by the Linger server on its way there. Turn on "Require Network Level Authentication" on the computer to avoid this.' })] : []),
       el('label', { htmlFor: u.id, textContent: 'Username' }), u, el('label', { htmlFor: p.id, textContent: 'Password' }), p, el('label', { htmlFor: d.id, textContent: 'Domain (work computers only)' }), d, el('div', { className: 'actions' }, go, back), el('p', { className: 'rdp-err', role: 'alert', textContent: error }));
-    f.onsubmit = async (e) => { e.preventDefault(); username = u.value.trim(); domain = d.value.trim(); const password = p.value; p.value = ''; go.disabled = true; go.textContent = 'Connecting…'; f.querySelector('.rdp-err').textContent = '';
+    f.onsubmit = async (e) => { e.preventDefault(); sound.unlock(); username = u.value.trim(); domain = d.value.trim(); const password = p.value; p.value = ''; go.disabled = true; go.textContent = 'Connecting…'; f.querySelector('.rdp-err').textContent = '';
       // DOMAIN\user is how Windows people usually write it.
       let user = username, dom = domain; const m = /^([^\\]+)\\(.+)$/.exec(user); if (m) { dom ||= m[1] === '.' ? '' : m[1]; user = m[2]; }
       try { await connect({ username: user, password, ...(dom ? { domain: dom } : {}) }, plain); } catch (x) { if (closed) return; const w = explain(x); form(w.text, w.plain); } };
@@ -48,12 +49,12 @@ export function mountDesktop(root, { name, username = '', domain = '', start, on
     const b = new rdp.Backend.SessionBuilder().proxyAddress(to.url).authToken(to.ticket).destination(to.destination).username(creds.username).password('').desktopSize(new rdp.Backend.DesktopSize(width, height)).renderCanvas(canvas)
       .setCursorStyleCallbackContext(canvas).setCursorStyleCallback((kind, data, x, y) => { canvas.style.cursor = kind === 'none' ? 'none' : kind === 'url' && /^data:image\//.test(data) ? `url("${data}") ${x | 0} ${y | 0}, default` : 'default'; })
       .remoteClipboardChangedCallback((c) => { if (!clip) return; for (const i of c.items()) if (i.mimeType() === 'text/plain') navigator.clipboard?.writeText(String(i.value())).catch(() => {}); })
-      .canvasResizedCallback(() => layout()).extension(rdp.credentialsCallback(() => creds)).extension(rdp.displayControl(true)).extension(rdp.clientName('Linger'));
+      .canvasResizedCallback(() => layout()).extension(rdp.credentialsCallback(() => creds)).extension(rdp.displayControl(true)).extension(rdp.audioPlayback((m) => sound.message(m))).extension(rdp.clientName('Linger'));
     session = await b.connect(); if (closed) return session.shutdown(); panel.hidden = true; stage.hidden = bar.hidden = false; panel.replaceChildren(); layout(); canvas.focus();
     session.run().then((r) => ended(r?.reason?.() || ''), (e) => ended(explain(e).text));
   }
-  function ended(why) { session = null; held.clear(); if (!closed) form(why ? `Disconnected: ${why}` : 'Disconnected. Your programs on that computer keep running; connect again to continue.'); }
-  function close() { closed = true; ro.disconnect(); mo.disconnect(); removeEventListener('blur', release); try { session?.shutdown(); } catch { /* already gone */ } session = null; root.replaceChildren(); onClose?.(); }
+  function ended(why) { session = null; sound.stop(); held.clear(); if (!closed) form(why ? `Disconnected: ${why}` : 'Disconnected. Your programs on that computer keep running; connect again to continue.'); }
+  function close() { closed = true; sound.close(); ro.disconnect(); mo.disconnect(); removeEventListener('blur', release); try { session?.shutdown(); } catch { /* already gone */ } session = null; root.replaceChildren(); onClose?.(); }
 
   // ---------- size
   function layout() { if (!canvas.width) return; const fit = Math.min(stage.clientWidth / canvas.width, stage.clientHeight / canvas.height, 1); canvas.style.width = canvas.width * fit * scale + 'px'; canvas.style.height = canvas.height * fit * scale + 'px'; }
@@ -88,7 +89,8 @@ export function mountDesktop(root, { name, username = '', domain = '', start, on
   const press = (...c) => { tap(...[...sticky].map((s) => CODES[s]), ...c.map((k) => CODES[k])); unstick(); };
   const mod = (text, code) => { const x = b(text, text, () => { const on = !sticky.has(code); if (on) sticky.add(code); else sticky.delete(code); x.setAttribute('aria-pressed', String(on)); }); x.dataset.mod = code; x.setAttribute('aria-pressed', 'false'); return x; };
   const clipB = b('Clipboard: off', 'Share the clipboard with this computer', (x) => { clip = !clip; x.textContent = `Clipboard: ${clip ? 'on' : 'off'}`; x.setAttribute('aria-pressed', String(clip)); if (clip) paste(); }); clipB.setAttribute('aria-pressed', 'false');
+  const soundB = b('Sound: on', 'Play the sound of this computer here', (x) => { sound.unlock(); sound.mute(!sound.muted); x.textContent = `Sound: ${sound.muted ? 'off' : 'on'}`; x.setAttribute('aria-pressed', String(!sound.muted)); }); soundB.setAttribute('aria-pressed', 'true');
   bar.append(b('⌨', 'Show the keyboard', () => { if (document.activeElement === typing) typing.blur(); else typing.focus(); }), b('Esc', 'Escape', () => press('Escape')), b('Tab', 'Tab', () => press('Tab')), mod('Ctrl', 'ControlLeft'), mod('Alt', 'AltLeft'), mod('Shift', 'ShiftLeft'), b('Win', 'Windows key', () => press('MetaLeft')), b('Ctrl+Alt+Del', 'Ctrl+Alt+Delete', () => tap(CODES.ControlLeft, CODES.AltLeft, CODES.Delete)),
-    b('←', 'Left', () => press('ArrowLeft')), b('↑', 'Up', () => press('ArrowUp')), b('↓', 'Down', () => press('ArrowDown')), b('→', 'Right', () => press('ArrowRight')), clipB, b('Disconnect', 'Disconnect. Programs keep running', () => { try { session?.shutdown(); } catch { ended(''); } }), typing);
+    b('←', 'Left', () => press('ArrowLeft')), b('↑', 'Up', () => press('ArrowUp')), b('↓', 'Down', () => press('ArrowDown')), b('→', 'Right', () => press('ArrowRight')), clipB, soundB, b('Disconnect', 'Disconnect. Programs keep running', () => { try { session?.shutdown(); } catch { ended(''); } }), typing);
   form(); return { close };
 }

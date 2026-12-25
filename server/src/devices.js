@@ -16,6 +16,9 @@ const now = () => Date.now();
 export const isAppOrigin = (o) => APP_ORIGINS.has(o);
 export const bearer = (req) => /^Bearer (lga_[A-Za-z0-9_-]{43})$/.exec(req.headers.authorization || '')?.[1] || null;
 
+export function deviceFrom(b) { const name = String(b?.name ?? '').trim(), platform = String(b?.platform || '');
+  return !name || name.length > 60 || /[\u0000-\u001f\u007f]/.test(name) ? { error: 'give this device a name (max 60 characters)' } : !PLATFORMS.includes(platform) ? { error: 'unknown platform' } : { name, platform }; }
+
 export function makeDevices({ db }) {
   const tickets = new Map(), sockets = new Map(), computers = new Map(); // ticket -> {row, exp} · device id -> Set<socket> · device id -> {ws, peers, next}
   const SELECT = 'SELECT d.id device_id, d.name device_name, d.platform, d.sharing, d.last_seen, d.expires_at, d.token_hash th, u.id user_id, u.role, u.disabled, u.email, u.plan, u.plan_until FROM app_devices d JOIN users u ON u.id=d.user_id WHERE ';
@@ -46,15 +49,16 @@ export function registerDevices(app, { db, authed, audit, throttled, fail, clear
   const view = (r, a) => ({ id: r.id, name: r.name, platform: r.platform, sharing: !!r.sharing, online: devices.computers.has(r.id), last_seen: r.last_seen, created_at: r.created_at, current: r.id === a.device_id });
 
   app.post('/api/app/login', async (req, rep) => {
-    const b = req.body || {}; const name = String(b.name ?? '').trim(); const platform = String(b.platform || '');
-    if (!name || name.length > 60 || /[\u0000-\u001f\u007f]/.test(name)) return rep.code(400).send({ error: 'give this device a name (max 60 characters)' });
-    if (!PLATFORMS.includes(platform)) return rep.code(400).send({ error: 'unknown platform' });
-    const u = await checkLogin(req, rep); if (!u) return;
+    const { name, platform, error } = deviceFrom(req.body); if (error) return rep.code(400).send({ error });
+    const u = await checkLogin(req, rep); if (!u) return; return enroll(u, name, platform, rep);
+  });
+  // Signs an app in for a person who has just proven who they are.
+  async function enroll(u, name, platform, rep) {
     if ((await db.prepare('SELECT count(*) n FROM app_devices WHERE user_id=?').get(u.id)).n >= MAX_DEVICES) return rep.code(429).send({ error: `you can sign in on ${MAX_DEVICES} devices; remove one first` });
     const token = 'lga_' + randomBytes(32).toString('base64url'), id = randomUUID();
     await db.prepare('INSERT INTO app_devices(id,user_id,name,platform,token_hash,sharing,created_at,last_seen,expires_at) VALUES(?,?,?,?,?,0,?,?,?)').run(id, u.id, name, platform, sha256(token), now(), now(), now() + TOKEN_MS);
     await audit(u.id, 'app_login', `${platform}: ${name}`); return { token, device: { id, name }, email: u.email }; // the token is shown once
-  });
+  }
   app.post('/api/app/logout', async (req, rep) => { const a = await need(req, rep); if (!a) return; if (!a.device_id) return rep.code(400).send({ error: 'only for apps' }); await devices.revoke(a.user_id, { only: a.device_id }); await audit(a.user_id, 'app_logout', a.device_name); return { ok: true }; });
   app.post('/api/app/ticket', async (req, rep) => { const a = await need(req, rep); if (!a) return; if (!a.device_id) return rep.code(400).send({ error: 'only for apps' }); return { ticket: devices.ticket(a) }; });
   app.get('/api/app/devices', async (req, rep) => { const a = await need(req, rep); if (!a) return; return { devices: (await db.prepare('SELECT * FROM app_devices WHERE user_id=? AND expires_at>? ORDER BY created_at').all(a.user_id, now())).map((r) => view(r, a)) }; });
@@ -94,4 +98,5 @@ export function registerDevices(app, { db, authed, audit, throttled, fail, clear
     ws.on('close', () => { clearInterval(beat); if (c.peers.delete(ch) && c.ws.readyState === 1) c.ws.send(JSON.stringify({ t: 'gone', ch })); });
     await audit(a.user_id, 'computer_connect', `${a.device_name} -> ${req.params.id}`);
   });
+  return { enroll };
 }

@@ -81,6 +81,9 @@ jobs:
       - run: npm test
         working-directory: e2e
         timeout-minutes: 4
+      - name: The screens of the desktop and phone apps
+        timeout-minutes: 4
+        run: npm ci --prefix mobile && npm --prefix client run build:desktop && npm --prefix client run build:mobile && node e2e/apps-ui.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: screenshots-journey, path: e2e/shots, if-no-files-found: ignore }
@@ -142,6 +145,10 @@ jobs:
           sudo ls -l /var/lib/linger-backups | grep '\.db$'
           sudo grep -c -E '^KESTREL_(BACKUP_KEY|BACKUPS|MAX_SESSIONS)=' /etc/linger.env | grep -qx 3
           for p in terms refunds status; do curl -s 127.0.0.1:4100/$p | grep -qi '<h1>'; done; curl -s 127.0.0.1:4100/api/status | grep '"ok":true'
+          # A new master key: terminals keep running, nothing needs the old key afterwards, and the settings stay private.
+          K1=$(sudo sed -n 's/^KESTREL_MASTER_KEY=//p' /etc/linger.env); sudo ./deploy/rotate-key.sh; up
+          [ "$(sudo sed -n 's/^KESTREL_MASTER_KEY_OLD=//p' /etc/linger.env)" = "$K1" ]; [ "$(sudo sed -n 's/^KESTREL_MASTER_KEY=//p' /etc/linger.env)" != "$K1" ]
+          sudo ./deploy/rotate-key.sh --finish; up; if sudo grep -q MASTER_KEY_OLD /etc/linger.env; then exit 1; fi; [ "$(systemctl show linger-sessions -p MainPID --value)" = "$HOST1" ]
           sudo ./deploy/install.sh --rollback; up
           [ "$(readlink /opt/linger/current)" = "$FIRST" ]
           [ "$(systemctl show linger-sessions -p MainPID --value)" = "$HOST1" ]
@@ -222,10 +229,39 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "screenshots-${{ matrix.name }}", path: desktop/smoke, if-no-files-found: ignore }
-      - run: npx electron-builder --publish never
+      - name: Package, and sign with whatever certificates are set
         working-directory: desktop
+        env:
+          S_UPDATE_KEY: ${{ secrets.LINGER_UPDATE_KEY }}
+          S_MAC_CERT: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          S_MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          S_ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+          S_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_WIN_CERT: ${{ secrets.WIN_CERT_PFX_BASE64 }}
+          S_WIN_CERT_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+          S_AZURE_SIGN_ENDPOINT: ${{ secrets.AZURE_SIGN_ENDPOINT }}
+          S_AZURE_SIGN_ACCOUNT: ${{ secrets.AZURE_SIGN_ACCOUNT }}
+          S_AZURE_SIGN_PROFILE: ${{ secrets.AZURE_SIGN_PROFILE }}
+          S_AZURE_SIGN_PUBLISHER: ${{ secrets.AZURE_SIGN_PUBLISHER }}
+          S_AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          S_AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          S_AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          # Each name is passed on only when it has a value: the packager takes an empty certificate for a broken one.
+          if [ -n "$S_UPDATE_KEY" ]; then export LINGER_UPDATE_KEY="$S_UPDATE_KEY"; else echo "::warning::No update key is set, so updates are checked by checksum only."; fi
+          case "$RUNNER_OS" in
+            macOS) if [ -n "$S_MAC_CERT" ]; then
+                printf %s "$S_ASC_KEY" > "$RUNNER_TEMP/asc.p8"; export CSC_LINK="$S_MAC_CERT" CSC_KEY_PASSWORD="$S_MAC_CERT_PASSWORD" APPLE_API_KEY="$RUNNER_TEMP/asc.p8" APPLE_API_KEY_ID="$S_ASC_KEY_ID" APPLE_API_ISSUER="$S_ASC_ISSUER_ID"
+              else echo "::warning::No Apple certificate is set, so the Mac app is not signed."; fi ;;
+            Windows) if [ -n "$S_AZURE_SIGN_ENDPOINT" ]; then
+                for n in AZURE_SIGN_ENDPOINT AZURE_SIGN_ACCOUNT AZURE_SIGN_PROFILE AZURE_SIGN_PUBLISHER AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET; do v="S_$n"; export "$n=${!v}"; done
+              elif [ -n "$S_WIN_CERT" ]; then export WIN_CSC_LINK="$S_WIN_CERT" WIN_CSC_KEY_PASSWORD="$S_WIN_CERT_PASSWORD"
+              else echo "::warning::No Windows certificate is set, so the installers are not signed."; fi ;;
+          esac
+          npx electron-builder --config scripts/builder-config.cjs --publish never
+          node scripts/sign-updates.cjs
       - name: Check the update information is there
-        if: runner.os != 'macOS'
         working-directory: desktop/dist
         run: ls -l latest*.yml; cat latest*.yml; grep -q sha512 latest*.yml
       - name: Check the packaged app opens a terminal
@@ -251,8 +287,8 @@ jobs:
             desktop/dist/Linger-*.rpm
             desktop/dist/Linger-*.tar.gz
             desktop/dist/Linger-*-setup.exe.blockmap
-            desktop/dist/latest.yml
-            desktop/dist/latest-linux*.yml
+            desktop/dist/latest*.yml
+            desktop/dist/latest*.yml.sig
 
   android:
     needs: test
@@ -311,6 +347,18 @@ jobs:
           mkdir -p Payload; cp -R build/Build/Products/Release-iphoneos/App.app Payload/
           test -f Payload/App.app/public/index.html -o -f Payload/App.app/public/mobile.html
           zip -qry "Linger-$V-ios-unsigned.ipa" Payload
+      - name: Send the signed version to App Store Connect
+        # Only for a release tag, and only when an App Store Connect key is set. It arrives in TestFlight; publishing stays a manual step.
+        if: github.ref_type == 'tag'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$S_ASC_KEY" ] || [ -z "$APPLE_TEAM_ID" ]; then echo "::warning::No App Store Connect key is set, so only the unsigned app was built."; exit 0; fi
+          export ASC_KEY_FILE="$RUNNER_TEMP/AuthKey.p8" BUILD_NUMBER="$GITHUB_RUN_NUMBER"; printf %s "$S_ASC_KEY" > "$ASC_KEY_FILE"
+          mobile/ios/store-build.sh --upload
       - uses: actions/upload-artifact@v7
         with: { name: linger-iOS, path: mobile/ios/App/*.ipa, if-no-files-found: error }
 

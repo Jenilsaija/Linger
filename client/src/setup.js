@@ -1,4 +1,4 @@
-const base = '/api/admin/setup';
+const base = '/api/v1/admin/setup';
 const start = document.querySelector('#start');
 const finish = document.querySelector('#finish');
 const status = document.querySelector('#status');

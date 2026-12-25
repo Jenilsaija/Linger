@@ -21,6 +21,7 @@ test('only admins can browse and search the full submission history', async t =>
       .run(role, role + '@example.org', role, Date.now(), 'unused');
     await app.db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)')
       .run(sha256(role), role, Date.now(), Date.now() + 60000, '');
+    if (role === 'admin') await app.db.prepare('INSERT INTO passkey_sessions VALUES(?,?)').run(sha256(role), Date.now());
   }
   assert.equal((await get(page)).statusCode, 302);
   assert.equal((await get(page, 'user')).statusCode, 403);

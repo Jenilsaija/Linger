@@ -3,6 +3,7 @@ import { buildSpawn, PLANS } from './sandbox.js';
 import { fileURLToPath } from 'node:url';
 import { RemotePaneManager } from './remote-panes.js';
 import { existsSync } from 'node:fs';
+import { limitsFromEnv } from './rdp-usage.js';
 const origin = process.env.KESTREL_ORIGIN; // exact public origin, e.g. https://linger.sparktac.in
 if (!origin) throw new Error('KESTREL_ORIGIN required');
 const dataDir = process.env.KESTREL_DATA || './data';
@@ -22,7 +23,9 @@ const app = await build({
   push: { fcmFile: process.env.KESTREL_FCM_FILE || '', apnsKeyFile: process.env.KESTREL_APNS_KEY_FILE || '', apnsKeyId: process.env.KESTREL_APNS_KEY_ID || '', apnsTeamId: process.env.KESTREL_APNS_TEAM_ID || '' },
   operator: { name: process.env.KESTREL_OPERATOR_NAME, address: process.env.KESTREL_OPERATOR_ADDRESS, law: process.env.KESTREL_OPERATOR_LAW }, // shown on /terms and /refunds
   health: { backupDir: process.env.KESTREL_BACKUPS || '', offsite: !!process.env.KESTREL_BACKUP_S3_URL, heartbeatUrl: /^https:\/\//.test(process.env.KESTREL_HEARTBEAT_URL || '') ? process.env.KESTREL_HEARTBEAT_URL : '', maxAccounts: +process.env.KESTREL_MAX_ACCOUNTS || 0, maxSessions: +process.env.KESTREL_MAX_SESSIONS || 0, minFreeMB: +(process.env.KESTREL_MIN_FREE_MB ?? 100) || 0 },
-  dbPath: process.env.KESTREL_DB || `${dataDir}/kestrel.db`, masterKey: process.env.KESTREL_MASTER_KEY, origin,
+  dbPath: process.env.KESTREL_DB || `${dataDir}/kestrel.db`, masterKey: process.env.KESTREL_MASTER_KEY, oldMasterKeys: process.env.KESTREL_MASTER_KEY_OLD || '', origin,
+  adminPasskey: process.env.KESTREL_ADMIN_PASSKEY !== 'off', // off only where passkeys cannot work, such as a test server without HTTPS
+  rdpLimits: limitsFromEnv(process.env),
   staticDir: fileURLToPath(new URL('../../client/dist', import.meta.url)),
   ssh: { dataDir, bwrap, sandboxed: !unsafe, allowPrivate: process.env.KESTREL_SSH_ALLOW_PRIVATE === 'yes' },
   spawnFor: (u) => {

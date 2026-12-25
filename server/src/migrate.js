@@ -7,6 +7,14 @@ export const STEPS = [
     'CREATE TABLE status_days (day TEXT PRIMARY KEY, first_at BIGINT NOT NULL, good INTEGER NOT NULL DEFAULT 0, bad INTEGER NOT NULL DEFAULT 0)',
     "CREATE TABLE incidents (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', state TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL)",
   ] },
+  { id: 3, name: 'passkey sign-ins, usage and RDP traffic', sql: [
+    // A table of its own, because the version before adds sessions without naming the columns.
+    'CREATE TABLE passkey_sessions (token_hash TEXT PRIMARY KEY REFERENCES sessions(token_hash) ON DELETE CASCADE, at BIGINT NOT NULL)',
+    'CREATE TABLE usage_days (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, opened INTEGER NOT NULL DEFAULT 0, resumed INTEGER NOT NULL DEFAULT 0, moved INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day))',
+    'CREATE INDEX usage_days_day ON usage_days(day)',
+    'CREATE TABLE rdp_days (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, sessions INTEGER NOT NULL DEFAULT 0, seconds BIGINT NOT NULL DEFAULT 0, down_bytes BIGINT NOT NULL DEFAULT 0, up_bytes BIGINT NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day))',
+    'CREATE INDEX rdp_days_day ON rdp_days(day)',
+  ] },
 ];
 const TABLE = 'CREATE TABLE IF NOT EXISTS schema_steps (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at BIGINT NOT NULL)';
 const newer = (ids, steps) => { const last = Math.max(1, ...steps.map((s) => s.id)); if (ids.some((i) => i > last)) console.log('note: this database was used by a newer version of Linger'); };

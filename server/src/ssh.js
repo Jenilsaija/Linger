@@ -29,7 +29,7 @@ const USER_RE = /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/;
 const WIN_USER_RE = /^[^\u0000-\u001f"/\\[\]:;|=,+*?<>]{0,104}$/; // may be empty: the user types it when connecting
 const KEY_RE = /^-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]+-----END [A-Z0-9 ]*PRIVATE KEY-----\s*$/;
 
-export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false, hub = null }) {
+export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwrap, sandboxed, allowPrivate = false, hub = null, usage = null }) {
   const now = () => Date.now();
   const need = async (req, rep) => { const a = await authed(req); if (!a) { rep.code(401).send({ error: 'unauthenticated' }); return null; } return a; };
   const plan = (a) => PLANS[a.plan] || PLANS.free;
@@ -189,7 +189,7 @@ export function registerSsh(app, { db, authed, audit, vault, panes, dataDir, bwr
     }
     try {
       const p = paneRef = panes.create({ id, kind: 'ssh', profile: pr.id, owner: a.user_id, label: pr.name, max: plan(a).panes, ...spawn, cleanup: runDir, onDispose: () => rmSync(runDir, { recursive: true, force: true }) });
-      await db.prepare('UPDATE ssh_profiles SET last_used=? WHERE id=?').run(now(), pr.id); await audit(a.user_id, 'ssh_connect', `${pr.username}@${pr.host}:${pr.port}${pr.via ? ' (via connector)' : ''}`, pr.org_id); return p.info();
+      await db.prepare('UPDATE ssh_profiles SET last_used=? WHERE id=?').run(now(), pr.id); await audit(a.user_id, 'ssh_connect', `${pr.username}@${pr.host}:${pr.port}${pr.via ? ' (via connector)' : ''}`, pr.org_id); await usage?.opened(a.user_id); return p.info();
     } catch (e) { rmSync(runDir, { recursive: true, force: true }); return rep.code(429).send({ error: e.message }); } });
   return { target: { find, refuse, dial } };
 }

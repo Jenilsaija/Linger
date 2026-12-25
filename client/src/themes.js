@@ -46,6 +46,6 @@ export const cache = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s))
 // Apply instantly from this device's cache (no flash), then reconcile with the account's saved settings.
 export async function bootAppearance(onChange) {
   let s = cached(); applyChrome(themeById(s.theme)); onChange?.(s);
-  try { const r = await fetch('/api/settings', { credentials: 'include' }); if (r.ok) { s = { ...DEFAULTS, ...(await r.json()) }; cache(s); applyChrome(themeById(s.theme)); onChange?.(s); } } catch { /* offline: keep cache */ }
+  try { const r = await fetch('/api/v1/settings', { credentials: 'include' }); if (r.ok) { s = { ...DEFAULTS, ...(await r.json()) }; cache(s); applyChrome(themeById(s.theme)); onChange?.(s); } } catch { /* offline: keep cache */ }
   return s;
 }

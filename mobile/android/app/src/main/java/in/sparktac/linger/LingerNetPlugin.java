@@ -1,7 +1,9 @@
 package in.sparktac.linger;
 
-import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
 import com.getcapacitor.JSObject;
@@ -130,6 +132,17 @@ public class LingerNetPlugin extends Plugin {
 
     @PluginMethod
     public void close(PluginCall call) { Integer id = call.getInt("id"); Conn c = id == null ? null : conns.remove(id); if (c != null) c.close(); call.resolve(); }
+
+    /** Opens the website's sign-in page in the phone's own browser, where passkeys work. The answer comes back as in.sparktac.linger://signed-in. */
+    @PluginMethod
+    public void signIn(PluginCall call) {
+        Uri url = Uri.parse(call.getString("url", ""));
+        if (!"https".equals(url.getScheme())) { call.reject("The Linger address must start with https://"); return; }
+        try {
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE));
+            call.resolve();
+        } catch (ActivityNotFoundException e) { call.reject("No browser was found on this phone"); }
+    }
 
     /** Notifications need Firebase settings in the build; asking for them without those would crash the app. */
     @PluginMethod

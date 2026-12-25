@@ -1,5 +1,6 @@
 // Hourly housekeeping: plan reminders, the return to Free, and expired rows.
 import { GRACE_MS } from './plans.js';
+import { KEEP_MS } from './usage.js';
 
 const DAY = 86400e3;
 // plan_notice remembers the last message sent for this end date, so nobody gets the same one twice. Setting a new end date resets it.
@@ -20,7 +21,7 @@ export async function runUpkeep({ db, mail, audit, origin, now = Date.now() }) {
       await mail.send(u.email, step === 3 ? `Your Linger ${name} plan ended on ${day(u.plan_until)}` : `Your Linger ${name} plan ends on ${day(u.plan_until)}`,
         [step === 3 ? `You can keep using it until ${day(u.plan_until + GRACE_MS)}. After that your account returns to the Free plan. Nothing will be deleted.` : `After that you have 7 more days before your account returns to the Free plan. Nothing will be deleted.`, `To renew: ${origin}/contact`]);
   }
-  await db.prepare('DELETE FROM app_errors WHERE last_at<?').run(now - 30 * DAY); await db.prepare('DELETE FROM status_days WHERE day<?').run(day(now - 100 * DAY));
+  await db.prepare('DELETE FROM app_errors WHERE last_at<?').run(now - 30 * DAY); await db.prepare('DELETE FROM status_days WHERE day<?').run(day(now - 100 * DAY)); for (const t of ['usage_days', 'rdp_days']) await db.prepare(`DELETE FROM ${t} WHERE day<?`).run(day(now - KEEP_MS));
   for (const [t, col] of [['sessions', 'expires_at'], ['challenges', 'expires_at'], ['org_invites', 'expires_at'], ['app_devices', 'expires_at'], ['shares', 'expires_at'], ['login_fail', 'until']]) await db.prepare(`DELETE FROM ${t} WHERE ${col}<?`).run(now);
 }
 

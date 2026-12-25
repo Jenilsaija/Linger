@@ -59,6 +59,7 @@ export function registerFeatures(app, { db, devices, authed, audit, origin, pane
     rep.header('Content-Disposition', 'attachment; filename="linger-export.json"');
     return { exported_at: new Date().toISOString(), account: { email: u.email, role: u.role, plan: u.plan, created_at: u.created_at }, settings: JSON.parse(u.settings || '{}'),
       ssh_hosts: await db.prepare('SELECT name,host,port,username,remote,grp,favorite,theme,via,created_at FROM ssh_profiles WHERE user_id=? AND org_id IS NULL').all(a.user_id), // private keys are never exported
+      usage: await db.prepare('SELECT day,opened,resumed,moved FROM usage_days WHERE user_id=? ORDER BY day').all(a.user_id), windows_desktops: await db.prepare('SELECT day,sessions,seconds,down_bytes,up_bytes FROM rdp_days WHERE user_id=? ORDER BY day').all(a.user_id),
       devices: await db.prepare('SELECT name,platform,created_at,last_seen FROM app_devices WHERE user_id=?').all(a.user_id),
       connectors: await db.prepare('SELECT id,name,created_at,last_seen FROM connectors WHERE user_id=?').all(a.user_id), // connector tokens are stored hashed and cannot be exported
       snippets: await db.prepare('SELECT name,command,grp,created_at FROM snippets WHERE user_id=? AND org_id IS NULL').all(a.user_id), activity: await db.prepare('SELECT ts,event,detail FROM audit WHERE user_id=? ORDER BY id DESC LIMIT 500').all(a.user_id),

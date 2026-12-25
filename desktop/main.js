@@ -180,7 +180,7 @@ app.whenReady().then(() => {
   store = openStore(path.join(app.getPath('userData'), 'data'), safeStorage);
   host = createHost({ shells, bins, store, safe: safeStorage, send: (ch, ...a) => { toUi(ch, ...a); if (ch === 'sessions:changed') updateTray(); }, dataDir: path.join(app.getPath('userData'), 'data') });
   cloud = createCloud({ dir: path.join(app.getPath('userData'), 'data'), safe: safeStorage, host, shells, ask: askUser, notify, version: app.getVersion(), send: (ch, ...a) => { toUi(ch, ...a); if (ch === 'cloud:changed') updateTray(); }, origin: () => { const u = store.settings().cloudUrl; return u ? new URL(u).origin : ''; } });
-  rdp = createRdp({ store, cloud, uiOrigin: ORIGIN }); updates = createUpdates({ version: app.getVersion(), packaged: app.isPackaged, store, changed: () => toUi('update:changed') });
+  rdp = createRdp({ store, cloud, uiOrigin: ORIGIN }); updates = createUpdates({ meta: require('./package.json').linger || {}, version: app.getVersion(), packaged: app.isPackaged, store, changed: () => toUi('update:changed') });
   wireIpc(); createMain(); cloud.start().catch(() => {}); if (!SELF_TEST) updates.start();
   if (SELF_TEST) selfTest();
   app.on('activate', showMain);

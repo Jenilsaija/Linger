@@ -4,6 +4,8 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import { connect } from '../../desktop/src/computers.mjs';
 import { createIdentity } from '../../desktop/src/e2e.mjs';
+import { UPDATE, apiPaths, connectPane, paneUrl } from '../../desktop/src/link.mjs';
+import { keyOf } from '../../desktop/src/session-list.mjs';
 
 export const platform = Capacitor.getPlatform(); // 'android' | 'ios' | 'web' (development only)
 const LocalShell = registerPlugin('LocalShell');
@@ -22,15 +24,35 @@ async function me() { if (identity) return identity; if (!globalThis.crypto?.sub
 const pins = { get: async () => { try { return JSON.parse((await SecureStorage.get('pins')) || '{}'); } catch { return {}; } }, set: (p) => SecureStorage.set('pins', JSON.stringify(p)) };
 export async function forgetComputer(id) { const p = await pins.get(); delete p[id]; await pins.set(p); computers.get(id)?.then((c) => c.close(), () => {}); }
 
+const paths = apiPaths(async (url) => { const r = await fetch(url, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20000) }); return r.ok ? r.json().catch(() => null) : null; });
 async function api(path, method = 'GET', body, site = account?.site, token = account?.token) {
-  let r; try { r = await fetch(site + '/api' + path, { method, credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20000), headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); } catch { throw new Error('Could not reach Linger. Check the address and your connection.'); }
+  let r; try { r = await fetch(await paths(site) + path, { method, credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20000), headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); } catch (e) { throw new Error(e.message === UPDATE ? UPDATE : 'Could not reach Linger. Check the address and your connection.'); }
   const j = await r.json().catch(() => ({})); if (r.status === 401 && token) { await signOutLocal(); throw new Error('You were signed out. Sign in again.'); } if (!r.ok) throw new Error(j.error || 'Linger could not do that.'); return j;
 }
 export function siteOf(s) { let u; try { u = new URL(/^[a-z]+:\/\//i.test(s.trim()) ? s.trim() : 'https://' + s.trim()); } catch { throw new Error('Enter your Linger address, for example https://linger.example.com'); } if (u.protocol !== 'https:' || u.username || u.password) throw new Error('The Linger address must start with https://'); return u.origin; }
 export async function signIn({ site, email, code, password, name }) {
   const s = siteOf(site); const r = await api('/app/login', 'POST', { email: email.trim(), code: code.replace(/\s/g, ''), password: password || undefined, name, platform: platform === 'ios' ? 'ios' : 'android' }, s, null);
+  return remember(s, r, name);
+}
+async function remember(site, r, name) {
   const last = await SecureStorage.get('lastEmail').catch(() => null); if (last && last !== r.email) await pins.set({}); await SecureStorage.set('lastEmail', r.email);
-  account = { site: s, token: r.token, email: r.email, name }; await SecureStorage.set('account', JSON.stringify(account)); return current();
+  account = { site, token: r.token, email: r.email, name }; await SecureStorage.set('account', JSON.stringify(account)); return current();
+}
+
+// ---------- signing in with a passkey. Passkeys belong to the website, so the phone's own browser asks for it (/connect-app) and sends back a
+// code. The code is useless without the secret kept here, and an answer we did not ask for is ignored.
+const SCHEME = 'in.sparktac.linger', WAIT = 'linger.signin', b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), random = (n) => b64(crypto.getRandomValues(new Uint8Array(n)));
+export const canPasskey = platform !== 'web';
+// Returns the account on iOS, where the answer comes straight back. On Android it returns null and the answer arrives through finishPasskey.
+export async function passkeySignIn({ site, name }) {
+  const s = siteOf(site); let p; try { p = await paths(s); } catch (e) { throw new Error(e.message === UPDATE ? UPDATE : 'Could not reach Linger. Check the address and your connection.'); } if (p.endsWith('/api')) throw new Error('This Linger server is too old for passkeys in the app. Sign in with your code instead.');
+  const verifier = random(32), state = random(16), challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))); localStorage.setItem(WAIT, JSON.stringify({ site: s, verifier, state, name, at: Date.now() }));
+  const r = await LingerNet.signIn({ url: `${s}/connect-app#${new URLSearchParams({ challenge, state, name, platform })}`, scheme: SCHEME }); return r?.url ? finishPasskey(r.url) : null;
+}
+export async function finishPasskey(url) {
+  let u; try { u = new URL(url); } catch { return null; } if (u.protocol !== SCHEME + ':') return null; let w = null; try { w = JSON.parse(localStorage.getItem(WAIT)); } catch { /* nothing was started */ }
+  if (!w || account || u.searchParams.get('state') !== w.state) return null; localStorage.removeItem(WAIT); if (Date.now() - w.at > 10 * 60e3) throw new Error('That took too long. Try again.');
+  return remember(w.site, await api('/app/passkey/token', 'POST', { code: u.searchParams.get('code') || '', verifier: w.verifier }, w.site, null), w.name);
 }
 async function signOutLocal() { account = null; for (const c of computers.values()) c.then((x) => x.close(), () => {}); computers.clear(); await SecureStorage.remove('account').catch(() => {}); onSignedOut(); }
 export async function signOut() { try { await api('/app/logout', 'POST', {}); } catch { /* offline: at least forget it here */ } if (account) await signOutLocal(); }
@@ -72,25 +94,23 @@ export async function phoneSession(id, h, { password, trust }) {
 }
 
 export async function list() {
-  const [h, p, d] = await Promise.all([api('/ssh/profiles'), api('/panes'), api('/app/devices')]); const names = new Map(h.profiles.map((x) => [x.id, x.name]));
-  return { hosts: h.profiles.map((x) => ({ id: x.id, name: x.name, rdp: x.proto === 'rdp', username: x.username, domain: x.domain, detail: `${x.proto === 'rdp' ? 'Windows desktop, ' : ''}${x.username ? x.username + '@' : ''}${x.host}${x.shared ? ', team' : ''}` })), panes: p.filter((x) => !x.exited).map((x) => ({ id: x.id, name: x.label || names.get(x.profile) || 'Session' })), computers: d.devices.filter((x) => ['windows', 'macos', 'linux'].includes(x.platform)) };
+  const [h, p, d, saved] = await Promise.all([api('/ssh/profiles'), api('/panes'), api('/app/devices'), pins.get()]); const names = new Map(h.profiles.map((x) => [x.id, x.name]));
+  return { hosts: h.profiles.map((x) => ({ id: x.id, name: x.name, rdp: x.proto === 'rdp', username: x.username, domain: x.domain, detail: `${x.proto === 'rdp' ? 'Windows desktop, ' : ''}${x.username ? x.username + '@' : ''}${x.host}${x.shared ? ', team' : ''}` })), panes: p.filter((x) => !x.exited).map((x) => ({ id: x.id, name: x.label || names.get(x.profile) || 'Session' })), computers: await Promise.all(d.devices.filter((x) => ['windows', 'macos', 'linux'].includes(x.platform)).map(async (x) => ({ ...x, known: !!saved[x.id], sessions: ready.has(x.id) ? (await refreshSessions(ready.get(x.id), 1500)).map((y) => ({ id: y.id, name: y.label, created: y.created })) : null }))) };
 }
 const open = async (path) => { const { ticket } = await api('/app/ticket', 'POST', {}); const ws = new WebSocket(`${account.site.replace(/^http/, 'ws')}${path}?ticket=${encodeURIComponent(ticket)}`); ws.binaryType = 'arraybuffer'; return ws; };
 
 // Every session gives the screen the same things: write, resize, kill, detach, wake.  h = { data, snapshot, size, exit, state }
 export async function cloudSession(target, h) {
-  const info = target.host ? await api('/ssh/connect', 'POST', { id: target.host }) : { id: target.pane }; let ws = null, over = false, timer = 0, delay = 500, size = null, gen = 0;
-  const tx = (m) => { if (ws?.readyState === READY) ws.send(JSON.stringify(m)); };
-  const end = (code) => { if (over) return; over = true; clearTimeout(timer); gen++; ws?.close(); h.exit(code); };
-  const retry = () => { if (over) return; h.state('Reconnecting…'); clearTimeout(timer); timer = setTimeout(go, delay); delay = Math.min(delay * 2, 15000); };
-  async function go() { clearTimeout(timer); const g = ++gen; ws?.close(); let w; try { w = await open('/ws/' + info.id); } catch { return account ? g === gen && retry() : end(0); } if (g !== gen) return w.close(); ws = w;
-    w.onopen = () => { delay = 500; h.state(''); if (size) tx({ t: 'resize', ...size }); }; w.onclose = (e) => { if (g !== gen) return; if (e.code === 4404) end(0); else retry(); };
-    w.onmessage = (e) => { if (g !== gen) return; const m = JSON.parse(e.data); if (m.t === 'snapshot') { h.snapshot(m); if (m.exited) end(0); } else if (m.t === 'out') h.data(m.d); else if (m.t === 'size') h.size(m.cols, m.rows); else if (m.t === 'exit') end(m.exitCode); }; }
-  await go();
-  return { write: (d) => { for (let i = 0; i < d.length; i += 32768) tx({ t: 'in', d: d.slice(i, i + 32768) }); }, resize: (cols, rows) => { size = { cols, rows }; tx({ t: 'resize', cols, rows }); }, focus: () => tx({ t: 'focus' }), wake: () => { if (!over && ws?.readyState !== READY) { delay = 500; go(); } }, detach: () => { over = true; gen++; clearTimeout(timer); ws?.close(); }, kill: () => api('/panes/' + info.id, 'DELETE').catch(() => {}) };
+  const info = target.host ? await api('/ssh/connect', 'POST', { id: target.host }) : { id: target.pane }; let over = false, size = null;
+  const end = (code) => { if (over) return; over = true; link.close(); h.exit(code); };
+  const link = connectPane({ on: { retrySignedOut: true, // a ticket can expire on a slow connection; a real sign-out is noticed when asking for the next one
+    up: () => { h.state(''); if (size) link.send({ t: 'resize', ...size }); }, down: () => h.state('Reconnecting…'), end: (why) => { if (why === 'too-old') h.data(`\r\n${UPDATE}\r\n`); end(0); },
+    message: (m) => { if (m.t === 'snapshot') { h.snapshot(m); if (m.exited) end(0); } else if (m.t === 'out') h.data(m.d); else if (m.t === 'size') h.size(m.cols, m.rows); else if (m.t === 'exit') end(m.exitCode); } },
+  open: async () => { let ticket; try { ({ ticket } = await api('/app/ticket', 'POST', {})); } catch (e) { if (!account) e.end = 'signed-out'; throw e; } return new WebSocket(paneUrl(account.site, info.id, { ticket })); } });
+  return { key: keyOf.cloud(info.id), write: (d) => link.write(d), resize: (cols, rows) => { size = { cols, rows }; link.send({ t: 'resize', cols, rows }); }, focus: () => link.send({ t: 'focus' }), wake: () => link.wake(), detach: () => { over = true; link.close(); }, kill: () => api('/panes/' + info.id, 'DELETE').catch(() => {}) };
 }
 
-const computers = new Map(); // device id -> Promise<connection>
+const computers = new Map(), ready = new Map(); // device id -> Promise<connection> · device id -> connection that is open now
 export function computer(id, askCode) {
   if (computers.has(id)) return computers.get(id);
   const p = (async () => { const ident = await me(), saved = await pins.get(); const ws = await open('/ws/relay/' + id); let why = '';
@@ -99,17 +119,17 @@ export function computer(id, askCode) {
     let c; try { c = await connect(wire, { identity: ident, pinned: saved[id] || null, confirmCode: askCode }); } catch (e) { throw new Error(why || e.message); }
     if (!saved[id]) await pins.set({ ...(await pins.get()), [id]: c.pub });
     c.views = new Map(); c.sessions = c.info.sessions; c.onmessage = (m) => { if (m.t === 'sessions') { c.sessions = m.sessions; c.onsessions?.(); return; } const h = c.views.get(m.id); if (!h) return; if (m.t === 'snapshot') { h.snapshot(m); c.ack(m.id, m.d.length); } else if (m.t === 'out') { h.data(m.d, () => c.ack(m.id, m.d.length)); } else if (m.t === 'size') h.size(m.cols, m.rows); else if (m.t === 'exit') { c.views.delete(m.id); h.exit(m.code); } };
-    c.onclose = () => { if (computers.get(id) === p) computers.delete(id); for (const h of [...c.views.values()]) h.lost(); }; return c; })();
+    ready.set(id, c); c.onclose = () => { if (ready.get(id) === c) ready.delete(id); if (computers.get(id) === p) computers.delete(id); for (const h of [...c.views.values()]) h.lost(); }; return c; })();
   computers.set(id, p); p.catch(() => { if (computers.get(id) === p) computers.delete(id); }); return p;
 }
-export async function refreshSessions(c) { await new Promise((ok) => { c.onsessions = ok; setTimeout(ok, 4000); c.list(); }); return c.sessions; }
+export async function refreshSessions(c, ms = 4000) { await new Promise((ok) => { c.onsessions = ok; setTimeout(ok, ms); c.list(); }); return c.sessions; }
 export async function computerSession({ id, shell, session }, h, askCode) {
   let c = await computer(id, askCode), over = false, timer = 0, delay = 1000, size = { cols: 80, rows: 24 }; const sid = session || (await c.open(shell, 80, 24)).id;
   const view = { ...h, exit: (code) => { over = true; h.exit(code); }, lost: () => { if (over) return; h.state('Reconnecting…'); clearTimeout(timer); timer = setTimeout(again, delay); delay = Math.min(delay * 2, 20000); } };
   const bind = () => { c.views.set(sid, view); c.attach(sid, size.cols, size.rows); h.state(''); };
   async function again() { clearTimeout(timer); if (over) return; try { const n = await computer(id, () => false); if (over) return; c = n; const s = await refreshSessions(c); if (!s.some((x) => x.id === sid)) return view.exit(0); delay = 1000; bind(); } catch { if (account) view.lost(); else view.exit(0); } }
   bind();
-  return { sid, write: (d) => c.write(sid, d), resize: (cols, rows) => { size = { cols, rows }; c.resize(sid, cols, rows); }, focus() {}, wake: () => { if (!over && !computers.has(id)) { delay = 1000; again(); } }, detach: () => { over = true; clearTimeout(timer); c.views.delete(sid); c.detach(sid); }, kill: () => c.kill(sid) };
+  return { sid, key: keyOf.computer(id, sid), write: (d) => c.write(sid, d), resize: (cols, rows) => { size = { cols, rows }; c.resize(sid, cols, rows); }, focus() {}, wake: () => { if (!over && !computers.has(id)) { delay = 1000; again(); } }, detach: () => { over = true; clearTimeout(timer); c.views.delete(sid); c.detach(sid); }, kill: () => c.kill(sid) };
 }
 
 export const hasLocalShell = platform === 'android';

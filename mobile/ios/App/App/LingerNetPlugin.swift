@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Capacitor
 import Foundation
 import Network
@@ -13,6 +14,7 @@ public class LingerNetPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "ack", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "write", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "close", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "canNotify", returnType: CAPPluginReturnPromise)
     ]
 
@@ -124,8 +126,31 @@ public class LingerNetPlugin: CAPPlugin, CAPBridgedPlugin {
         queue.async { self.end(id); call.resolve() }
     }
 
+    private var signInSession: ASWebAuthenticationSession?
+
+    /// Opens the website's sign-in page in Safari's own sheet, where passkeys work, and returns the address it ends on.
+    @objc func signIn(_ call: CAPPluginCall) {
+        guard let url = URL(string: call.getString("url") ?? ""), url.scheme == "https", let scheme = call.getString("scheme") else {
+            call.reject("The Linger address must start with https://")
+            return
+        }
+        DispatchQueue.main.async {
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { back, _ in
+                self.signInSession = nil
+                if let back = back { call.resolve(["url": back.absoluteString]) } else { call.reject("The sign-in was cancelled") }
+            }
+            session.presentationContextProvider = self
+            self.signInSession = session
+            session.start() // when it cannot start, the closure above is called with an error
+        }
+    }
+
     /// Without Apple's push permission in the signed app, registering fails with an error and nothing else happens.
     @objc func canNotify(_ call: CAPPluginCall) { call.resolve(["ready": true]) }
+}
+
+extension LingerNetPlugin: ASWebAuthenticationPresentationContextProviding {
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { bridge?.viewController?.view.window ?? ASPresentationAnchor() }
 }
 
 /// Capacitor's screen, plus the plugin above.

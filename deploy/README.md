@@ -98,11 +98,40 @@ Measure your own server before opening it to customers: `cd /opt/linger/current/
 starts a separate throwaway copy, types in 100 terminals at once, and reports delay and memory. We measured about 11 MB for
 each session in Linger; the ssh process and its sandbox come on top, so allow 25 MB.
 
+### What Windows desktops may use
+
+The admin page shows how much data desktops use: in total, for each hour and for each person. Decide from that. Until you set
+a limit there is none, apart from the number of open sessions in each plan. Both settings also exist with `_PRO` and `_TEAM`:
+
+    KESTREL_RDP_GB_FREE=5            # data in a calendar month; a new connection is refused above it, an open one is not cut
+    KESTREL_RDP_DESKTOPS_FREE=1      # desktops open at once
+
+## Changing the master key
+
+Do this when someone who knew the key leaves, or when it may have leaked. Terminals keep running and nobody is signed out.
+
+    sudo ./deploy/rotate-key.sh            # makes a backup, a new key, and writes every stored secret again
+    sudo ./deploy/rotate-key.sh --finish   # some days later: forgets the old key
+
+**Backups made before the change need the old key.** Keep it as long as you keep them. If the key leaked together with a copy
+of the database, a new key is not enough: ask people to replace their SSH keys and authenticators.
+
+By hand (Docker, or your own setup): put the present key in `KESTREL_MASTER_KEY_OLD` and a new one from
+`openssl rand -base64 32` in `KESTREL_MASTER_KEY`, restart the web server, and run `node src/cli.js rotate-key` in `server/` with the
+same settings. When `node src/cli.js check-key` reports nothing left, remove `KESTREL_MASTER_KEY_OLD` and restart.
+
 ## Settings
 
 Settings are in `/etc/linger.env`; restart `linger` after a change. The `KESTREL_` names come from the project's first
 working title. Changing `KESTREL_ORIGIN` to a new address means everyone must add their passkeys again. Users join by admin
 invite only.
+
+### Admins and passkeys
+
+The admin area opens only for a sign-in with a passkey. A new admin is asked to add one first; add a second on another device.
+If an admin loses all of them, run this in `/opt/linger/current/server` with the settings of `/etc/linger.env`:
+`node src/cli.js reset-passkeys admin@example.com`. It removes the passkeys and signs that account out everywhere.
+Passkeys need HTTPS and a domain name. On a test server without them, set `KESTREL_ADMIN_PASSKEY=off`.
 
 ### Email (recommended)
 

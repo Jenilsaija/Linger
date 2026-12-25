@@ -220,12 +220,12 @@ features. Check both projects' current state and licenses at that point.
 **Done when:** we can restore the service from a backup, and a stranger can self-host from the README.
 
 ### Phase 2: Shared core for all apps (M)
-- [ ] Split `client/src/main.js` into core, session types and transports (section 7).
+- [x] `client/src/main.js` split into parts (`client/src/app`, `client/src/core`); every app shares one connection and one message format (`desktop/src/link.mjs`, `wire.mjs`).
 - [x] Sign-in per device that can be revoked, with tokens in the system keystore.
-- [ ] Versioned API.
+- [x] Versioned API (`/api/v1`).
 - [x] Protocol field on hosts.
-- [ ] Versioned session messages.
-- [ ] Session list that can hold cloud sessions, local shells and shells on **My computers**.
+- [x] Versioned session messages, with binary terminal data.
+- [x] Session list that holds cloud sessions, local shells and shells on **My computers**.
 
 **Done when:** web and desktop use the same terminal code against the same API.
 
@@ -236,7 +236,7 @@ features. Check both projects' current state and licenses at that point.
 - [x] **My computers**, first version: approval by code, end-to-end encryption, log, off switch. Outside review still needed.
 - [x] Local shells tested on each system by CI: PowerShell, Command Prompt, Git Bash, zsh, bash. WSL still needs a real PC.
 - [x] Update check; the Windows installer and AppImage update themselves.
-- [ ] Signed installers for Windows, macOS and Linux, built automatically, with signed updates.
+- [x] Code for signed installers and signed updates. Still to do: buy the certificates and add the secrets (`desktop/README.md`).
 
 **Done when:** installers install without warnings and update themselves on all three systems, and one PC can open a
 terminal on another through My computers.
@@ -244,7 +244,7 @@ terminal on another through My computers.
 ### Phase 4: Mobile apps (L)
 - [ ] Android first, then iOS from the same code; phone and tablet layouts.
 - [x] Code written, needs testing on real phones: My computers, basic Android shell, key row, reconnect, biometric unlock.
-- [x] Direct SSH from the phone; account deletion inside the app.
+- [x] Direct SSH from the phone; account deletion inside the app; passkey sign-in; signed App Store build (needs an Apple account).
 - [ ] Push alerts: code written, needs Firebase and Apple accounts.
 - [ ] Check store rules on mentioning paid plans, and AGPL terms for App Store distribution, before submitting.
 
@@ -254,7 +254,8 @@ terminal on another through My computers.
 - [x] Numbered migrations for SQLite and PostgreSQL; load test; limits on accounts and sessions.
 - [ ] Larger server, staging server, PostgreSQL.
 - [x] Email sending (needs an SMTP service) and recovery codes.
-- [x] Error tracking, status page with announcements.
+- [x] Error tracking, status page with announcements, usage numbers (section 9).
+- [x] Admins need a passkey; the master key can be changed (`deploy/rotate-key.sh`).
 - [x] Plan end dates, invoice notes, reminders, grace period, automatic return to Free.
 - [x] Turn a contact request into an invite with one click.
 - [x] First-run guide for people, setup checklist for admins.
@@ -266,8 +267,8 @@ terminal on another through My computers.
 ### Phase 6: RDP (L)
 - [x] Option A built for web, desktop and mobile (IronRDP). Still to try on a mid-range Android phone.
 - [x] Resizing and text clipboard.
-- [ ] Sound; file transfer later.
-- [ ] Measure traffic per session, then set plan limits and price.
+- [x] Sound. File transfer later.
+- [x] Traffic is measured and shown to admins; limits can be set. Still to do: choose the limits and the price from real numbers.
 - [ ] Security review of the new connection path.
 
 **Done when:** a user can open a Windows PC on a private network from every Linger app.
