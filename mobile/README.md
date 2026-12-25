@@ -23,7 +23,7 @@ npm run android   # or: npm run ios
 
 ## Signing in with a passkey
 Passkeys belong to the address of your Linger website, so the app opens `/connect-app` in the phone's own browser. After the passkey, the
-website sends the app a code through `in.sparktac.linger://signed-in`. The code works once, for two minutes, and only with a secret that never
+website sends the app a code through `app.linger.terminal://signed-in`. The code works once, for two minutes, and only with a secret that never
 left the app (PKCE). This works with any Linger server from 0.4 on, without building the app for that address.
 
 ## Not done yet
@@ -41,7 +41,7 @@ To fix that, create a keystore once with `keytool`, keep it safe, and add these 
 The iOS file on the release page is unsigned.
 
 ## App Store and TestFlight
-You need an Apple developer account, the app `in.sparktac.linger` created in App Store Connect with Push Notifications on, and an App Store
+You need an Apple developer account, the app `app.linger.terminal` created in App Store Connect with Push Notifications on, and an App Store
 Connect API key with the "Admin" role (Xcode makes the certificates with it, which smaller roles may not be allowed to do). Add the GitHub Actions secrets `APPLE_TEAM_ID`, `ASC_KEY_P8`, `ASC_KEY_ID` and `ASC_ISSUER_ID`. Every
 release tag then sends a signed version to TestFlight; publishing it stays a manual step. By hand on a Mac: `ios/store-build.sh`.
 Before you submit, check `ios/App/App/PrivacyInfo.xcprivacy` against what you really collect, and answer Apple's question about encryption

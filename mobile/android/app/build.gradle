@@ -13,10 +13,10 @@ def (vMajor, vMinor, vPatch) = appVersion.tokenize('-')[0].tokenize('.')*.toInte
 def keystorePath = System.getenv('LINGER_KEYSTORE')
 
 android {
-    namespace = "in.sparktac.linger"
+    namespace = "app.linger.terminal"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "in.sparktac.linger"
+        applicationId "app.linger.terminal"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode vMajor * 10000 + vMinor * 100 + vPatch
         versionName appVersion

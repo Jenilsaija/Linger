@@ -5,6 +5,7 @@ Please try it and report problems. Do not rely on it for important work yet.
 
 - Many fixes in the phone app, the desktop app and on the website: tidy forms, keyboard, scrolling, narrow windows, themes. The full list is in `CHANGELOG.md`.
 - The phone app no longer fills in a server address. Enter the address of your own Linger server.
+- **On phones this installs as a new app.** Remove the old Linger afterwards. Servers saved on the phone itself and its SSH key do not move over.
 - Closing the tab of a cloud session in the desktop app now asks whether to leave it running.
 
 New in 0.4: one list of sessions, sound from Windows desktops, passkey sign-in in the phone apps. Admins need a passkey to open the admin page.

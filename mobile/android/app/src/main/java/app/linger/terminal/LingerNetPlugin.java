@@ -1,4 +1,4 @@
-package in.sparktac.linger;
+package app.linger.terminal;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -133,7 +133,7 @@ public class LingerNetPlugin extends Plugin {
     @PluginMethod
     public void close(PluginCall call) { Integer id = call.getInt("id"); Conn c = id == null ? null : conns.remove(id); if (c != null) c.close(); call.resolve(); }
 
-    /** Opens the website's sign-in page in the phone's own browser, where passkeys work. The answer comes back as in.sparktac.linger://signed-in. */
+    /** Opens the website's sign-in page in the phone's own browser, where passkeys work. The answer comes back as app.linger.terminal://signed-in. */
     @PluginMethod
     public void signIn(PluginCall call) {
         Uri url = Uri.parse(call.getString("url", ""));

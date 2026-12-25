@@ -36,7 +36,7 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "in.sparktac.linger",
+    "appId": "app.linger.terminal",
     "productName": "Linger",
     "files": [
       "main.js",
@@ -105,6 +105,7 @@
     },
     "artifactName": "Linger-${version}-${os}-${arch}.${ext}",
     "nsis": {
+      "guid": "5000f9af-af99-5753-a6ba-78563c2b5de7",
       "artifactName": "Linger-${version}-win-${arch}-setup.${ext}",
       "oneClick": true,
       "perMachine": false,

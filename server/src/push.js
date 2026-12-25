@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createSign, createPrivateKey, sign } from 'node:crypto';
 import http2 from 'node:http2';
 
-const APP_ID = 'in.sparktac.linger', QUIET_MS = 60e3;
+const APP_ID = 'app.linger.terminal', QUIET_MS = 60e3;
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
 export function makePush(app, { db, authed, panes, fcmFile = '', apnsKeyFile = '', apnsKeyId = '', apnsTeamId = '', apnsHost = 'https://api.push.apple.com', fetch = globalThis.fetch, senders, every = 4000 }) {

@@ -9,6 +9,8 @@
   of another computer asks whether to leave it running. Before, it ended the session.
 - **Website:** theme previews are back in Appearance and Escape closes it, terminal letters are no longer squeezed on phones, the SSH menu stays on
   the screen, and the numbers on the admin page are visible on a phone.
+- **Phones treat this as a new app**, because its internal ID changed. Remove the old Linger first and sign in again. Servers saved on the phone
+  itself, and its SSH key, stay in the old app. The desktop app updates as usual.
 - Light themes have white cards instead of grey ones, and a failed sign-in says what is wrong.
 
 ## 0.4.0 (preview)

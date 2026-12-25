@@ -43,13 +43,13 @@ async function remember(site, r, name) { try { localStorage.setItem('linger.site
 
 // ---------- signing in with a passkey. Passkeys belong to the website, so the phone's own browser asks for it (/connect-app) and sends back a
 // code. The code is useless without the secret kept here, and an answer we did not ask for is ignored.
-const SCHEME = 'in.sparktac.linger', WAIT = 'linger.signin', b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), random = (n) => b64(crypto.getRandomValues(new Uint8Array(n)));
+const SCHEME = 'app.linger.terminal', WAIT = 'linger.signin', b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), random = (n) => b64(crypto.getRandomValues(new Uint8Array(n)));
 export const canPasskey = platform !== 'web';
 // Returns the account on iOS, where the answer comes straight back. On Android it returns null and the answer arrives through finishPasskey.
 export async function passkeySignIn({ site, name }) {
   const s = siteOf(site); let p; try { p = await paths(s); } catch (e) { throw new Error(e.message === UPDATE ? UPDATE : 'Could not reach Linger. Check the address and your connection.'); } if (p.endsWith('/api')) throw new Error('This Linger server is too old for passkeys in the app. Sign in with your code instead.');
   const verifier = random(32), state = random(16), challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))); localStorage.setItem(WAIT, JSON.stringify({ site: s, verifier, state, name, at: Date.now() }));
-  const r = await LingerNet.signIn({ url: `${s}/connect-app#${new URLSearchParams({ challenge, state, name, platform })}`, scheme: SCHEME }); return r?.url ? finishPasskey(r.url) : null;
+  const r = await LingerNet.signIn({ url: `${s}/connect-app#${new URLSearchParams({ challenge, state, name, platform, app: 2 })}`, scheme: SCHEME }); return r?.url ? finishPasskey(r.url) : null;
 }
 export async function finishPasskey(url) {
   let u; try { u = new URL(url); } catch { return null; } if (u.protocol !== SCHEME + ':') return null; let w = null; try { w = JSON.parse(localStorage.getItem(WAIT)); } catch { /* nothing was started */ }

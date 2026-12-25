@@ -28,7 +28,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="in.sparktac.linger" android:host="signed-in" />
+                <data android:scheme="app.linger.terminal" android:host="signed-in" />
             </intent-filter>
 
         </activity>

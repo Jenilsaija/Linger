@@ -9,7 +9,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-JNIEXPORT jintArray JNICALL Java_in_sparktac_linger_LocalShellPlugin_spawn(JNIEnv *env, jclass cls, jstring jhome, jint cols, jint rows) {
+JNIEXPORT jintArray JNICALL Java_app_linger_terminal_LocalShellPlugin_spawn(JNIEnv *env, jclass cls, jstring jhome, jint cols, jint rows) {
     (void) cls;
     const char *h = (*env)->GetStringUTFChars(env, jhome, NULL);
     if (!h) return NULL;
@@ -48,13 +48,13 @@ JNIEXPORT jintArray JNICALL Java_in_sparktac_linger_LocalShellPlugin_spawn(JNIEn
     return r;
 }
 
-JNIEXPORT void JNICALL Java_in_sparktac_linger_LocalShellPlugin_winsize(JNIEnv *env, jclass cls, jint fd, jint cols, jint rows) {
+JNIEXPORT void JNICALL Java_app_linger_terminal_LocalShellPlugin_winsize(JNIEnv *env, jclass cls, jint fd, jint cols, jint rows) {
     (void) env; (void) cls;
     struct winsize ws = { .ws_row = (unsigned short) rows, .ws_col = (unsigned short) cols };
     ioctl(fd, TIOCSWINSZ, &ws);
 }
 
-JNIEXPORT jint JNICALL Java_in_sparktac_linger_LocalShellPlugin_waitFor(JNIEnv *env, jclass cls, jint pid) {
+JNIEXPORT jint JNICALL Java_app_linger_terminal_LocalShellPlugin_waitFor(JNIEnv *env, jclass cls, jint pid) {
     (void) env; (void) cls;
     int st = 0;
     while (waitpid(pid, &st, 0) < 0) if (errno != EINTR) return -1;

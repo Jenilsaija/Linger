@@ -163,7 +163,7 @@ seats (at least 3). After the last day the plan stays for 7 more days, then the 
 
 These need accounts with Google and Apple, and phone apps built with your settings.
 
-- **Android:** create a Firebase project with an app called `in.sparktac.linger`. Put its `google-services.json` in the GitHub
+- **Android:** create a Firebase project with an app called `app.linger.terminal`. Put its `google-services.json` in the GitHub
   secret `GOOGLE_SERVICES_JSON`, and a service account key on the server: `KESTREL_FCM_FILE=/etc/linger-fcm.json`.
 - **iPhone:** sign the app with the Push Notifications capability, create an APNs key, and set `KESTREL_APNS_KEY_FILE`,
   `KESTREL_APNS_KEY_ID` and `KESTREL_APNS_TEAM_ID`.

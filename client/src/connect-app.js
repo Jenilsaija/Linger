@@ -5,7 +5,7 @@ import { $, el } from './core/dom.js';
 import { api } from './core/api.js';
 
 const q = new URLSearchParams(location.hash.slice(1)), ask = { challenge: q.get('challenge') || '', state: q.get('state') || '', name: (q.get('name') || '').slice(0, 60), platform: q.get('platform') || '' }; const root = $('#root');
-const BACK = 'in.sparktac.linger://signed-in'; // fixed: a link can never send the code anywhere else
+const BACK = `${q.get('app') === '2' ? 'app.linger.terminal' : 'in.sparktac.linger'}://signed-in`; // two fixed addresses, the second for phone apps before 0.4.1; a link can never send the code anywhere else
 if (!/^[A-Za-z0-9_-]{43}$/.test(ask.challenge) || !/^[A-Za-z0-9_-]{16,64}$/.test(ask.state) || !['android', 'ios'].includes(ask.platform)) root.append(el('p', { textContent: 'Open this page from the Linger app: choose "Sign in with a passkey" there.' }));
 else if (!browserSupportsWebAuthn()) root.append(el('p', { textContent: 'This browser does not support passkeys. Go back to the app and sign in with your email and authenticator code.' }));
 else {

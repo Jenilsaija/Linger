@@ -1,4 +1,4 @@
-package in.sparktac.linger;
+package app.linger.terminal;
 
 import android.os.ParcelFileDescriptor;
 import android.util.Base64;
