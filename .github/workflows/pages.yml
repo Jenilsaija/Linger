@@ -1,6 +1,6 @@
 name: Website
-# Publishes the public pages (start page, pricing, docs and so on) on GitHub Pages. Linger itself needs a server and is only linked from there.
-# Turn it on once: Settings → Pages → Source: GitHub Actions. If Linger moves, set the repository variable LINGER_APP_URL to its new address.
+# Publishes the pages that explain Linger (client/pages-build.mjs) on GitHub Pages.
+# Turn it on once: Settings → Pages → Source: GitHub Actions.
 on:
   push:
     branches: [main]
@@ -28,7 +28,6 @@ jobs:
         working-directory: client
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
-          APP_URL: ${{ vars.LINGER_APP_URL }}
       - uses: actions/upload-pages-artifact@v5
         with: { path: client/pages-dist, include-hidden-files: true }
       - id: deploy
