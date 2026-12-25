@@ -1,6 +1,13 @@
 **Preview release.** Linger keeps your terminals running so you can pick them up on another device.
 Please try it and report problems. Do not rely on it for important work yet.
 
+## New in 0.4
+
+- One list of sessions in the desktop and phone apps: open here, in the cloud, and on your computers.
+- Sound from Windows desktops, and passkey sign-in in the phone apps. Please tell us how both work on your devices.
+- **Running a server:** admins now need a passkey to open the admin page, which helps you add one. You can change the master key without downtime.
+- Apps from 0.3 keep working with a 0.4 server.
+
 ## Download
 
 | Your device | File |

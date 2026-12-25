@@ -85,7 +85,7 @@ jobs:
         timeout-minutes: 4
         run: npm ci --prefix mobile && npm --prefix client run build:desktop && npm --prefix client run build:mobile && node e2e/apps-ui.mjs
       - uses: actions/upload-artifact@v7
-        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        continue-on-error: true # full storage must not hide whether the code builds; a release gets its files through the cache
         if: always()
         with: { retention-days: 5, name: screenshots-journey, path: e2e/shots, if-no-files-found: ignore }
       - run: node load.mjs 100
@@ -157,8 +157,16 @@ jobs:
           if sudo ./deploy/install.sh other.example.com --no-proxy; then echo "a different address must be refused"; exit 1; fi
       - if: failure()
         run: sudo journalctl -u linger -u linger-sessions -n 60 --no-pager
+      - name: Keep the files for the release
+        if: github.ref_type == 'tag'
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: mkdir -p release-files && cp out/*.tar.gz release-files/ && ls -l release-files
+      - if: github.ref_type == 'tag'
+        uses: actions/cache/save@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-Server", enableCrossOsArchive: true }
       - uses: actions/upload-artifact@v7
-        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        continue-on-error: true # full storage must not hide whether the code builds; a release gets its files through the cache
         with: { retention-days: 5, name: linger-Server, path: out/*.tar.gz, if-no-files-found: error }
 
   desktop:
@@ -229,7 +237,7 @@ jobs:
           for i in $(seq 20); do ss -ltn | grep -q ':3389 ' && break; sleep 1; done; ss -ltn | grep 3389
           RDP_USER=nobody RDP_PASS=nothing RDP_EXPECT_PLAIN=1 xvfb-run -a node test/rdp-smoke.mjs
       - uses: actions/upload-artifact@v7
-        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        continue-on-error: true # full storage must not hide whether the code builds; a release gets its files through the cache
         if: always()
         with: { retention-days: 5, name: "screenshots-${{ matrix.name }}", path: desktop/smoke, if-no-files-found: ignore }
       - name: Package, and sign with whatever certificates are set
@@ -277,8 +285,16 @@ jobs:
             macOS) codesign --verify --deep --strict mac-arm64/Linger.app; codesign --verify --deep --strict mac/Linger.app; mac-arm64/Linger.app/Contents/MacOS/Linger --self-test ;;
             Linux) sudo apt-get install -y -qq ./*.deb >/dev/null; timeout 120 xvfb-run -a linger-desktop --self-test ;;
           esac
+      - name: Keep the files for the release
+        if: github.ref_type == 'tag'
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: mkdir -p release-files && cp $(ls desktop/dist/Linger-*.{exe,dmg,zip,AppImage,deb,rpm,tar.gz} desktop/dist/Linger-*-setup.exe.blockmap desktop/dist/latest*.yml desktop/dist/latest*.yml.sig 2>/dev/null || true) release-files/ && ls -l release-files
+      - if: github.ref_type == 'tag'
+        uses: actions/cache/save@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-${{ matrix.name }}", enableCrossOsArchive: true }
       - uses: actions/upload-artifact@v7
-        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        continue-on-error: true # full storage must not hide whether the code builds; a release gets its files through the cache
         with:
           name: linger-${{ matrix.name }}
           retention-days: 5
@@ -327,8 +343,16 @@ jobs:
           mkdir -p out; cp app/build/outputs/apk/release/app-release.apk "out/Linger-$V-android.apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "out/Linger-$V-android.apk"
           unzip -l "out/Linger-$V-android.apk" | grep liblingerpty.so
+      - name: Keep the files for the release
+        if: github.ref_type == 'tag'
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: mkdir -p release-files && cp mobile/android/out/*.apk release-files/ && ls -l release-files
+      - if: github.ref_type == 'tag'
+        uses: actions/cache/save@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-Android", enableCrossOsArchive: true }
       - uses: actions/upload-artifact@v7
-        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        continue-on-error: true # full storage must not hide whether the code builds; a release gets its files through the cache
         with: { retention-days: 5, name: linger-Android, path: mobile/android/out/*.apk, if-no-files-found: error }
 
   ios:
@@ -365,8 +389,16 @@ jobs:
           if [ -z "$S_ASC_KEY" ] || [ -z "$APPLE_TEAM_ID" ]; then echo "::warning::No App Store Connect key is set, so only the unsigned app was built."; exit 0; fi
           export ASC_KEY_FILE="$RUNNER_TEMP/AuthKey.p8" BUILD_NUMBER="$GITHUB_RUN_NUMBER"; printf %s "$S_ASC_KEY" > "$ASC_KEY_FILE"
           mobile/ios/store-build.sh --upload
+      - name: Keep the files for the release
+        if: github.ref_type == 'tag'
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: mkdir -p release-files && cp mobile/ios/App/*.ipa release-files/ && ls -l release-files
+      - if: github.ref_type == 'tag'
+        uses: actions/cache/save@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-iOS", enableCrossOsArchive: true }
       - uses: actions/upload-artifact@v7
-        continue-on-error: ${{ github.ref_type != 'tag' }} # full storage must not hide whether the code builds; a release needs every file
+        continue-on-error: true # full storage must not hide whether the code builds; a release gets its files through the cache
         with: { retention-days: 5, name: linger-iOS, path: mobile/ios/App/*.ipa, if-no-files-found: error }
 
   release:
@@ -377,12 +409,27 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: { pattern: linger-*, path: files, merge-multiple: true }
+      - uses: actions/cache/restore@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-Server", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-Windows", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-macOS", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-Linux-x64", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-Linux-arm64", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-Android", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v6
+        with: { path: release-files, key: "release-${{ github.run_id }}-iOS", enableCrossOsArchive: true, fail-on-cache-miss: true }
       - name: Publish
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cd files; ls -l; sha256sum * > SHA256SUMS.txt; cd ..
+          mv release-files files; cd files; ls -l; V=${GITHUB_REF_NAME#v}
+          for f in win-x64-setup.exe win-arm64-setup.exe win-x64.zip win-arm64.zip mac-arm64.dmg mac-x64.dmg mac-arm64.zip mac-x64.zip linux-x86_64.AppImage linux-arm64.AppImage linux-amd64.deb linux-arm64.deb linux-x86_64.rpm linux-aarch64.rpm linux-x64.tar.gz linux-arm64.tar.gz android.apk ios-unsigned.ipa; do [ -s "Linger-$V-$f" ] || { echo "Linger-$V-$f is missing"; exit 1; }; done
+          for f in "linger-server-$V.tar.gz" latest.yml latest-mac.yml latest-linux.yml latest-linux-arm64.yml; do [ -s "$f" ] || { echo "$f is missing"; exit 1; }; done
+          sha256sum * > SHA256SUMS.txt; cd ..
           # Everything below 1.0 is marked as a pre-release.
           case "$GITHUB_REF_NAME" in v0.*|*-*) PRE=--prerelease ;; *) PRE= ;; esac
           gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Linger ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md $PRE
