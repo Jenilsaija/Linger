@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the signed App Store version and, with --upload, sends it to App Store Connect (it then appears in TestFlight).
-# Needs a Mac with Xcode, `npm run sync -- ios` done, and an App Store Connect API key with the "App Manager" role:
+# Needs a Mac with Xcode, `npm run sync -- ios` done, and an App Store Connect API key with the "Admin" role:
 #   APPLE_TEAM_ID  ASC_KEY_ID  ASC_ISSUER_ID  ASC_KEY_FILE (the AuthKey_….p8 file)
 # Xcode makes the certificate and profile by itself with that key. Used by .github/workflows/apps.yml and by hand.
 set -euo pipefail

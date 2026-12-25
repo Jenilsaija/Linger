@@ -24,7 +24,7 @@ Without certificates you get unsigned preview packages. Each certificate below i
 | Updates, on every system | `LINGER_UPDATE_KEY` |
 | macOS: Developer ID certificate and notarization | `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID` |
 | Windows with Azure Trusted Signing | `AZURE_SIGN_ENDPOINT`, `AZURE_SIGN_ACCOUNT`, `AZURE_SIGN_PROFILE`, `AZURE_SIGN_PUBLISHER`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` |
-| Windows with a certificate file | `WIN_CERT_PFX_BASE64`, `WIN_CERT_PASSWORD` |
+| Windows with a certificate file (certificates sold today keep the key in hardware or in the cloud, so they have no such file) | `WIN_CERT_PFX_BASE64`, `WIN_CERT_PASSWORD` |
 
 Make the update key once: `openssl genpkey -algorithm ed25519 -out linger-update.pem`. The app gets its public half and from then on installs
 only updates signed with it. **Keep a copy of the file.** Without it, apps already installed cannot update themselves any more.
